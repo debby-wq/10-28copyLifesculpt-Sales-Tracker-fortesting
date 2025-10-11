@@ -174,8 +174,6 @@ const mockAdditionalPayEntries: Array<{
   },
 ];
 
-// Mock tips
-const mockTips = 85;
 
 // Mock staff settings - these would come from admin settings in real app
 const mockStaffSettings = {
@@ -349,8 +347,9 @@ export default function Dashboard() {
   // IMPORTANT: Only 'entries' (Sales section) affects pay calculations
   // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
   const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
+  const totalTips = entries.reduce((sum, entry) => sum + (entry.tips || 0), 0);
   const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
-  const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + entry.saleAmount, 0);
+  const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
   const totalAdditionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
   
   // Calculate total hours
@@ -421,7 +420,7 @@ export default function Dashboard() {
             insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
-            tips={mockTips}
+            tips={totalTips}
             settings={mockStaffSettings}
           />
           
