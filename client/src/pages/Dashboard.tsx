@@ -13,6 +13,7 @@ import { EntriesTable } from "@/components/EntriesTable";
 import { RefundsTable } from "@/components/RefundsTable";
 import { EditSalesDialog } from "@/components/EditSalesDialog";
 import { EditRefundDialog } from "@/components/EditRefundDialog";
+import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -66,7 +67,6 @@ const mockEntries = [
     total: 3800.00,
     tax: 285.00,
     netTotal: 3515.00,
-    note: "",
   },
 ];
 
@@ -130,6 +130,17 @@ export default function Dashboard() {
   const [editingRefund, setEditingRefund] = useState<typeof mockRefunds[0] | null>(null);
   const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
   const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
+  
+  // Admin and payroll completion states
+  const [isAdmin, setIsAdmin] = useState(true); // Mock: in real app, this comes from auth
+  const [payrollComplete, setPayrollComplete] = useState<Record<string, boolean>>({
+    staff1: false,
+    staff2: false,
+    staff3: false,
+  });
+  
+  const isPayrollCompleteForStaff = payrollComplete[selectedStaffId] || false;
+  const canEdit = isAdmin || !isPayrollCompleteForStaff;
 
   const handleDeleteEntry = (id: string) => {
     setEntries(entries.filter(entry => entry.id !== id));
@@ -142,13 +153,28 @@ export default function Dashboard() {
   };
   
   const handleEditEntry = (entry: typeof mockEntries[0]) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can edit entries.");
+      return;
+    }
     setEditingEntry(entry);
     setShowEditSalesDialog(true);
   };
   
   const handleEditRefund = (refund: typeof mockRefunds[0]) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can edit refunds.");
+      return;
+    }
     setEditingRefund(refund);
     setShowEditRefundDialog(true);
+  };
+  
+  const handleTogglePayrollComplete = (complete: boolean) => {
+    setPayrollComplete({
+      ...payrollComplete,
+      [selectedStaffId]: complete,
+    });
   };
   
   const handleSaveEntry = (updatedEntry: typeof mockEntries[0]) => {
@@ -230,7 +256,7 @@ export default function Dashboard() {
         </div>
 
         {/* Payroll Summary and Commission Progress */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <PayrollSummary
             regularHours={mockHoursData.regular}
             ptoHours={mockHoursData.pto}
@@ -250,6 +276,13 @@ export default function Dashboard() {
             baseRate={mockStaffSettings.baseCommission}
             tierRate={mockStaffSettings.tierCommission}
             threshold={mockStaffSettings.threshold}
+          />
+          
+          <PayrollCompletionControl
+            staffName={mockStaff.find(s => s.id === selectedStaffId)?.name || ""}
+            isComplete={isPayrollCompleteForStaff}
+            isAdmin={isAdmin}
+            onToggleComplete={handleTogglePayrollComplete}
           />
         </div>
 
