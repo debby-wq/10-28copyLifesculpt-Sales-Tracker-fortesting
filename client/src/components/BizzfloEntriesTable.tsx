@@ -1,0 +1,191 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Copy, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+interface BizzfloEntry {
+  id: string;
+  location: string;
+  invoice: string;
+  date: Date;
+  customer: string;
+  salesClerk: string;
+  itemService: string;
+  total: number;
+  tax: number;
+  netTotal: number;
+}
+
+interface SalesEntry {
+  id: string;
+  location: string;
+  invoice: string;
+  date: Date;
+  customer: string;
+  salesClerk: string;
+  itemService: string;
+  total: number;
+  tax: number;
+  netTotal: number;
+  note?: string;
+}
+
+interface BizzfloEntriesTableProps {
+  entries: BizzfloEntry[];
+  salesEntries: SalesEntry[];
+  onCopyToSales: (entry: BizzfloEntry) => void;
+  onDelete: (id: string) => void;
+  isAdmin: boolean;
+}
+
+export function BizzfloEntriesTable({
+  entries,
+  salesEntries,
+  onCopyToSales,
+  onDelete,
+  isAdmin,
+}: BizzfloEntriesTableProps) {
+  const isEntryInSales = (bizzfloEntry: BizzfloEntry): boolean => {
+    return salesEntries.some(
+      (sale) =>
+        sale.invoice.toLowerCase() === bizzfloEntry.invoice.toLowerCase() &&
+        Math.abs(sale.netTotal - bizzfloEntry.netTotal) < 0.01 // Allow for small float differences
+    );
+  };
+
+  if (entries.length === 0) {
+    return (
+      <div className="text-center py-8 text-muted-foreground">
+        <p>No Bizzflo entries imported yet.</p>
+        <p className="text-sm mt-1">Use the import form above to paste data from Bizzflo.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Status</TableHead>
+            <TableHead>Location</TableHead>
+            <TableHead>Invoice</TableHead>
+            <TableHead>Date</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Sales Clerk</TableHead>
+            <TableHead>Item/Service</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">Tax</TableHead>
+            <TableHead className="text-right">Net Total</TableHead>
+            {isAdmin && <TableHead className="text-right">Actions</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {entries.map((entry) => {
+            const existsInSales = isEntryInSales(entry);
+            const rowClassName = existsInSales ? "" : "bg-yellow-50 dark:bg-yellow-950/20";
+            
+            return (
+              <TableRow key={entry.id} className={rowClassName} data-testid={`row-bizzflo-${entry.id}`}>
+                <TableCell>
+                  {existsInSales ? (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Badge variant="default" className="bg-chart-2" data-testid={`badge-exists-${entry.id}`}>
+                          In Sales
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        This entry exists in the Sales section
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Badge variant="default" className="bg-yellow-600" data-testid={`badge-missing-${entry.id}`}>
+                          Missing
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        This entry is not in the Sales section
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </TableCell>
+                <TableCell>{entry.location}</TableCell>
+                <TableCell className="font-medium">{entry.invoice}</TableCell>
+                <TableCell>{format(entry.date, 'MM/dd/yyyy')}</TableCell>
+                <TableCell>{entry.customer}</TableCell>
+                <TableCell>{entry.salesClerk}</TableCell>
+                <TableCell>
+                  <Tooltip>
+                    <TooltipTrigger className="text-left max-w-[200px] truncate block">
+                      {entry.itemService}
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      {entry.itemService}
+                    </TooltipContent>
+                  </Tooltip>
+                </TableCell>
+                <TableCell className="text-right">${entry.total.toFixed(2)}</TableCell>
+                <TableCell className="text-right">${entry.tax.toFixed(2)}</TableCell>
+                <TableCell className="text-right font-medium">${entry.netTotal.toFixed(2)}</TableCell>
+                {isAdmin && (
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      {!existsInSales && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => onCopyToSales(entry)}
+                              data-testid={`button-copy-to-sales-${entry.id}`}
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            Copy to Sales section
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onDelete(entry.id)}
+                            data-testid={`button-delete-bizzflo-${entry.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          Delete from Bizzflo list
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </TableCell>
+                )}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

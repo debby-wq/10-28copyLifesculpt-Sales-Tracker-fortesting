@@ -14,6 +14,8 @@ import { RefundsTable } from "@/components/RefundsTable";
 import { EditSalesDialog } from "@/components/EditSalesDialog";
 import { EditRefundDialog } from "@/components/EditRefundDialog";
 import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
+import { BizzfloPasteForm } from "@/components/BizzfloPasteForm";
+import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -124,6 +126,7 @@ export default function Dashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
   const [entries, setEntries] = useState(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
+  const [bizzfloEntries, setBizzfloEntries] = useState<typeof mockEntries>([]);
   
   // Edit dialog states
   const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
@@ -187,6 +190,29 @@ export default function Dashboard() {
     setRefunds(refunds.map(refund => 
       refund.id === updatedRefund.id ? updatedRefund : refund
     ));
+  };
+  
+  const handleBizzfloEntriesParsed = (parsedEntries: typeof mockEntries) => {
+    // Filter entries for the current staff member
+    const staffName = mockStaff.find(s => s.id === selectedStaffId)?.name || "";
+    const staffEntries = parsedEntries.filter(
+      entry => entry.salesClerk.toLowerCase().includes(staffName.toLowerCase())
+    );
+    setBizzfloEntries([...bizzfloEntries, ...staffEntries]);
+  };
+  
+  const handleCopyToSales = (bizzfloEntry: typeof mockEntries[0]) => {
+    const newEntry = {
+      ...bizzfloEntry,
+      id: `copied-${Date.now()}`,
+      note: "Copied from Bizzflo",
+    };
+    setEntries([...entries, newEntry]);
+    console.log("Copied to sales:", newEntry);
+  };
+  
+  const handleDeleteBizzfloEntry = (id: string) => {
+    setBizzfloEntries(bizzfloEntries.filter(entry => entry.id !== id));
   };
 
   const handleExport = () => {
@@ -295,6 +321,7 @@ export default function Dashboard() {
               <TabsTrigger value="inside">Inside Sales</TabsTrigger>
               <TabsTrigger value="refunds">Refunds</TabsTrigger>
               <TabsTrigger value="additional">Additional Pay</TabsTrigger>
+              <TabsTrigger value="bizzflo">Bizzflo Copy and Paste</TabsTrigger>
             </TabsList>
           </div>
 
@@ -317,6 +344,13 @@ export default function Dashboard() {
           <TabsContent value="additional">
             <AdditionalPayForm />
           </TabsContent>
+
+          <TabsContent value="bizzflo">
+            <BizzfloPasteForm 
+              onEntriesParsed={handleBizzfloEntriesParsed}
+              isAdmin={isAdmin}
+            />
+          </TabsContent>
         </Tabs>
 
         {/* Recent Entries */}
@@ -338,6 +372,26 @@ export default function Dashboard() {
             </div>
             <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
           </div>
+
+          {/* Bizzflo Entries - Only show if there are entries */}
+          {bizzfloEntries.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Bizzflo Entries</h2>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Badge variant="default" className="bg-yellow-600">Missing</Badge>
+                  <span>= Not in Sales section</span>
+                </div>
+              </div>
+              <BizzfloEntriesTable
+                entries={bizzfloEntries}
+                salesEntries={entries}
+                onCopyToSales={handleCopyToSales}
+                onDelete={handleDeleteBizzfloEntry}
+                isAdmin={isAdmin}
+              />
+            </div>
+          )}
         </div>
       </main>
       
