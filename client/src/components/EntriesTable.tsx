@@ -37,7 +37,7 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
             <TableHead>Date</TableHead>
             <TableHead>Customer</TableHead>
             <TableHead>Sales Clerk</TableHead>
-            <TableHead>Item/Service</TableHead>
+            <TableHead>Item</TableHead>
             <TableHead className="text-right">Total</TableHead>
             <TableHead className="text-right">Tax</TableHead>
             <TableHead className="text-right">Net Total</TableHead>
