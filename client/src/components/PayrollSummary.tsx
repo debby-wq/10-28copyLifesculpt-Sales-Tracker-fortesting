@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Wallet, ChevronDown, ChevronUp } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface StaffSettings {
   payType: "hourly" | "salary";
@@ -76,142 +79,21 @@ export function PayrollSummary({
   // Calculate total pay
   const totalPay = basePay + salesCommission + insideSalesCommission + additionalPay + tips - refundBalance;
   
+  const [isOpen, setIsOpen] = useState(false);
+  
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Wallet className="h-5 w-5" />
-          Payroll Summary
+        <CardTitle className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-5 w-5" />
+            Payroll Summary
+          </div>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Base Pay */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium">Base Pay</span>
-            <span className="font-mono font-semibold" data-testid="text-base-pay">
-              ${basePay.toFixed(2)}
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground space-y-1">
-            {settings.payType === "hourly" ? (
-              <>
-                <div className="flex justify-between">
-                  <span>Regular Hours: {regularHours}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>PTO Hours: {ptoHours}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>WFH Hours: {wfhHours}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Event Hours: {eventHours}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Other Hours: {otherHours}</span>
-                </div>
-                <div className="flex justify-between font-medium">
-                  <span>Total Hours: {totalHours}</span>
-                  <span>× ${settings.payRate}/hr</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex justify-between">
-                <span>Biweekly Salary</span>
-                <span>${settings.payRate.toFixed(2)}</span>
-              </div>
-            )}
-          </div>
-        </div>
-        
-        <Separator />
-        
-        {/* Sales Commission */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium">Sales Commission</span>
-            <span className="font-mono font-semibold text-chart-2" data-testid="text-sales-commission">
-              ${salesCommission.toFixed(2)}
-            </span>
-          </div>
-          <div className="text-xs text-muted-foreground">
-            <div className="flex justify-between">
-              <span>Total Sales: ${totalSales.toLocaleString()}</span>
-              <span>@ {salesCommissionRate}%</span>
-            </div>
-            {totalSales >= settings.threshold && (
-              <div className="text-chart-2 font-medium mt-1">
-                ✓ Tier rate unlocked
-              </div>
-            )}
-          </div>
-        </div>
-        
-        <Separator />
-        
-        {/* Inside Sales Commission */}
-        {insideSales > 0 && (
-          <>
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Inside Sales Commission</span>
-                <span className="font-mono font-semibold text-chart-2" data-testid="text-inside-sales-commission">
-                  ${insideSalesCommission.toFixed(2)}
-                </span>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                <div className="flex justify-between">
-                  <span>Inside Sales: ${insideSales.toLocaleString()}</span>
-                  <span>@ {insideSalesCommissionRate}%</span>
-                </div>
-              </div>
-            </div>
-            <Separator />
-          </>
-        )}
-        
-        {/* Additional Pay */}
-        {additionalPay > 0 && (
-          <>
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Additional Pay</span>
-              <span className="font-mono font-semibold" data-testid="text-additional-pay">
-                ${additionalPay.toFixed(2)}
-              </span>
-            </div>
-            <Separator />
-          </>
-        )}
-        
-        {/* Tips */}
-        {tips > 0 && (
-          <>
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Tips</span>
-              <span className="font-mono font-semibold" data-testid="text-tips">
-                ${tips.toFixed(2)}
-              </span>
-            </div>
-            <Separator />
-          </>
-        )}
-        
-        {/* Refunds */}
-        {refundBalance > 0 && (
-          <>
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium text-destructive">Refunds (deducted)</span>
-              <span className="font-mono font-semibold text-destructive" data-testid="text-refunds">
-                -${refundBalance.toFixed(2)}
-              </span>
-            </div>
-            <Separator />
-          </>
-        )}
-        
-        {/* Total Pay */}
-        <div className="pt-2">
+        {/* Total Pay - Always Visible */}
+        <div className="pb-4 border-b">
           <div className="flex justify-between items-center">
             <span className="font-semibold">Total Pay</span>
             <span className="text-2xl font-bold font-mono text-primary" data-testid="text-total-pay">
@@ -219,6 +101,142 @@ export function PayrollSummary({
             </span>
           </div>
         </div>
+        
+        {/* Collapsible Details */}
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="w-full justify-between" data-testid="button-toggle-payroll-details">
+              <span className="text-sm font-medium">
+                {isOpen ? "Hide Details" : "Show Details"}
+              </span>
+              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </Button>
+          </CollapsibleTrigger>
+          
+          <CollapsibleContent className="space-y-4 pt-4">
+            {/* Base Pay */}
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-medium">Base Pay</span>
+                <span className="font-mono font-semibold" data-testid="text-base-pay">
+                  ${basePay.toFixed(2)}
+                </span>
+              </div>
+              <div className="text-xs text-muted-foreground space-y-1">
+                {settings.payType === "hourly" ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span>Regular Hours: {regularHours}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>PTO Hours: {ptoHours}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>WFH Hours: {wfhHours}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Event Hours: {eventHours}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Other Hours: {otherHours}</span>
+                    </div>
+                    <div className="flex justify-between font-medium">
+                      <span>Total Hours: {totalHours}</span>
+                      <span>× ${settings.payRate}/hr</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between">
+                    <span>Biweekly Salary</span>
+                    <span>${settings.payRate.toFixed(2)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <Separator />
+            
+            {/* Sales Commission */}
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-medium">Sales Commission</span>
+                <span className="font-mono font-semibold text-chart-2" data-testid="text-sales-commission">
+                  ${salesCommission.toFixed(2)}
+                </span>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                <div className="flex justify-between">
+                  <span>Total Sales: ${totalSales.toLocaleString()}</span>
+                  <span>@ {salesCommissionRate}%</span>
+                </div>
+                {totalSales >= settings.threshold && (
+                  <div className="text-chart-2 font-medium mt-1">
+                    ✓ Tier rate unlocked
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <Separator />
+            
+            {/* Inside Sales Commission */}
+            {insideSales > 0 && (
+              <>
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm font-medium">Inside Sales Commission</span>
+                    <span className="font-mono font-semibold text-chart-2" data-testid="text-inside-sales-commission">
+                      ${insideSalesCommission.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    <div className="flex justify-between">
+                      <span>Inside Sales: ${insideSales.toLocaleString()}</span>
+                      <span>@ {insideSalesCommissionRate}%</span>
+                    </div>
+                  </div>
+                </div>
+                <Separator />
+              </>
+            )}
+            
+            {/* Additional Pay */}
+            {additionalPay > 0 && (
+              <>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium">Additional Pay</span>
+                  <span className="font-mono font-semibold" data-testid="text-additional-pay">
+                    ${additionalPay.toFixed(2)}
+                  </span>
+                </div>
+                <Separator />
+              </>
+            )}
+            
+            {/* Tips */}
+            {tips > 0 && (
+              <>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium">Tips</span>
+                  <span className="font-mono font-semibold" data-testid="text-tips">
+                    ${tips.toFixed(2)}
+                  </span>
+                </div>
+                <Separator />
+              </>
+            )}
+            
+            {/* Refunds */}
+            {refundBalance > 0 && (
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-destructive">Refunds (deducted)</span>
+                <span className="font-mono font-semibold text-destructive" data-testid="text-refunds">
+                  -${refundBalance.toFixed(2)}
+                </span>
+              </div>
+            )}
+          </CollapsibleContent>
+        </Collapsible>
       </CardContent>
     </Card>
   );
