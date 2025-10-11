@@ -30,6 +30,22 @@ import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
 
+// Shared Entry type
+interface Entry {
+  id: string;
+  location: string;
+  invoice: string;
+  date: Date;
+  customer: string;
+  salesClerk: string;
+  itemService: string;
+  total: number;
+  tax: number;
+  netTotal: number;
+  tips?: number;
+  note?: string;
+}
+
 // todo: remove mock functionality
 const mockStaff = [
   { id: "staff1", name: "John Smith" },
@@ -39,7 +55,7 @@ const mockStaff = [
 
 const mockLocations = ["Downtown", "Uptown", "Westside"];
 
-const mockEntries = [
+const mockEntries: Entry[] = [
   {
     id: "1",
     location: "Naperville, IL",
@@ -197,9 +213,9 @@ const mockStaffSettings = {
 export default function Dashboard() {
   const { toast } = useToast();
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
-  const [entries, setEntries] = useState(mockEntries);
+  const [entries, setEntries] = useState<Entry[]>(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
-  const [bizzfloEntries, setBizzfloEntries] = useState<typeof mockEntries>([]);
+  const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
   const [insideSalesEntries, setInsideSalesEntries] = useState(mockInsideSalesEntries);
   const [additionalPayEntries, setAdditionalPayEntries] = useState(mockAdditionalPayEntries);
   const [customPayTypes, setCustomPayTypes] = useState<string[]>([]);

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, numeric, integer, timestamp, boolean, date, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -7,12 +7,122 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  staffId: varchar("staff_id").references(() => staff.id),
+  isAdmin: boolean("is_admin").notNull().default(false),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const staff = pgTable("staff", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  payType: text("pay_type").notNull(), // 'hourly' or 'salary'
+  payRate: numeric("pay_rate", { precision: 12, scale: 2 }).notNull(), // hourly rate or biweekly salary
+  baseCommission: numeric("base_commission", { precision: 5, scale: 2 }).notNull(), // percentage
+  tierCommission: numeric("tier_commission", { precision: 5, scale: 2 }).notNull(), // percentage
+  threshold: numeric("threshold", { precision: 12, scale: 2 }).notNull(), // sales threshold in dollars
+  insideSaleCommission: numeric("inside_sale_commission", { precision: 12, scale: 2 }).notNull().default('30'), // default $30 per entry
 });
 
+export const salesEntries = pgTable("sales_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  location: text("location").notNull(),
+  invoice: text("invoice").notNull(),
+  date: timestamp("date").notNull(),
+  customer: text("customer").notNull(),
+  salesClerk: text("sales_clerk").notNull(),
+  itemService: text("item_service").notNull(),
+  total: numeric("total", { precision: 12, scale: 2 }).notNull(),
+  tax: numeric("tax", { precision: 12, scale: 2 }).notNull(),
+  netTotal: numeric("net_total", { precision: 12, scale: 2 }).notNull(),
+  tips: numeric("tips", { precision: 12, scale: 2 }),
+  note: text("note"),
+});
+
+export const insideSalesEntries = pgTable("inside_sales_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  date: timestamp("date").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  commission: numeric("commission", { precision: 12, scale: 2 }).notNull().default('30'),
+  description: text("description"),
+});
+
+export const additionalPayEntries = pgTable("additional_pay_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  date: timestamp("date").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  category: text("category").notNull(),
+  description: text("description"),
+});
+
+export const refunds = pgTable("refunds", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  invoice: text("invoice").notNull(),
+  refundDate: timestamp("refund_date").notNull(),
+  customer: text("customer").notNull(),
+  salesClerk: text("sales_clerk").notNull(),
+  note: text("note"),
+  amountOwed: numeric("amount_owed", { precision: 12, scale: 2 }).notNull(),
+  amountPaidBack: numeric("amount_paid_back", { precision: 12, scale: 2 }).notNull().default('0'),
+});
+
+export const hoursEntries = pgTable("hours_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  date: date("date").notNull(),
+  regularHours: numeric("regular_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  ptoHours: numeric("pto_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  wfhHours: numeric("wfh_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  eventHours: numeric("event_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  otherHours: numeric("other_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  location: text("location"),
+});
+
+export const payrollPeriods = pgTable("payroll_periods", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  payDate: date("pay_date").notNull(),
+});
+
+export const payrollCompletion = pgTable("payroll_completion", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  periodId: varchar("period_id").notNull().references(() => payrollPeriods.id),
+  isComplete: boolean("is_complete").notNull().default(false),
+}, (table) => ({
+  uniqueStaffPeriod: uniqueIndex("payroll_completion_staff_period_unique").on(table.staffId, table.periodId),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
+export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id: true });
+export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true });
+export const insertAdditionalPayEntrySchema = createInsertSchema(additionalPayEntries).omit({ id: true });
+export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true });
+export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true });
+export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true });
+export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
+
+// Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertStaff = z.infer<typeof insertStaffSchema>;
+export type Staff = typeof staff.$inferSelect;
+export type InsertSalesEntry = z.infer<typeof insertSalesEntrySchema>;
+export type SalesEntry = typeof salesEntries.$inferSelect;
+export type InsertInsideSalesEntry = z.infer<typeof insertInsideSalesEntrySchema>;
+export type InsideSalesEntry = typeof insideSalesEntries.$inferSelect;
+export type InsertAdditionalPayEntry = z.infer<typeof insertAdditionalPayEntrySchema>;
+export type AdditionalPayEntry = typeof additionalPayEntries.$inferSelect;
+export type InsertRefund = z.infer<typeof insertRefundSchema>;
+export type Refund = typeof refunds.$inferSelect;
+export type InsertHoursEntry = z.infer<typeof insertHoursEntrySchema>;
+export type HoursEntry = typeof hoursEntries.$inferSelect;
+export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
+export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
+export type InsertPayrollCompletion = z.infer<typeof insertPayrollCompletionSchema>;
+export type PayrollCompletion = typeof payrollCompletion.$inferSelect;

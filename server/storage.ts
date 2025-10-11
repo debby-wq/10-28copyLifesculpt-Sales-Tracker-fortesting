@@ -1,38 +1,319 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { 
+  type User, 
+  type InsertUser,
+  type Staff,
+  type InsertStaff,
+  type SalesEntry,
+  type InsertSalesEntry,
+  type InsideSalesEntry,
+  type InsertInsideSalesEntry,
+  type AdditionalPayEntry,
+  type InsertAdditionalPayEntry,
+  type Refund,
+  type InsertRefund,
+  type HoursEntry,
+  type InsertHoursEntry,
+  type PayrollPeriod,
+  type InsertPayrollPeriod,
+  type PayrollCompletion,
+  type InsertPayrollCompletion,
+  users,
+  staff,
+  salesEntries,
+  insideSalesEntries,
+  additionalPayEntries,
+  refunds,
+  hoursEntries,
+  payrollPeriods,
+  payrollCompletion,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, gte, lte, desc } from "drizzle-orm";
 
 export interface IStorage {
+  // User methods
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Staff methods
+  getStaff(id: string): Promise<Staff | undefined>;
+  getAllStaff(): Promise<Staff[]>;
+  createStaff(staffMember: InsertStaff): Promise<Staff>;
+  updateStaff(id: string, staffMember: Partial<InsertStaff>): Promise<Staff>;
+  
+  // Sales entry methods
+  getSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<SalesEntry[]>;
+  createSalesEntry(entry: InsertSalesEntry): Promise<SalesEntry>;
+  updateSalesEntry(id: string, entry: Partial<InsertSalesEntry>): Promise<SalesEntry>;
+  deleteSalesEntry(id: string): Promise<void>;
+  
+  // Inside sales entry methods
+  getInsideSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<InsideSalesEntry[]>;
+  createInsideSalesEntry(entry: InsertInsideSalesEntry): Promise<InsideSalesEntry>;
+  updateInsideSalesEntry(id: string, entry: Partial<InsertInsideSalesEntry>): Promise<InsideSalesEntry>;
+  deleteInsideSalesEntry(id: string): Promise<void>;
+  
+  // Additional pay entry methods
+  getAdditionalPayEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<AdditionalPayEntry[]>;
+  createAdditionalPayEntry(entry: InsertAdditionalPayEntry): Promise<AdditionalPayEntry>;
+  updateAdditionalPayEntry(id: string, entry: Partial<InsertAdditionalPayEntry>): Promise<AdditionalPayEntry>;
+  deleteAdditionalPayEntry(id: string): Promise<void>;
+  
+  // Refund methods
+  getRefunds(staffId?: string, startDate?: Date, endDate?: Date): Promise<Refund[]>;
+  createRefund(refund: InsertRefund): Promise<Refund>;
+  updateRefund(id: string, refund: Partial<InsertRefund>): Promise<Refund>;
+  deleteRefund(id: string): Promise<void>;
+  
+  // Hours entry methods
+  getHoursEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<HoursEntry[]>;
+  createHoursEntry(entry: InsertHoursEntry): Promise<HoursEntry>;
+  updateHoursEntry(id: string, entry: Partial<InsertHoursEntry>): Promise<HoursEntry>;
+  deleteHoursEntry(id: string): Promise<void>;
+  
+  // Payroll period methods
+  getPayrollPeriods(): Promise<PayrollPeriod[]>;
+  getCurrentPayrollPeriod(): Promise<PayrollPeriod | undefined>;
+  createPayrollPeriod(period: InsertPayrollPeriod): Promise<PayrollPeriod>;
+  
+  // Payroll completion methods
+  getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
+  updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DbStorage implements IStorage {
+  // User methods
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const result = await db.insert(users).values(user).returning();
+    return result[0];
+  }
+
+  // Staff methods
+  async getStaff(id: string): Promise<Staff | undefined> {
+    const result = await db.select().from(staff).where(eq(staff.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getAllStaff(): Promise<Staff[]> {
+    return await db.select().from(staff);
+  }
+
+  async createStaff(staffMember: InsertStaff): Promise<Staff> {
+    const result = await db.insert(staff).values(staffMember).returning();
+    return result[0];
+  }
+
+  async updateStaff(id: string, staffMember: Partial<InsertStaff>): Promise<Staff> {
+    const result = await db.update(staff).set(staffMember).where(eq(staff.id, id)).returning();
+    return result[0];
+  }
+
+  // Sales entry methods
+  async getSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<SalesEntry[]> {
+    let query = db.select().from(salesEntries);
+    
+    const conditions = [];
+    if (staffId) conditions.push(eq(salesEntries.staffId, staffId));
+    if (startDate) conditions.push(gte(salesEntries.date, startDate));
+    if (endDate) conditions.push(lte(salesEntries.date, endDate));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(salesEntries.date));
+  }
+
+  async createSalesEntry(entry: InsertSalesEntry): Promise<SalesEntry> {
+    const result = await db.insert(salesEntries).values(entry).returning();
+    return result[0];
+  }
+
+  async updateSalesEntry(id: string, entry: Partial<InsertSalesEntry>): Promise<SalesEntry> {
+    const result = await db.update(salesEntries).set(entry).where(eq(salesEntries.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteSalesEntry(id: string): Promise<void> {
+    await db.delete(salesEntries).where(eq(salesEntries.id, id));
+  }
+
+  // Inside sales entry methods
+  async getInsideSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<InsideSalesEntry[]> {
+    let query = db.select().from(insideSalesEntries);
+    
+    const conditions = [];
+    if (staffId) conditions.push(eq(insideSalesEntries.staffId, staffId));
+    if (startDate) conditions.push(gte(insideSalesEntries.date, startDate));
+    if (endDate) conditions.push(lte(insideSalesEntries.date, endDate));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(insideSalesEntries.date));
+  }
+
+  async createInsideSalesEntry(entry: InsertInsideSalesEntry): Promise<InsideSalesEntry> {
+    const result = await db.insert(insideSalesEntries).values(entry).returning();
+    return result[0];
+  }
+
+  async updateInsideSalesEntry(id: string, entry: Partial<InsertInsideSalesEntry>): Promise<InsideSalesEntry> {
+    const result = await db.update(insideSalesEntries).set(entry).where(eq(insideSalesEntries.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteInsideSalesEntry(id: string): Promise<void> {
+    await db.delete(insideSalesEntries).where(eq(insideSalesEntries.id, id));
+  }
+
+  // Additional pay entry methods
+  async getAdditionalPayEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<AdditionalPayEntry[]> {
+    let query = db.select().from(additionalPayEntries);
+    
+    const conditions = [];
+    if (staffId) conditions.push(eq(additionalPayEntries.staffId, staffId));
+    if (startDate) conditions.push(gte(additionalPayEntries.date, startDate));
+    if (endDate) conditions.push(lte(additionalPayEntries.date, endDate));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(additionalPayEntries.date));
+  }
+
+  async createAdditionalPayEntry(entry: InsertAdditionalPayEntry): Promise<AdditionalPayEntry> {
+    const result = await db.insert(additionalPayEntries).values(entry).returning();
+    return result[0];
+  }
+
+  async updateAdditionalPayEntry(id: string, entry: Partial<InsertAdditionalPayEntry>): Promise<AdditionalPayEntry> {
+    const result = await db.update(additionalPayEntries).set(entry).where(eq(additionalPayEntries.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteAdditionalPayEntry(id: string): Promise<void> {
+    await db.delete(additionalPayEntries).where(eq(additionalPayEntries.id, id));
+  }
+
+  // Refund methods
+  async getRefunds(staffId?: string, startDate?: Date, endDate?: Date): Promise<Refund[]> {
+    let query = db.select().from(refunds);
+    
+    const conditions = [];
+    if (staffId) conditions.push(eq(refunds.staffId, staffId));
+    if (startDate) conditions.push(gte(refunds.refundDate, startDate));
+    if (endDate) conditions.push(lte(refunds.refundDate, endDate));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(refunds.refundDate));
+  }
+
+  async createRefund(refund: InsertRefund): Promise<Refund> {
+    const result = await db.insert(refunds).values(refund).returning();
+    return result[0];
+  }
+
+  async updateRefund(id: string, refund: Partial<InsertRefund>): Promise<Refund> {
+    const result = await db.update(refunds).set(refund).where(eq(refunds.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteRefund(id: string): Promise<void> {
+    await db.delete(refunds).where(eq(refunds.id, id));
+  }
+
+  // Hours entry methods
+  async getHoursEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<HoursEntry[]> {
+    let query = db.select().from(hoursEntries);
+    
+    const conditions = [];
+    if (staffId) conditions.push(eq(hoursEntries.staffId, staffId));
+    if (startDate) conditions.push(gte(hoursEntries.date, startDate.toISOString().split('T')[0]));
+    if (endDate) conditions.push(lte(hoursEntries.date, endDate.toISOString().split('T')[0]));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    return await query.orderBy(desc(hoursEntries.date));
+  }
+
+  async createHoursEntry(entry: InsertHoursEntry): Promise<HoursEntry> {
+    const result = await db.insert(hoursEntries).values(entry).returning();
+    return result[0];
+  }
+
+  async updateHoursEntry(id: string, entry: Partial<InsertHoursEntry>): Promise<HoursEntry> {
+    const result = await db.update(hoursEntries).set(entry).where(eq(hoursEntries.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteHoursEntry(id: string): Promise<void> {
+    await db.delete(hoursEntries).where(eq(hoursEntries.id, id));
+  }
+
+  // Payroll period methods
+  async getPayrollPeriods(): Promise<PayrollPeriod[]> {
+    return await db.select().from(payrollPeriods).orderBy(payrollPeriods.startDate);
+  }
+
+  async getCurrentPayrollPeriod(): Promise<PayrollPeriod | undefined> {
+    const now = new Date().toISOString().split('T')[0];
+    const result = await db.select()
+      .from(payrollPeriods)
+      .where(and(
+        lte(payrollPeriods.startDate, now),
+        gte(payrollPeriods.endDate, now)
+      ))
+      .limit(1);
+    return result[0];
+  }
+
+  async createPayrollPeriod(period: InsertPayrollPeriod): Promise<PayrollPeriod> {
+    const result = await db.insert(payrollPeriods).values(period).returning();
+    return result[0];
+  }
+
+  // Payroll completion methods
+  async getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined> {
+    const result = await db.select()
+      .from(payrollCompletion)
+      .where(and(
+        eq(payrollCompletion.staffId, staffId),
+        eq(payrollCompletion.periodId, periodId)
+      ))
+      .limit(1);
+    return result[0];
+  }
+
+  async updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion> {
+    // Use upsert with onConflict to handle duplicates idempotently
+    const result = await db.insert(payrollCompletion)
+      .values({ staffId, periodId, isComplete })
+      .onConflictDoUpdate({
+        target: [payrollCompletion.staffId, payrollCompletion.periodId],
+        set: { isComplete },
+      })
+      .returning();
+    return result[0];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();
