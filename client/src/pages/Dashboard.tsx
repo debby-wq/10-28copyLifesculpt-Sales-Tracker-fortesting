@@ -26,42 +26,36 @@ const mockLocations = ["Downtown", "Uptown", "Westside"];
 const mockEntries = [
   {
     id: "1",
-    type: "sale" as const,
+    invoice: "INV-2450",
     date: new Date(2025, 9, 15),
-    amount: 2450,
-    location: "Downtown",
-    notes: "Large order for corporate client",
+    customer: "Acme Corporation",
+    salesClerk: "John Smith",
+    itemService: "Premium Package - Corporate Event",
+    total: 2650.00,
+    tax: 200.00,
+    netTotal: 2450.00,
   },
   {
     id: "2",
-    type: "hours" as const,
+    invoice: "INV-2451",
     date: new Date(2025, 9, 16),
-    hours: 8,
-    location: "Uptown",
-    notes: "Regular shift",
+    customer: "Jane Williams",
+    salesClerk: "John Smith",
+    itemService: "Wedding Photography Package",
+    total: 1800.00,
+    tax: 135.00,
+    netTotal: 1665.00,
   },
   {
     id: "3",
-    type: "inside_sale" as const,
+    invoice: "INV-2452",
     date: new Date(2025, 9, 17),
-    amount: 37,
-    location: "Downtown",
-  },
-  {
-    id: "4",
-    type: "sale" as const,
-    date: new Date(2025, 9, 18),
-    amount: 3500,
-    location: "Westside",
-    notes: "Event sales",
-  },
-  {
-    id: "5",
-    type: "additional" as const,
-    date: new Date(2025, 9, 19),
-    amount: 150,
-    location: "Downtown",
-    notes: "Bonus for exceeding sales target",
+    customer: "TechStart Inc",
+    salesClerk: "John Smith",
+    itemService: "Consulting Services - Q4",
+    total: 3800.00,
+    tax: 285.00,
+    netTotal: 3515.00,
   },
 ];
 
@@ -151,7 +145,7 @@ export default function Dashboard() {
           </div>
 
           <TabsContent value="sales">
-            <SalesEntryForm locations={mockLocations} />
+            <SalesEntryForm />
           </TabsContent>
 
           <TabsContent value="hours">

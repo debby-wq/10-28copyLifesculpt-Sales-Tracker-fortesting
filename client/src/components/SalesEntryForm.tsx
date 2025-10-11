@@ -3,38 +3,34 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-interface SalesEntryFormProps {
-  locations: string[];
-}
-
-export function SalesEntryForm({ locations }: SalesEntryFormProps) {
+export function SalesEntryForm() {
   const { toast } = useToast();
-  const [saleAmount, setSaleAmount] = useState("");
-  const [tips, setTips] = useState("");
-  const [location, setLocation] = useState("");
-  const [notes, setNotes] = useState("");
+  const [invoice, setInvoice] = useState("");
+  const [customer, setCustomer] = useState("");
+  const [itemService, setItemService] = useState("");
+  const [total, setTotal] = useState("");
+  const [tax, setTax] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Sale entry:", { saleAmount, tips, location, notes });
+    const totalAmount = parseFloat(total) || 0;
+    const taxAmount = parseFloat(tax) || 0;
+    const netTotal = totalAmount - taxAmount;
+    
+    console.log("Sale entry:", { invoice, customer, itemService, total: totalAmount, tax: taxAmount, netTotal });
     toast({
       title: "Sale Added",
-      description: `Sale of $${saleAmount} recorded successfully.`,
+      description: `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded.`,
     });
-    setSaleAmount("");
-    setTips("");
-    setNotes("");
+    
+    setInvoice("");
+    setCustomer("");
+    setItemService("");
+    setTotal("");
+    setTax("");
   };
 
   return (
@@ -49,57 +45,78 @@ export function SalesEntryForm({ locations }: SalesEntryFormProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="sale-amount">Sale Amount</Label>
+              <Label htmlFor="invoice">Invoice #</Label>
               <Input
-                id="sale-amount"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={saleAmount}
-                onChange={(e) => setSaleAmount(e.target.value)}
-                data-testid="input-sale-amount"
+                id="invoice"
+                placeholder="INV-001"
+                value={invoice}
+                onChange={(e) => setInvoice(e.target.value)}
+                data-testid="input-invoice"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tips">Tips</Label>
+              <Label htmlFor="customer">Customer</Label>
               <Input
-                id="tips"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={tips}
-                onChange={(e) => setTips(e.target.value)}
-                data-testid="input-tips"
+                id="customer"
+                placeholder="Customer name"
+                value={customer}
+                onChange={(e) => setCustomer(e.target.value)}
+                data-testid="input-customer"
+                required
               />
             </div>
           </div>
+          
           <div className="space-y-2">
-            <Label htmlFor="location">Location</Label>
-            <Select value={location} onValueChange={setLocation} required>
-              <SelectTrigger id="location" data-testid="select-location">
-                <SelectValue placeholder="Select location" />
-              </SelectTrigger>
-              <SelectContent>
-                {locations.map((loc) => (
-                  <SelectItem key={loc} value={loc}>
-                    {loc}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
-              id="notes"
-              placeholder="Add any notes about this sale..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              data-testid="input-notes"
+            <Label htmlFor="item-service">Item/Service</Label>
+            <Input
+              id="item-service"
+              placeholder="Product or service description"
+              value={itemService}
+              onChange={(e) => setItemService(e.target.value)}
+              data-testid="input-item-service"
+              required
             />
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="total">Total</Label>
+              <Input
+                id="total"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={total}
+                onChange={(e) => setTotal(e.target.value)}
+                data-testid="input-total"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tax">Tax</Label>
+              <Input
+                id="tax"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={tax}
+                onChange={(e) => setTax(e.target.value)}
+                data-testid="input-tax"
+                required
+              />
+            </div>
+          </div>
+
+          {total && tax && (
+            <div className="text-sm text-muted-foreground">
+              Net Total: <span className="font-mono font-medium text-foreground">
+                ${(parseFloat(total) - parseFloat(tax)).toFixed(2)}
+              </span>
+            </div>
+          )}
+
           <Button type="submit" className="w-full" data-testid="button-add-sale">
             <Plus className="h-4 w-4 mr-2" />
             Add Sale
