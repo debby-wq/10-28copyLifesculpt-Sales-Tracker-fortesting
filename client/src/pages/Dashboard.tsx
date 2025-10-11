@@ -11,6 +11,8 @@ import { CommissionDisplay } from "@/components/CommissionDisplay";
 import { PayrollSummary } from "@/components/PayrollSummary";
 import { EntriesTable } from "@/components/EntriesTable";
 import { RefundsTable } from "@/components/RefundsTable";
+import { EditSalesDialog } from "@/components/EditSalesDialog";
+import { EditRefundDialog } from "@/components/EditRefundDialog";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -122,6 +124,12 @@ export default function Dashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
   const [entries, setEntries] = useState(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
+  
+  // Edit dialog states
+  const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
+  const [editingRefund, setEditingRefund] = useState<typeof mockRefunds[0] | null>(null);
+  const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
+  const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
 
   const handleDeleteEntry = (id: string) => {
     setEntries(entries.filter(entry => entry.id !== id));
@@ -131,6 +139,28 @@ export default function Dashboard() {
   const handleDeleteRefund = (id: string) => {
     setRefunds(refunds.filter(refund => refund.id !== id));
     console.log("Deleted refund:", id);
+  };
+  
+  const handleEditEntry = (entry: typeof mockEntries[0]) => {
+    setEditingEntry(entry);
+    setShowEditSalesDialog(true);
+  };
+  
+  const handleEditRefund = (refund: typeof mockRefunds[0]) => {
+    setEditingRefund(refund);
+    setShowEditRefundDialog(true);
+  };
+  
+  const handleSaveEntry = (updatedEntry: typeof mockEntries[0]) => {
+    setEntries(entries.map(entry => 
+      entry.id === updatedEntry.id ? updatedEntry : entry
+    ));
+  };
+  
+  const handleSaveRefund = (updatedRefund: typeof mockRefunds[0]) => {
+    setRefunds(refunds.map(refund => 
+      refund.id === updatedRefund.id ? updatedRefund : refund
+    ));
   };
 
   const handleExport = () => {
@@ -266,17 +296,32 @@ export default function Dashboard() {
                 Export to Excel
               </Button>
             </div>
-            <EntriesTable entries={entries} onDelete={handleDeleteEntry} />
+            <EntriesTable entries={entries} onDelete={handleDeleteEntry} onEdit={handleEditEntry} />
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Recent Refunds</h2>
             </div>
-            <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} />
+            <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
           </div>
         </div>
       </main>
+      
+      {/* Edit Dialogs */}
+      <EditSalesDialog
+        entry={editingEntry}
+        open={showEditSalesDialog}
+        onOpenChange={setShowEditSalesDialog}
+        onSave={handleSaveEntry}
+      />
+      
+      <EditRefundDialog
+        refund={editingRefund}
+        open={showEditRefundDialog}
+        onOpenChange={setShowEditRefundDialog}
+        onSave={handleSaveRefund}
+      />
     </div>
   );
 }

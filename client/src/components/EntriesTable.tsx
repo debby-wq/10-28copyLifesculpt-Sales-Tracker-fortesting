@@ -13,7 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { format } from "date-fns";
 
 interface Entry {
@@ -33,9 +33,10 @@ interface Entry {
 interface EntriesTableProps {
   entries: Entry[];
   onDelete: (id: string) => void;
+  onEdit: (entry: Entry) => void;
 }
 
-export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
+export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
   let runningTotal = 0;
 
   return (
@@ -55,7 +56,7 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
               <TableHead className="text-right">Tax</TableHead>
               <TableHead className="text-right">Net Total</TableHead>
               <TableHead className="text-right">Running Total</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
         <TableBody>
@@ -111,14 +112,24 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
                     ${runningTotal.toFixed(2)}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onDelete(entry.id)}
-                      data-testid={`button-delete-${entry.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onEdit(entry)}
+                        data-testid={`button-edit-${entry.id}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onDelete(entry.id)}
+                        data-testid={`button-delete-${entry.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );

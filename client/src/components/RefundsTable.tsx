@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { format } from "date-fns";
 
 interface Refund {
@@ -24,9 +24,10 @@ interface Refund {
 interface RefundsTableProps {
   refunds: Refund[];
   onDelete: (id: string) => void;
+  onEdit: (refund: Refund) => void;
 }
 
-export function RefundsTable({ refunds, onDelete }: RefundsTableProps) {
+export function RefundsTable({ refunds, onDelete, onEdit }: RefundsTableProps) {
   let totalOwed = 0;
   let totalPaidBack = 0;
 
@@ -43,7 +44,7 @@ export function RefundsTable({ refunds, onDelete }: RefundsTableProps) {
             <TableHead className="text-right">Amount Owed</TableHead>
             <TableHead className="text-right">Amount Paid Back</TableHead>
             <TableHead className="text-right">Running Total</TableHead>
-            <TableHead className="w-[50px]"></TableHead>
+            <TableHead className="w-[100px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -80,14 +81,24 @@ export function RefundsTable({ refunds, onDelete }: RefundsTableProps) {
                     ${runningTotal.toFixed(2)}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onDelete(refund.id)}
-                      data-testid={`button-delete-refund-${refund.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onEdit(refund)}
+                        data-testid={`button-edit-refund-${refund.id}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onDelete(refund.id)}
+                        data-testid={`button-delete-refund-${refund.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );
