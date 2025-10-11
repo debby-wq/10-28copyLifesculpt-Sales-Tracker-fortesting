@@ -2,16 +2,31 @@ import { Calendar } from "lucide-react";
 import { format, addDays } from "date-fns";
 
 function getCurrentPayrollPeriod() {
-  // First pay period starts 9/26/2025 (Sept 26 - Oct 10, paydate Oct 17)
+  // First pay period: 9/26 - 10/10 (paydate 10/17) - 15 calendar days
+  // Subsequent periods: every 14 days
   const firstPeriodStart = new Date(2025, 8, 26); // Sept 26, 2025
+  const firstPeriodEnd = new Date(2025, 9, 10); // Oct 10, 2025
+  
   const today = new Date();
-  const daysSinceStart = Math.floor((today.getTime() - firstPeriodStart.getTime()) / (1000 * 60 * 60 * 24));
-  const periodsSinceStart = Math.floor(daysSinceStart / 14);
+  const daysSinceFirstStart = Math.floor((today.getTime() - firstPeriodStart.getTime()) / (1000 * 60 * 60 * 24));
   
-  const currentPeriodStart = addDays(firstPeriodStart, periodsSinceStart * 14);
-  const currentPeriodEnd = addDays(currentPeriodStart, 13);
+  let currentPeriodStart, currentPeriodEnd;
   
-  // Paydate is 7 days after period end (first paydate is 10/17/2025)
+  // First period is special (15 calendar days: 9/26 - 10/10)
+  if (daysSinceFirstStart < 15) {
+    currentPeriodStart = firstPeriodStart;
+    currentPeriodEnd = firstPeriodEnd;
+  } else {
+    // After first period, periods are 14 days each starting from 10/11
+    const secondPeriodStart = new Date(2025, 9, 11); // Oct 11, 2025
+    const daysSinceSecondStart = Math.floor((today.getTime() - secondPeriodStart.getTime()) / (1000 * 60 * 60 * 24));
+    const periodsSinceSecond = Math.floor(daysSinceSecondStart / 14);
+    
+    currentPeriodStart = addDays(secondPeriodStart, periodsSinceSecond * 14);
+    currentPeriodEnd = addDays(currentPeriodStart, 13);
+  }
+  
+  // Paydate is 7 days after period end (one week later)
   const payDate = addDays(currentPeriodEnd, 7);
   
   return {
