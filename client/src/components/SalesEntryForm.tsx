@@ -246,7 +246,7 @@ export function SalesEntryForm({ onAddEntry }: SalesEntryFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tax">Tax</Label>
+                <Label htmlFor="tax">Tax (optional)</Label>
                 <Input
                   id="tax"
                   type="number"
@@ -255,7 +255,6 @@ export function SalesEntryForm({ onAddEntry }: SalesEntryFormProps) {
                   value={tax}
                   onChange={(e) => setTax(e.target.value)}
                   data-testid="input-tax"
-                  required
                 />
               </div>
             </div>
