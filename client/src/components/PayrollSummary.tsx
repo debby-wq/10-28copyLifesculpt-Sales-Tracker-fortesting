@@ -13,6 +13,14 @@ interface StaffSettings {
   threshold: number; // sales threshold in dollars
 }
 
+interface AdditionalPayEntry {
+  id: string;
+  date: Date;
+  amount: number;
+  category: string;
+  description?: string;
+}
+
 interface PayrollSummaryProps {
   // Hours data
   regularHours: number;
@@ -27,8 +35,8 @@ interface PayrollSummaryProps {
   // Inside sales data
   insideSales: number;
   
-  // Additional pay
-  additionalPay: number;
+  // Additional pay entries (for breakdown)
+  additionalPayEntries: AdditionalPayEntry[];
   
   // Refunds
   refundBalance: number; // total owed - total paid back
@@ -48,7 +56,7 @@ export function PayrollSummary({
   otherHours,
   totalSales,
   insideSales,
-  additionalPay,
+  additionalPayEntries,
   refundBalance,
   tips,
   settings,
@@ -75,6 +83,13 @@ export function PayrollSummary({
     ? settings.tierCommission
     : settings.baseCommission;
   const insideSalesCommission = insideSales * (insideSalesCommissionRate / 100);
+  
+  // Calculate additional pay total and breakdown by category
+  const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const additionalPayByCategory = additionalPayEntries.reduce((acc, entry) => {
+    acc[entry.category] = (acc[entry.category] || 0) + entry.amount;
+    return acc;
+  }, {} as Record<string, number>);
   
   // Calculate total pay
   const totalPay = basePay + salesCommission + insideSalesCommission + additionalPay + tips - refundBalance;
@@ -203,11 +218,23 @@ export function PayrollSummary({
             {/* Additional Pay */}
             {additionalPay > 0 && (
               <>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Additional Pay</span>
-                  <span className="font-mono font-semibold" data-testid="text-additional-pay">
-                    ${additionalPay.toFixed(2)}
-                  </span>
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm font-medium">Additional Pay</span>
+                    <span className="font-mono font-semibold" data-testid="text-additional-pay">
+                      ${additionalPay.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {Object.entries(additionalPayByCategory).map(([category, amount]) => (
+                      <div key={category} className="flex justify-between">
+                        <span>{category}:</span>
+                        <span data-testid={`text-additional-pay-${category.toLowerCase().replace(/\s+/g, '-')}`}>
+                          ${amount.toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 <Separator />
               </>

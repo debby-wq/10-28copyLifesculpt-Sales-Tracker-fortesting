@@ -11,10 +11,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Wallet, Plus } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Wallet, Plus, PlusCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const PAY_TYPES = [
+const DEFAULT_PAY_TYPES = [
   { value: "bonus", label: "Bonus" },
   { value: "reimbursement", label: "Reimbursement" },
   { value: "adjustment", label: "Adjustment" },
@@ -31,19 +39,44 @@ interface AdditionalPayEntry {
 
 interface AdditionalPayFormProps {
   onAddEntry: (entry: AdditionalPayEntry) => void;
+  customPayTypes: string[];
+  onAddCustomType: (type: string) => void;
 }
 
-export function AdditionalPayForm({ onAddEntry }: AdditionalPayFormProps) {
+export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType }: AdditionalPayFormProps) {
   const { toast } = useToast();
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [payType, setPayType] = useState("");
   const [description, setDescription] = useState("");
+  
+  // Add custom type dialog state
+  const [showAddTypeDialog, setShowAddTypeDialog] = useState(false);
+  const [newTypeName, setNewTypeName] = useState("");
+  
+  // Combine default and custom types
+  const allPayTypes = [
+    ...DEFAULT_PAY_TYPES,
+    ...customPayTypes.map(type => ({ value: type.toLowerCase().replace(/\s+/g, '-'), label: type }))
+  ];
+
+  const handleAddCustomType = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newTypeName.trim()) {
+      onAddCustomType(newTypeName.trim());
+      toast({
+        title: "Type Added",
+        description: `"${newTypeName}" has been added to pay types.`,
+      });
+      setNewTypeName("");
+      setShowAddTypeDialog(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    const selectedType = PAY_TYPES.find(t => t.value === payType);
+    const selectedType = allPayTypes.find(t => t.value === payType);
     
     const newEntry: AdditionalPayEntry = {
       id: `addpay-${Date.now()}`,
@@ -103,13 +136,63 @@ export function AdditionalPayForm({ onAddEntry }: AdditionalPayFormProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pay-type">Type</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="pay-type">Type</Label>
+                <Dialog open={showAddTypeDialog} onOpenChange={setShowAddTypeDialog}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-auto p-1 text-xs"
+                      data-testid="button-add-custom-type"
+                    >
+                      <PlusCircle className="h-3 w-3 mr-1" />
+                      Add Type
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add Custom Pay Type</DialogTitle>
+                      <DialogDescription>
+                        Create a new pay type for additional pay entries.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleAddCustomType} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="new-type-name">Type Name</Label>
+                        <Input
+                          id="new-type-name"
+                          value={newTypeName}
+                          onChange={(e) => setNewTypeName(e.target.value)}
+                          placeholder="e.g., Commission, Training Pay"
+                          data-testid="input-new-type-name"
+                          required
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          onClick={() => setShowAddTypeDialog(false)}
+                          data-testid="button-cancel-add-type"
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit" data-testid="button-save-new-type">
+                          Add Type
+                        </Button>
+                      </div>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
               <Select value={payType} onValueChange={setPayType} required>
                 <SelectTrigger id="pay-type" data-testid="select-pay-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {PAY_TYPES.map((type) => (
+                  {allPayTypes.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       {type.label}
                     </SelectItem>

@@ -176,6 +176,7 @@ export default function Dashboard() {
   const [bizzfloEntries, setBizzfloEntries] = useState<typeof mockEntries>([]);
   const [insideSalesEntries, setInsideSalesEntries] = useState(mockInsideSalesEntries);
   const [additionalPayEntries, setAdditionalPayEntries] = useState(mockAdditionalPayEntries);
+  const [customPayTypes, setCustomPayTypes] = useState<string[]>([]);
   
   // Edit dialog states
   const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
@@ -313,6 +314,12 @@ export default function Dashboard() {
   const handleDeleteAdditionalPay = (id: string) => {
     setAdditionalPayEntries(additionalPayEntries.filter(entry => entry.id !== id));
   };
+  
+  const handleAddCustomPayType = (type: string) => {
+    if (!customPayTypes.includes(type)) {
+      setCustomPayTypes([...customPayTypes, type]);
+    }
+  };
 
   const handleExport = () => {
     console.log("Export to Excel triggered");
@@ -394,7 +401,7 @@ export default function Dashboard() {
             otherHours={mockHoursData.other}
             totalSales={totalSales}
             insideSales={totalInsideSales}
-            additionalPay={totalAdditionalPay}
+            additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
             tips={mockTips}
             settings={mockStaffSettings}
@@ -445,7 +452,11 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="additional">
-            <AdditionalPayForm onAddEntry={handleAddAdditionalPay} />
+            <AdditionalPayForm 
+              onAddEntry={handleAddAdditionalPay}
+              customPayTypes={customPayTypes}
+              onAddCustomType={handleAddCustomPayType}
+            />
           </TabsContent>
 
           <TabsContent value="bizzflo">
