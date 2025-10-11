@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings, Lock } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -24,27 +24,6 @@ import {
 export function AdminSettingsDialog() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState("");
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Mock authentication
-    if (password === "admin") {
-      setIsAuthenticated(true);
-      toast({
-        title: "Authenticated",
-        description: "Access granted to admin settings.",
-      });
-    } else {
-      toast({
-        title: "Error",
-        description: "Invalid password.",
-        variant: "destructive",
-      });
-    }
-    setPassword("");
-  };
 
   const handleSaveStaffSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,30 +50,7 @@ export function AdminSettingsDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        {!isAuthenticated ? (
-          <form onSubmit={handlePasswordSubmit} className="space-y-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock className="h-4 w-4" />
-              <span>Authentication required</span>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="admin-password">Admin Password</Label>
-              <Input
-                id="admin-password"
-                type="password"
-                placeholder="Enter admin password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                data-testid="input-admin-password"
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full" data-testid="button-authenticate">
-              Authenticate
-            </Button>
-          </form>
-        ) : (
-          <Tabs defaultValue="staff" className="w-full">
+        <Tabs defaultValue="staff" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="staff">Staff Settings</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
@@ -228,7 +184,6 @@ export function AdminSettingsDialog() {
               </div>
             </TabsContent>
           </Tabs>
-        )}
       </DialogContent>
     </Dialog>
   );
