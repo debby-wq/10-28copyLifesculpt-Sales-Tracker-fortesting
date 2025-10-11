@@ -113,23 +113,38 @@ const mockHoursData = {
 const mockInsideSalesEntries: Array<{
   id: string;
   date: Date;
-  saleAmount: number;
-  commission: number;
-  notes?: string;
+  amount: number;
+  description?: string;
 }> = [
   {
     id: "is1",
     date: new Date(2025, 9, 3),
-    saleAmount: 450,
-    commission: 350,
-    notes: "Online order - product accessories",
+    amount: 450,
+    description: "Online order - product accessories",
   },
   {
     id: "is2",
     date: new Date(2025, 9, 7),
-    saleAmount: 750,
-    commission: 600,
-    notes: "Phone sale - customer loyalty program",
+    amount: 750,
+    description: "Phone sale - customer loyalty program",
+  },
+  {
+    id: "is3",
+    date: new Date(2025, 9, 9),
+    amount: 1200,
+    description: "Remote consultation",
+  },
+  {
+    id: "is4",
+    date: new Date(2025, 9, 10),
+    amount: 950,
+    description: "Website order",
+  },
+  {
+    id: "is5",
+    date: new Date(2025, 9, 11),
+    amount: 2000,
+    description: "Virtual appointment",
   },
 ];
 
@@ -489,6 +504,7 @@ export default function Dashboard() {
               entries={insideSalesEntries} 
               onEdit={handleEditInsideSale}
               onDelete={handleDeleteInsideSale}
+              commissionPerEntry={mockStaffSettings.insideSaleCommission}
             />
           </div>
 

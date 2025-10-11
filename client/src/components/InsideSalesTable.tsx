@@ -18,18 +18,18 @@ import {
 interface InsideSaleEntry {
   id: string;
   date: Date;
-  saleAmount: number;
-  commission: number;
-  notes?: string;
+  amount: number;
+  description?: string;
 }
 
 interface InsideSalesTableProps {
   entries: InsideSaleEntry[];
   onEdit: (entry: InsideSaleEntry) => void;
   onDelete: (id: string) => void;
+  commissionPerEntry?: number;
 }
 
-export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTableProps) {
+export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry = 30 }: InsideSalesTableProps) {
   if (entries.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
@@ -39,8 +39,8 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
     );
   }
 
-  const totalSaleAmount = entries.reduce((sum, entry) => sum + entry.saleAmount, 0);
-  const totalCommission = entries.reduce((sum, entry) => sum + entry.commission, 0);
+  const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalCommission = entries.length * commissionPerEntry;
 
   return (
     <div className="space-y-4">
@@ -49,9 +49,8 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
-              <TableHead className="text-right">Sale Amount</TableHead>
-              <TableHead className="text-right">Commission</TableHead>
-              <TableHead>Notes</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Description</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -59,16 +58,15 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
             {entries.map((entry) => (
               <TableRow key={entry.id} data-testid={`row-inside-sale-${entry.id}`}>
                 <TableCell>{format(entry.date, 'MM/dd/yyyy')}</TableCell>
-                <TableCell className="text-right">${entry.saleAmount.toFixed(2)}</TableCell>
-                <TableCell className="text-right font-medium">${entry.commission.toFixed(2)}</TableCell>
+                <TableCell className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
                 <TableCell>
-                  {entry.notes ? (
+                  {entry.description ? (
                     <Tooltip>
                       <TooltipTrigger className="text-left max-w-[300px] truncate block">
-                        {entry.notes}
+                        {entry.description}
                       </TooltipTrigger>
                       <TooltipContent className="max-w-sm">
-                        {entry.notes}
+                        {entry.description}
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -114,16 +112,21 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
       {/* Running Totals */}
       <div className="flex justify-end gap-8 text-sm">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">Total Sale Amount:</span>
+          <span className="text-muted-foreground">Total Amount:</span>
           <span className="font-semibold" data-testid="text-total-inside-sales">
-            ${totalSaleAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">Total Commission:</span>
-          <span className="font-semibold" data-testid="text-total-inside-commission">
+          <span className="text-muted-foreground">Total Entries:</span>
+          <span className="font-semibold">{entries.length}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">Commission:</span>
+          <span className="font-semibold text-chart-2" data-testid="text-total-inside-commission">
             ${totalCommission.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
+          <span className="text-xs text-muted-foreground">({entries.length} × ${commissionPerEntry})</span>
         </div>
       </div>
     </div>

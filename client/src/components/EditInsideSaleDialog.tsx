@@ -16,9 +16,8 @@ import { format } from "date-fns";
 interface InsideSaleEntry {
   id: string;
   date: Date;
-  saleAmount: number;
-  commission: number;
-  notes?: string;
+  amount: number;
+  description?: string;
 }
 
 interface EditInsideSaleDialogProps {
@@ -31,16 +30,14 @@ interface EditInsideSaleDialogProps {
 export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: EditInsideSaleDialogProps) {
   const { toast } = useToast();
   const [date, setDate] = useState("");
-  const [saleAmount, setSaleAmount] = useState("");
-  const [commission, setCommission] = useState("");
-  const [notes, setNotes] = useState("");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
 
   useEffect(() => {
     if (entry) {
       setDate(format(entry.date, 'yyyy-MM-dd'));
-      setSaleAmount(entry.saleAmount.toString());
-      setCommission(entry.commission.toString());
-      setNotes(entry.notes || "");
+      setAmount(entry.amount.toString());
+      setDescription(entry.description || "");
     }
   }, [entry]);
 
@@ -52,9 +49,8 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: Edit
     const updatedEntry: InsideSaleEntry = {
       ...entry,
       date: new Date(date),
-      saleAmount: parseFloat(saleAmount) || 0,
-      commission: parseFloat(commission) || 0,
-      notes,
+      amount: parseFloat(amount) || 0,
+      description: description.trim() || undefined,
     };
     
     onSave(updatedEntry);
@@ -89,44 +85,29 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: Edit
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-sale-amount">Sale Amount</Label>
-              <Input
-                id="edit-sale-amount"
-                type="number"
-                step="0.01"
-                value={saleAmount}
-                onChange={(e) => setSaleAmount(e.target.value)}
-                placeholder="0.00"
-                data-testid="input-edit-sale-amount"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-commission">Commission</Label>
-              <Input
-                id="edit-commission"
-                type="number"
-                step="0.01"
-                value={commission}
-                onChange={(e) => setCommission(e.target.value)}
-                placeholder="0.00"
-                data-testid="input-edit-commission"
-                required
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-amount">Amount</Label>
+            <Input
+              id="edit-amount"
+              type="number"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+              data-testid="input-edit-amount"
+              required
+            />
+            <p className="text-xs text-muted-foreground">Commission: $30 per entry (calculated automatically)</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-inside-notes">Notes</Label>
+            <Label htmlFor="edit-description">Description</Label>
             <Textarea
-              id="edit-inside-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add any additional notes..."
-              data-testid="input-edit-inside-notes"
+              id="edit-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the inside sale..."
+              data-testid="input-edit-description"
               rows={3}
             />
           </div>

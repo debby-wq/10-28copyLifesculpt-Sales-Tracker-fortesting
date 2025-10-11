@@ -10,9 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 interface InsideSaleEntry {
   id: string;
   date: Date;
-  saleAmount: number;
-  commission: number;
-  notes?: string;
+  amount: number;
+  description?: string;
 }
 
 interface InsideSalesFormProps {
@@ -22,9 +21,8 @@ interface InsideSalesFormProps {
 export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
   const { toast } = useToast();
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [saleAmount, setSaleAmount] = useState("");
-  const [commission, setCommission] = useState("");
-  const [notes, setNotes] = useState("");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,22 +30,20 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
     const newEntry: InsideSaleEntry = {
       id: `inside-${Date.now()}`,
       date: new Date(date),
-      saleAmount: parseFloat(saleAmount) || 0,
-      commission: parseFloat(commission) || 0,
-      notes: notes.trim() || undefined,
+      amount: parseFloat(amount) || 0,
+      description: description.trim() || undefined,
     };
     
     onAddEntry(newEntry);
     
     toast({
       title: "Inside Sale Added",
-      description: `Commission of $${commission} recorded.`,
+      description: `$${amount} inside sale recorded. Commission: $30`,
     });
     
     setDate(new Date().toISOString().split('T')[0]);
-    setSaleAmount("");
-    setCommission("");
-    setNotes("");
+    setAmount("");
+    setDescription("");
   };
 
   return (
@@ -72,43 +68,30 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
             />
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="inside-sale">Sale Amount</Label>
-              <Input
-                id="inside-sale"
-                type="number"
-                step="0.01"
-                placeholder="37.00"
-                value={saleAmount}
-                onChange={(e) => setSaleAmount(e.target.value)}
-                data-testid="input-inside-sale"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="inside-commission">Commission</Label>
-              <Input
-                id="inside-commission"
-                type="number"
-                step="0.01"
-                placeholder="30.00"
-                value={commission}
-                onChange={(e) => setCommission(e.target.value)}
-                data-testid="input-inside-commission"
-                required
-              />
-            </div>
-          </div>
           <div className="space-y-2">
-            <Label htmlFor="inside-notes">Notes</Label>
+            <Label htmlFor="inside-amount">Sale Amount</Label>
+            <Input
+              id="inside-amount"
+              type="number"
+              step="0.01"
+              placeholder="500.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              data-testid="input-inside-amount"
+              required
+            />
+            <p className="text-xs text-muted-foreground">Commission: $30 per entry (calculated automatically)</p>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="inside-description">Description</Label>
             <Textarea
-              id="inside-notes"
-              placeholder="Add any notes..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              id="inside-description"
+              placeholder="Describe the inside sale..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              data-testid="input-inside-notes"
+              data-testid="input-inside-description"
             />
           </div>
           <Button type="submit" className="w-full" data-testid="button-add-inside-sale">
