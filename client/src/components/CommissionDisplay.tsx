@@ -4,20 +4,21 @@ import { TrendingUp } from "lucide-react";
 
 interface CommissionDisplayProps {
   monthlySales: number;
-  commissionRate: number;
+  baseRate: number;
+  tierRate: number;
   threshold: number;
-  nextRate: number;
 }
 
 export function CommissionDisplay({ 
   monthlySales, 
-  commissionRate, 
-  threshold, 
-  nextRate 
+  baseRate,
+  tierRate,
+  threshold
 }: CommissionDisplayProps) {
   const progressPercentage = (monthlySales / threshold) * 100;
   const remainingToThreshold = threshold - monthlySales;
-  const currentCommission = monthlySales * (commissionRate / 100);
+  const currentRate = monthlySales >= threshold ? tierRate : baseRate;
+  const currentCommission = monthlySales * (currentRate / 100);
 
   return (
     <Card>
@@ -42,19 +43,19 @@ export function CommissionDisplay({
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">Current Rate</span>
             <span className="text-lg font-semibold font-mono" data-testid="text-commission-rate">
-              {commissionRate}%
+              {currentRate}%
             </span>
           </div>
           
           {monthlySales < threshold && (
             <div className="text-sm text-muted-foreground">
-              ${remainingToThreshold.toLocaleString()} until {nextRate}% commission rate
+              ${remainingToThreshold.toLocaleString()} until {tierRate}% commission rate
             </div>
           )}
           
           {monthlySales >= threshold && (
             <div className="text-sm text-chart-2 font-medium">
-              ✓ {nextRate}% commission rate unlocked!
+              ✓ {tierRate}% commission rate unlocked!
             </div>
           )}
         </div>

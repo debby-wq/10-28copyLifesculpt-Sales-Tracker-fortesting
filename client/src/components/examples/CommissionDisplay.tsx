@@ -5,9 +5,9 @@ export default function CommissionDisplayExample() {
     <div className="max-w-md p-4">
       <CommissionDisplay
         monthlySales={8450}
-        commissionRate={5}
-        threshold={10000}
-        nextRate={10}
+        baseRate={5}
+        tierRate={10}
+        threshold={30000}
       />
     </div>
   );

@@ -163,12 +163,15 @@ export function AdminSettingsDialog() {
 
                 <div className="space-y-2">
                   <Label htmlFor="threshold">Sales Threshold ($)</Label>
-                  <Input
-                    id="threshold"
-                    type="number"
-                    placeholder="10000"
-                    data-testid="input-threshold"
-                  />
+                  <Select defaultValue="30000">
+                    <SelectTrigger id="threshold" data-testid="select-threshold">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="20000">$20,000 (Some staff)</SelectItem>
+                      <SelectItem value="30000">$30,000 (Most staff)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <Button type="submit" className="w-full" data-testid="button-save-settings">
