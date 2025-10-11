@@ -223,6 +223,8 @@ export default function Dashboard() {
   };
 
   // Calculate totals for payroll summary
+  // IMPORTANT: Only 'entries' (Sales section) affects pay calculations
+  // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
   const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
   const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
   
@@ -377,11 +379,16 @@ export default function Dashboard() {
           {/* Bizzflo Entries - Only show if there are entries */}
           {bizzfloEntries.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold">Bizzflo Entries</h2>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Badge variant="default" className="bg-yellow-600">Missing</Badge>
-                  <span>= Not in Sales section</span>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h2 className="text-xl font-semibold">Bizzflo Entries (Review Only)</h2>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" className="bg-yellow-600">Missing</Badge>
+                    <span>= Not in Sales section</span>
+                  </div>
+                  <span className="text-xs font-medium text-yellow-600 dark:text-yellow-500">
+                    ⚠️ Does not affect pay until copied to Sales
+                  </span>
                 </div>
               </div>
               <BizzfloEntriesTable

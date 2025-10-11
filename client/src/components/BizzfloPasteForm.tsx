@@ -150,8 +150,11 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
           <Upload className="h-5 w-5" />
           Import from Bizzflo
         </CardTitle>
-        <CardDescription>
-          Paste Excel data from Bizzflo export. Expected format: Location, Invoice, Date, Customer, Sales Clerk, Item/Service, Total, Tax (tab or comma separated)
+        <CardDescription className="space-y-2">
+          <p>Paste Excel data from Bizzflo export. Expected format: Location, Invoice, Date, Customer, Sales Clerk, Item/Service, Total, Tax (tab or comma separated)</p>
+          <p className="text-xs font-medium text-yellow-600 dark:text-yellow-500">
+            ⚠️ Note: Imported entries do NOT affect pay calculations until copied to Sales section
+          </p>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -161,7 +164,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
             id="excel-paste"
             value={pasteData}
             onChange={(e) => setPasteData(e.target.value)}
-            placeholder="Paste Excel data here...&#10;Example:&#10;Naperville, IL	INV-1234	10/5/2025	John Doe	Jane Smith	Product A	1000.00	75.00"
+            placeholder="Paste Excel data here...&#10;Example:&#10;Naperville, IL       INV-1234        10/5/2025       John Doe        Jane Smith      Product A       1000.00 75.00"
             rows={10}
             data-testid="textarea-bizzflo-paste"
             className="font-mono text-sm"
