@@ -69,7 +69,7 @@ export function SalesEntryForm() {
           </div>
           
           <div className="space-y-2">
-            <Label htmlFor="item-service">Item</Label>
+            <Label htmlFor="item-service">Item/Service</Label>
             <Input
               id="item-service"
               placeholder="Product or service description"
