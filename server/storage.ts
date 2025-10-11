@@ -41,6 +41,7 @@ export interface IStorage {
   getAllStaff(): Promise<Staff[]>;
   createStaff(staffMember: InsertStaff): Promise<Staff>;
   updateStaff(id: string, staffMember: Partial<InsertStaff>): Promise<Staff>;
+  deleteStaff(id: string): Promise<void>;
   
   // Sales entry methods
   getSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<SalesEntry[]>;
@@ -117,6 +118,10 @@ export class DbStorage implements IStorage {
   async updateStaff(id: string, staffMember: Partial<InsertStaff>): Promise<Staff> {
     const result = await db.update(staff).set(staffMember).where(eq(staff.id, id)).returning();
     return result[0];
+  }
+
+  async deleteStaff(id: string): Promise<void> {
+    await db.delete(staff).where(eq(staff.id, id));
   }
 
   // Sales entry methods
