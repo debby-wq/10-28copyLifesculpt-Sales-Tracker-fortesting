@@ -167,6 +167,7 @@ const mockStaffSettings = {
   baseCommission: 5, // 5%
   tierCommission: 10, // 10%
   threshold: 30000, // $30,000
+  insideSaleCommission: 30, // $30 per inside sale entry
 };
 
 export default function Dashboard() {
@@ -400,7 +401,7 @@ export default function Dashboard() {
             eventHours={mockHoursData.event}
             otherHours={mockHoursData.other}
             totalSales={totalSales}
-            insideSales={totalInsideSales}
+            insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
             tips={mockTips}

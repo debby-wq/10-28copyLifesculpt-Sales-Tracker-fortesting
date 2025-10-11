@@ -11,6 +11,7 @@ interface StaffSettings {
   baseCommission: number; // percentage
   tierCommission: number; // percentage
   threshold: number; // sales threshold in dollars
+  insideSaleCommission: number; // fixed dollar amount per inside sale entry
 }
 
 interface AdditionalPayEntry {
@@ -18,6 +19,13 @@ interface AdditionalPayEntry {
   date: Date;
   amount: number;
   category: string;
+  description?: string;
+}
+
+interface InsideSaleEntry {
+  id: string;
+  date: Date;
+  amount: number;
   description?: string;
 }
 
@@ -32,8 +40,8 @@ interface PayrollSummaryProps {
   // Sales data
   totalSales: number;
   
-  // Inside sales data
-  insideSales: number;
+  // Inside sales entries (for commission count)
+  insideSalesEntries: InsideSaleEntry[];
   
   // Additional pay entries (for breakdown)
   additionalPayEntries: AdditionalPayEntry[];
@@ -55,7 +63,7 @@ export function PayrollSummary({
   eventHours,
   otherHours,
   totalSales,
-  insideSales,
+  insideSalesEntries,
   additionalPayEntries,
   refundBalance,
   tips,
@@ -78,11 +86,10 @@ export function PayrollSummary({
     : settings.baseCommission;
   const salesCommission = totalSales * (salesCommissionRate / 100);
   
-  // Calculate inside sales commission (using same rate structure)
-  const insideSalesCommissionRate = (totalSales + insideSales) >= settings.threshold
-    ? settings.tierCommission
-    : settings.baseCommission;
-  const insideSalesCommission = insideSales * (insideSalesCommissionRate / 100);
+  // Calculate inside sales commission (fixed amount per entry)
+  const insideSalesCount = insideSalesEntries.length;
+  const insideSalesCommission = insideSalesCount * settings.insideSaleCommission;
+  const insideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
   
   // Calculate additional pay total and breakdown by category
   const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
@@ -195,7 +202,7 @@ export function PayrollSummary({
             <Separator />
             
             {/* Inside Sales Commission */}
-            {insideSales > 0 && (
+            {insideSalesCount > 0 && (
               <>
                 <div>
                   <div className="flex justify-between items-center mb-2">
@@ -206,8 +213,8 @@ export function PayrollSummary({
                   </div>
                   <div className="text-xs text-muted-foreground">
                     <div className="flex justify-between">
-                      <span>Inside Sales: ${insideSales.toLocaleString()}</span>
-                      <span>@ {insideSalesCommissionRate}%</span>
+                      <span>{insideSalesCount} inside sale{insideSalesCount !== 1 ? 's' : ''} (${insideSalesTotalAmount.toLocaleString()} total)</span>
+                      <span>@ ${settings.insideSaleCommission} each</span>
                     </div>
                   </div>
                 </div>
