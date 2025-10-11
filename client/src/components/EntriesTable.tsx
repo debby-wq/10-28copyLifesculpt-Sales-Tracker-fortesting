@@ -18,6 +18,7 @@ import { format } from "date-fns";
 
 interface Entry {
   id: string;
+  location: string;
   invoice: string;
   date: Date;
   customer: string;
@@ -43,6 +44,7 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Location</TableHead>
               <TableHead>Invoice</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Customer</TableHead>
@@ -59,7 +61,7 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
         <TableBody>
           {entries.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={11} className="text-center text-muted-foreground h-24">
+              <TableCell colSpan={12} className="text-center text-muted-foreground h-24">
                 No entries yet. Start tracking above!
               </TableCell>
             </TableRow>
@@ -68,6 +70,9 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
               runningTotal += entry.netTotal;
               return (
                 <TableRow key={entry.id} data-testid={`row-entry-${entry.id}`}>
+                  <TableCell className="text-sm" data-testid={`text-location-${entry.id}`}>
+                    {entry.location}
+                  </TableCell>
                   <TableCell className="font-mono text-sm" data-testid={`text-invoice-${entry.id}`}>
                     {entry.invoice}
                   </TableCell>

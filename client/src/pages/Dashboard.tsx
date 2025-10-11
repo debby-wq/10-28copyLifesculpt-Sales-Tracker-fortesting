@@ -28,8 +28,9 @@ const mockLocations = ["Downtown", "Uptown", "Westside"];
 const mockEntries = [
   {
     id: "1",
+    location: "Naperville, IL",
     invoice: "INV-2450",
-    date: new Date(2025, 9, 15),
+    date: new Date(2025, 9, 3),
     customer: "Acme Corporation",
     salesClerk: "John Smith",
     itemService: "Premium Package - Corporate Event",
@@ -40,8 +41,9 @@ const mockEntries = [
   },
   {
     id: "2",
+    location: "OakBrook, IL",
     invoice: "INV-2451",
-    date: new Date(2025, 9, 16),
+    date: new Date(2025, 9, 5),
     customer: "Jane Williams",
     salesClerk: "John Smith",
     itemService: "Wedding Photography Package",
@@ -52,8 +54,9 @@ const mockEntries = [
   },
   {
     id: "3",
+    location: "Naperville, IL",
     invoice: "INV-2452",
-    date: new Date(2025, 9, 17),
+    date: new Date(2025, 9, 8),
     customer: "TechStart Inc",
     salesClerk: "John Smith",
     itemService: "Consulting Services - Q4",

@@ -1,34 +1,111 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
+import { format, isWithinInterval } from "date-fns";
+
+const LOCATIONS = [
+  "Naperville, IL",
+  "OakBrook, IL",
+  "Mokena, IL",
+  "Arlington Heights, IL",
+  "Springville, UT",
+];
 
 export function SalesEntryForm() {
   const { toast } = useToast();
+  // Mock staff member - in real app this would come from auth
+  const staffMemberName = "John Smith";
+  const defaultLocation = "Naperville, IL"; // This would come from staff settings
+  
+  const [location, setLocation] = useState(defaultLocation);
   const [invoice, setInvoice] = useState("");
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [customer, setCustomer] = useState("");
+  const [salesClerk, setSalesClerk] = useState(staffMemberName);
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
   const [tax, setTax] = useState("");
   const [note, setNote] = useState("");
+  
+  const [alertMessage, setAlertMessage] = useState("");
+  const [showAlert, setShowAlert] = useState(false);
+
+  // Auto-fill sales clerk with staff member name on mount
+  useEffect(() => {
+    setSalesClerk(staffMemberName);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate invoice field
+    if (!invoice.trim()) {
+      setAlertMessage("Enter Bizzflo Invoice# or identify source");
+      setShowAlert(true);
+      return;
+    }
+    
+    // Validate date is within payroll period
+    const period = getCurrentPayrollPeriod();
+    const entryDate = new Date(date);
+    const isValidDate = isWithinInterval(entryDate, {
+      start: period.start,
+      end: period.end,
+    });
+    
+    if (!isValidDate) {
+      setAlertMessage("Date cannot be outside of current payroll period");
+      setShowAlert(true);
+      return;
+    }
+    
     const totalAmount = parseFloat(total) || 0;
     const taxAmount = parseFloat(tax) || 0;
     const netTotal = totalAmount - taxAmount;
     
-    console.log("Sale entry:", { invoice, customer, itemService, total: totalAmount, tax: taxAmount, netTotal, note });
-    toast({
-      title: "Sale Added",
-      description: `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded.`,
+    console.log("Sale entry:", { 
+      location, 
+      invoice, 
+      date, 
+      customer, 
+      salesClerk, 
+      itemService, 
+      total: totalAmount, 
+      tax: taxAmount, 
+      netTotal, 
+      note 
     });
     
+    toast({
+      title: "Sale Added",
+      description: `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded at ${location}.`,
+    });
+    
+    // Reset form but keep location and sales clerk
     setInvoice("");
+    setDate(format(new Date(), 'yyyy-MM-dd'));
     setCustomer("");
     setItemService("");
     setTotal("");
@@ -37,108 +114,166 @@ export function SalesEntryForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5" />
-          Log Sale
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="h-5 w-5" />
+            Log Sale
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="location">Location</Label>
+                <Select value={location} onValueChange={setLocation}>
+                  <SelectTrigger id="location" data-testid="select-location">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LOCATIONS.map((loc) => (
+                      <SelectItem key={loc} value={loc}>
+                        {loc}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="invoice">Invoice #</Label>
+                <Input
+                  id="invoice"
+                  placeholder="Bizzflo Invoice# or source"
+                  value={invoice}
+                  onChange={(e) => setInvoice(e.target.value)}
+                  data-testid="input-invoice"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  data-testid="input-date"
+                  required
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="customer">Customer</Label>
+                <Input
+                  id="customer"
+                  placeholder="Customer name"
+                  value={customer}
+                  onChange={(e) => setCustomer(e.target.value)}
+                  data-testid="input-customer"
+                  required
+                />
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <Label htmlFor="invoice">Invoice #</Label>
+              <Label htmlFor="sales-clerk">Sales Clerk</Label>
               <Input
-                id="invoice"
-                placeholder="INV-001"
-                value={invoice}
-                onChange={(e) => setInvoice(e.target.value)}
-                data-testid="input-invoice"
+                id="sales-clerk"
+                placeholder="Staff member name"
+                value={salesClerk}
+                onChange={(e) => setSalesClerk(e.target.value)}
+                data-testid="input-sales-clerk"
                 required
               />
             </div>
+            
             <div className="space-y-2">
-              <Label htmlFor="customer">Customer</Label>
+              <Label htmlFor="item-service">Item/Service</Label>
               <Input
-                id="customer"
-                placeholder="Customer name"
-                value={customer}
-                onChange={(e) => setCustomer(e.target.value)}
-                data-testid="input-customer"
+                id="item-service"
+                placeholder="Product or service description"
+                value={itemService}
+                onChange={(e) => setItemService(e.target.value)}
+                data-testid="input-item-service"
                 required
               />
             </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="item-service">Item/Service</Label>
-            <Input
-              id="item-service"
-              placeholder="Product or service description"
-              value={itemService}
-              onChange={(e) => setItemService(e.target.value)}
-              data-testid="input-item-service"
-              required
-            />
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="total">Total</Label>
+                <Input
+                  id="total"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={total}
+                  onChange={(e) => setTotal(e.target.value)}
+                  data-testid="input-total"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="tax">Tax</Label>
+                <Input
+                  id="tax"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={tax}
+                  onChange={(e) => setTax(e.target.value)}
+                  data-testid="input-tax"
+                  required
+                />
+              </div>
+            </div>
+
+            {total && tax && (
+              <div className="text-sm text-muted-foreground">
+                Net Total: <span className="font-mono font-medium text-foreground">
+                  ${(parseFloat(total) - parseFloat(tax)).toFixed(2)}
+                </span>
+              </div>
+            )}
+
             <div className="space-y-2">
-              <Label htmlFor="total">Total</Label>
-              <Input
-                id="total"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={total}
-                onChange={(e) => setTotal(e.target.value)}
-                data-testid="input-total"
-                required
+              <Label htmlFor="sale-note">Note</Label>
+              <Textarea
+                id="sale-note"
+                placeholder="Additional notes or comments..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                data-testid="input-sale-note"
+                className="resize-none"
+                rows={2}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="tax">Tax</Label>
-              <Input
-                id="tax"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={tax}
-                onChange={(e) => setTax(e.target.value)}
-                data-testid="input-tax"
-                required
-              />
-            </div>
-          </div>
 
-          {total && tax && (
-            <div className="text-sm text-muted-foreground">
-              Net Total: <span className="font-mono font-medium text-foreground">
-                ${(parseFloat(total) - parseFloat(tax)).toFixed(2)}
-              </span>
-            </div>
-          )}
+            <Button type="submit" className="w-full" data-testid="button-add-sale">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Sale
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
-          <div className="space-y-2">
-            <Label htmlFor="sale-note">Note</Label>
-            <Textarea
-              id="sale-note"
-              placeholder="Additional notes or comments..."
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              data-testid="input-sale-note"
-              className="resize-none"
-              rows={2}
-            />
-          </div>
-
-          <Button type="submit" className="w-full" data-testid="button-add-sale">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Sale
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+      <AlertDialog open={showAlert} onOpenChange={setShowAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Validation Error</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction data-testid="button-alert-ok">OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

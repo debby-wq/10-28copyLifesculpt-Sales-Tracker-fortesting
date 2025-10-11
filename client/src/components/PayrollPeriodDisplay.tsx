@@ -1,7 +1,7 @@
 import { Calendar } from "lucide-react";
 import { format, addDays } from "date-fns";
 
-function getCurrentPayrollPeriod() {
+export function getCurrentPayrollPeriod() {
   // First pay period: 9/26 - 10/10 (paydate 10/17) - 15 calendar days
   // Subsequent periods: every 14 days
   const firstPeriodStart = new Date(2025, 8, 26); // Sept 26, 2025

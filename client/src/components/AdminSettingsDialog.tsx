@@ -115,6 +115,22 @@ export function AdminSettingsDialog() {
                   </Select>
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="default-location">Default Location</Label>
+                  <Select>
+                    <SelectTrigger id="default-location" data-testid="select-default-location">
+                      <SelectValue placeholder="Select default location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="naperville">Naperville, IL</SelectItem>
+                      <SelectItem value="oakbrook">OakBrook, IL</SelectItem>
+                      <SelectItem value="mokena">Mokena, IL</SelectItem>
+                      <SelectItem value="arlington">Arlington Heights, IL</SelectItem>
+                      <SelectItem value="springville">Springville, UT</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="pay-type">Pay Type</Label>
