@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StaffSelector } from "@/components/StaffSelector";
-import { PayrollPeriodDisplay } from "@/components/PayrollPeriodDisplay";
+import { PayrollPeriodDisplay, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
 import { QuickStatsCard } from "@/components/QuickStatsCard";
 import { SalesEntryForm } from "@/components/SalesEntryForm";
 import { HoursEntryForm } from "@/components/HoursEntryForm";
@@ -26,6 +26,9 @@ import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import * as XLSX from 'xlsx';
+import { format } from "date-fns";
 
 // todo: remove mock functionality
 const mockStaff = [
@@ -192,6 +195,7 @@ const mockStaffSettings = {
 };
 
 export default function Dashboard() {
+  const { toast } = useToast();
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
   const [entries, setEntries] = useState(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
@@ -348,9 +352,126 @@ export default function Dashboard() {
   };
 
   const handleExport = () => {
-    console.log("Export to Excel triggered");
-    // todo: remove mock functionality - implement real export
-    alert("Export functionality will be implemented in the full version");
+    if (!isAdmin) {
+      toast({
+        title: "Access Denied",
+        description: "Only administrators can export payroll data",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const period = getCurrentPayrollPeriod();
+      
+      // Create payroll summary data for all staff members
+      const payrollData = mockStaff.map(staff => {
+        // In a real app, this would fetch data for each staff member
+        // For now, using current data as example
+        const staffEntries = staff.id === selectedStaffId ? entries : [];
+        const staffInsideSales = staff.id === selectedStaffId ? insideSalesEntries : [];
+        const staffAdditionalPay = staff.id === selectedStaffId ? additionalPayEntries : [];
+        const staffRefunds = staff.id === selectedStaffId ? refunds : [];
+        const staffHours = staff.id === selectedStaffId ? mockHoursData : { regular: 0, pto: 0, wfh: 0, event: 0, other: 0 };
+        
+        // Calculate totals for this staff member
+        const totalSales = staffEntries.reduce((sum, entry) => sum + entry.netTotal, 0);
+        const totalTips = staffEntries.reduce((sum, entry) => sum + (entry.tips || 0), 0);
+        const totalHours = staffHours.regular + staffHours.pto + staffHours.wfh + staffHours.event + staffHours.other;
+        const refundBalance = staffRefunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
+        const insideSalesCommission = staffInsideSales.reduce((sum, entry) => sum + entry.commission, 0);
+        const additionalPay = staffAdditionalPay.reduce((sum, entry) => sum + entry.amount, 0);
+        
+        // Calculate base pay
+        let basePay = 0;
+        if (mockStaffSettings.payType === "hourly") {
+          basePay = totalHours * mockStaffSettings.payRate;
+        } else {
+          basePay = mockStaffSettings.payRate;
+        }
+        
+        // Calculate sales commission
+        const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
+          ? mockStaffSettings.tierCommission 
+          : mockStaffSettings.baseCommission;
+        const salesCommission = totalSales * (salesCommissionRate / 100);
+        
+        // Calculate total pay
+        const totalPay = basePay + salesCommission + insideSalesCommission + additionalPay + totalTips - refundBalance;
+        
+        return {
+          'Staff Member': staff.name,
+          'Pay Type': mockStaffSettings.payType === 'hourly' ? 'Hourly' : 'Salary',
+          'Rate': `$${mockStaffSettings.payRate.toFixed(2)}${mockStaffSettings.payType === 'hourly' ? '/hr' : ''}`,
+          'Total Hours': totalHours.toFixed(2),
+          'Regular Hours': staffHours.regular,
+          'PTO Hours': staffHours.pto,
+          'WFH Hours': staffHours.wfh,
+          'Event Hours': staffHours.event,
+          'Other Hours': staffHours.other,
+          'Base Pay': `$${basePay.toFixed(2)}`,
+          'Sales Total': `$${totalSales.toFixed(2)}`,
+          'Sales Commission': `$${salesCommission.toFixed(2)}`,
+          'Commission Rate': `${salesCommissionRate}%`,
+          'Inside Sales Count': staffInsideSales.length,
+          'Inside Sales Commission': `$${insideSalesCommission.toFixed(2)}`,
+          'Additional Pay': `$${additionalPay.toFixed(2)}`,
+          'Tips': `$${totalTips.toFixed(2)}`,
+          'Refund Balance': `-$${refundBalance.toFixed(2)}`,
+          'TOTAL PAY': `$${totalPay.toFixed(2)}`,
+          'Payroll Complete': payrollComplete[staff.id] ? 'Yes' : 'No',
+        };
+      });
+      
+      // Create worksheet
+      const ws = XLSX.utils.json_to_sheet(payrollData);
+      
+      // Set column widths
+      ws['!cols'] = [
+        { wch: 20 }, // Staff Member
+        { wch: 12 }, // Pay Type
+        { wch: 12 }, // Rate
+        { wch: 12 }, // Total Hours
+        { wch: 12 }, // Regular Hours
+        { wch: 12 }, // PTO Hours
+        { wch: 12 }, // WFH Hours
+        { wch: 12 }, // Event Hours
+        { wch: 12 }, // Other Hours
+        { wch: 15 }, // Base Pay
+        { wch: 15 }, // Sales Total
+        { wch: 18 }, // Sales Commission
+        { wch: 15 }, // Commission Rate
+        { wch: 18 }, // Inside Sales Count
+        { wch: 22 }, // Inside Sales Commission
+        { wch: 15 }, // Additional Pay
+        { wch: 12 }, // Tips
+        { wch: 15 }, // Refund Balance
+        { wch: 15 }, // TOTAL PAY
+        { wch: 16 }, // Payroll Complete
+      ];
+      
+      // Create workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Payroll Summary");
+      
+      // Generate filename with current date and payroll period
+      const filename = `Payroll_Summary_${format(period.start, 'MMddyyyy')}-${format(period.end, 'MMddyyyy')}.xlsx`;
+      
+      // Download file
+      XLSX.writeFile(wb, filename);
+      
+      toast({
+        title: "Export Successful",
+        description: `Payroll data exported to ${filename}`,
+      });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({
+        title: "Export Failed",
+        description: "An error occurred while exporting the data",
+        variant: "destructive",
+      });
+    }
   };
 
   // Calculate totals for payroll summary
@@ -515,7 +636,6 @@ export default function Dashboard() {
               entries={insideSalesEntries} 
               onEdit={handleEditInsideSale}
               onDelete={handleDeleteInsideSale}
-              commissionPerEntry={mockStaffSettings.insideSaleCommission}
             />
           </div>
 
