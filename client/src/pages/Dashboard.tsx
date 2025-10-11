@@ -215,6 +215,10 @@ export default function Dashboard() {
   const isPayrollCompleteForStaff = payrollComplete[selectedStaffId] || false;
   const canEdit = isAdmin || !isPayrollCompleteForStaff;
 
+  const handleAddEntry = (entry: typeof mockEntries[0]) => {
+    setEntries([...entries, entry]);
+  };
+
   const handleDeleteEntry = (id: string) => {
     setEntries(entries.filter(entry => entry.id !== id));
     console.log("Deleted entry:", id);
@@ -453,7 +457,7 @@ export default function Dashboard() {
           </div>
 
           <TabsContent value="sales">
-            <SalesEntryForm />
+            <SalesEntryForm onAddEntry={handleAddEntry} />
           </TabsContent>
 
           <TabsContent value="hours">

@@ -33,7 +33,24 @@ const LOCATIONS = [
   "Springville, UT",
 ];
 
-export function SalesEntryForm() {
+interface SalesEntryFormProps {
+  onAddEntry: (entry: {
+    id: string;
+    location: string;
+    invoice: string;
+    date: Date;
+    customer: string;
+    salesClerk: string;
+    itemService: string;
+    total: number;
+    tax: number;
+    netTotal: number;
+    tips?: number;
+    note?: string;
+  }) => void;
+}
+
+export function SalesEntryForm({ onAddEntry }: SalesEntryFormProps) {
   const { toast } = useToast();
   // Mock staff member - in real app this would come from auth
   const staffMemberName = "John Smith";
@@ -87,19 +104,22 @@ export function SalesEntryForm() {
     const tipsAmount = parseFloat(tips) || 0;
     const netTotal = totalAmount - taxAmount;
     
-    console.log("Sale entry:", { 
-      location, 
-      invoice, 
-      date, 
-      customer, 
-      salesClerk, 
-      itemService, 
-      total: totalAmount, 
-      tax: taxAmount, 
+    const newEntry = {
+      id: `sale-${Date.now()}`,
+      location,
+      invoice,
+      date: entryDate,
+      customer,
+      salesClerk,
+      itemService,
+      total: totalAmount,
+      tax: taxAmount,
       netTotal,
-      tips: tipsAmount > 0 ? tipsAmount : undefined, 
-      note 
-    });
+      tips: tipsAmount > 0 ? tipsAmount : undefined,
+      note: note || undefined,
+    };
+    
+    onAddEntry(newEntry);
     
     const description = tipsAmount > 0 
       ? `Invoice ${invoice} for $${netTotal.toFixed(2)} + $${tipsAmount.toFixed(2)} tips recorded at ${location}.`
