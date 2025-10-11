@@ -380,7 +380,12 @@ export default function Dashboard() {
           {bizzfloEntries.length > 0 && (
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <h2 className="text-xl font-semibold">Bizzflo Entries (Review Only)</h2>
+                <div className="flex items-center gap-4 flex-wrap">
+                  <h2 className="text-xl font-semibold">Bizzflo Entries (Review Only)</h2>
+                  <Badge variant="outline" className="text-base" data-testid="badge-bizzflo-total">
+                    Total: ${bizzfloEntries.reduce((sum, entry) => sum + entry.netTotal, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Badge>
+                </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                   <div className="flex items-center gap-2">
                     <Badge variant="default" className="bg-yellow-600">Missing</Badge>
