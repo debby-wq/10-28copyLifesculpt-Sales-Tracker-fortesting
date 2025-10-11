@@ -36,6 +36,7 @@ const mockEntries = [
     total: 2650.00,
     tax: 200.00,
     netTotal: 2450.00,
+    note: "Rush order - client requested expedited delivery for Friday event",
   },
   {
     id: "2",
@@ -47,6 +48,7 @@ const mockEntries = [
     total: 1800.00,
     tax: 135.00,
     netTotal: 1665.00,
+    note: "Includes 8 hours coverage plus album",
   },
   {
     id: "3",
@@ -58,6 +60,7 @@ const mockEntries = [
     total: 3800.00,
     tax: 285.00,
     netTotal: 3515.00,
+    note: "",
   },
 ];
 

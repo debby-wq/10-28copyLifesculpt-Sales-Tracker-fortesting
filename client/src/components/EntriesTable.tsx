@@ -7,6 +7,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -20,6 +26,7 @@ interface Entry {
   total: number;
   tax: number;
   netTotal: number;
+  note?: string;
 }
 
 interface EntriesTableProps {
@@ -31,26 +38,28 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
   let runningTotal = 0;
 
   return (
-    <div className="border rounded-lg overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead>Sales Clerk</TableHead>
-            <TableHead>Item/Service</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-            <TableHead className="text-right">Tax</TableHead>
-            <TableHead className="text-right">Net Total</TableHead>
-            <TableHead className="text-right">Running Total</TableHead>
-            <TableHead className="w-[50px]"></TableHead>
-          </TableRow>
-        </TableHeader>
+    <TooltipProvider>
+      <div className="border rounded-lg overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Invoice</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead>Sales Clerk</TableHead>
+              <TableHead>Item/Service</TableHead>
+              <TableHead>Note</TableHead>
+              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-right">Tax</TableHead>
+              <TableHead className="text-right">Net Total</TableHead>
+              <TableHead className="text-right">Running Total</TableHead>
+              <TableHead className="w-[50px]"></TableHead>
+            </TableRow>
+          </TableHeader>
         <TableBody>
           {entries.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={10} className="text-center text-muted-foreground h-24">
+              <TableCell colSpan={11} className="text-center text-muted-foreground h-24">
                 No entries yet. Start tracking above!
               </TableCell>
             </TableRow>
@@ -68,6 +77,22 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
                   <TableCell>{entry.customer}</TableCell>
                   <TableCell>{entry.salesClerk}</TableCell>
                   <TableCell className="max-w-[200px] truncate">{entry.itemService}</TableCell>
+                  <TableCell className="max-w-[150px]">
+                    {entry.note ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="truncate cursor-help text-muted-foreground">
+                            {entry.note}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-sm">
+                          <p>{entry.note}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right font-mono">
                     ${entry.total.toFixed(2)}
                   </TableCell>
@@ -96,6 +121,7 @@ export function EntriesTable({ entries, onDelete }: EntriesTableProps) {
           )}
         </TableBody>
       </Table>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

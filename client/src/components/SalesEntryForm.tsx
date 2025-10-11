@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,6 +14,7 @@ export function SalesEntryForm() {
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
   const [tax, setTax] = useState("");
+  const [note, setNote] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +22,7 @@ export function SalesEntryForm() {
     const taxAmount = parseFloat(tax) || 0;
     const netTotal = totalAmount - taxAmount;
     
-    console.log("Sale entry:", { invoice, customer, itemService, total: totalAmount, tax: taxAmount, netTotal });
+    console.log("Sale entry:", { invoice, customer, itemService, total: totalAmount, tax: taxAmount, netTotal, note });
     toast({
       title: "Sale Added",
       description: `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded.`,
@@ -31,6 +33,7 @@ export function SalesEntryForm() {
     setItemService("");
     setTotal("");
     setTax("");
+    setNote("");
   };
 
   return (
@@ -116,6 +119,19 @@ export function SalesEntryForm() {
               </span>
             </div>
           )}
+
+          <div className="space-y-2">
+            <Label htmlFor="sale-note">Note</Label>
+            <Textarea
+              id="sale-note"
+              placeholder="Additional notes or comments..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              data-testid="input-sale-note"
+              className="resize-none"
+              rows={2}
+            />
+          </div>
 
           <Button type="submit" className="w-full" data-testid="button-add-sale">
             <Plus className="h-4 w-4 mr-2" />
