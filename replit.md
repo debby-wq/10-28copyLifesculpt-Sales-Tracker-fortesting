@@ -1,0 +1,138 @@
+# Staff Commission & Payroll Tracking System
+
+## Overview
+
+A productivity-focused dashboard application for tracking staff sales commissions, hours worked, and payroll calculations. The system manages biweekly payroll periods with automatic commission tier calculations, refund tracking, and comprehensive payroll summaries. Built as a single-page application with a modern, data-centric interface inspired by Linear and Stripe Dashboard.
+
+**Core Purpose:** Enable staff members and administrators to track sales performance, log hours across multiple categories, manage refunds, and calculate accurate payroll compensation including tiered commission structures.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System:**
+- React 18+ with TypeScript for type-safe component development
+- Vite as the build tool and development server
+- Wouter for lightweight client-side routing
+- Single-page application architecture with component-based design
+
+**UI Framework & Design System:**
+- Shadcn/UI component library built on Radix UI primitives
+- Tailwind CSS for utility-first styling with custom design tokens
+- Dark mode as default theme with light mode support via ThemeProvider context
+- Design follows productivity dashboard patterns with focus on data clarity and scannable layouts
+- Custom color palette defined in CSS variables supporting both light/dark themes
+- Typography using Inter for UI and JetBrains Mono for numerical data
+
+**State Management:**
+- TanStack Query (React Query) for server state management and caching
+- Local React state with hooks for UI interactions
+- Toast notifications via custom hook system for user feedback
+- Form state managed through React Hook Form with Zod schema validation
+
+**Key UI Patterns:**
+- Commission tracking with visual progress indicators and tier thresholds
+- Tabbed interfaces for organizing different data entry forms
+- Data tables with running totals and inline editing capabilities
+- Modal dialogs for edit operations and admin settings
+- Role-based UI elements (admin vs. staff member views)
+
+### Backend Architecture
+
+**Server Framework:**
+- Express.js with TypeScript for API server
+- HTTP-only server (no WebSocket dependencies in production)
+- RESTful API design with `/api` prefix for all application routes
+- Session-based architecture prepared (connect-pg-simple for session storage)
+
+**Development vs. Production:**
+- Development: Vite middleware integration for HMR and fast refresh
+- Production: Static file serving from compiled dist directory
+- Middleware logging for API request/response tracking
+- Error handling middleware for standardized error responses
+
+**Data Layer:**
+- In-memory storage interface (IStorage) as abstraction layer
+- Prepared for database migration with defined CRUD operations
+- User model includes username/password for authentication foundation
+
+### Data Storage
+
+**Database Configuration:**
+- PostgreSQL via Neon serverless driver (@neondatabase/serverless)
+- Drizzle ORM for type-safe database operations
+- WebSocket connection for Neon serverless in development
+- Schema-first approach with migrations directory
+
+**Current Schema:**
+- Users table with UUID primary keys, username (unique), and password fields
+- Prepared for expansion with sales, hours, refunds, and payroll data models
+
+**Schema Validation:**
+- Drizzle-Zod integration for runtime schema validation
+- Type inference from database schema to application types
+- Insert schemas separated from select schemas for data integrity
+
+### Key Business Logic
+
+**Payroll Period System:**
+- Biweekly pay periods with special first period (Sept 26 - Oct 10, 2025)
+- Subsequent periods are 14-day cycles
+- Paydate calculated as 7 days after period end
+- Period calculation logic in PayrollPeriodDisplay component
+
+**Commission Structure:**
+- Tiered commission system with base rate and threshold-based tier rate
+- Configurable per staff member (payType: hourly/salary, rates, thresholds)
+- Automatic commission calculation based on monthly sales totals
+- Visual progress tracking toward commission tier thresholds
+
+**Data Entry Workflows:**
+1. Sales Entry: Location, invoice, date validation, customer info, item/service, totals with tax
+2. Hours Entry: Regular, PTO, WFH, Events, Other categories with location tracking
+3. Inside Sales: Simplified sales with pre-defined amounts and commission
+4. Additional Pay: Bonus, reimbursement, adjustment, other with descriptions
+5. Refunds: Invoice tracking with amount owed vs. paid back running totals
+
+**Payroll Calculation:**
+- Combines hours (by type) × pay rate
+- Plus commission from sales (tiered calculation)
+- Plus inside sales commission
+- Plus additional pay entries
+- Minus refund balance (owed - paid back)
+- Plus tips (separate tracking)
+- Provides comprehensive payroll summary with breakdowns
+
+### External Dependencies
+
+**UI Component Libraries:**
+- Radix UI primitives for accessible, unstyled components (dialogs, dropdowns, menus, tooltips, etc.)
+- Embla Carousel for carousel functionality
+- CMDK for command palette patterns
+- Lucide React for icon system
+
+**Development & Build Tools:**
+- TypeScript for type safety across full stack
+- ESBuild for server-side bundling in production
+- TSX for TypeScript execution in development
+- Drizzle Kit for database migrations and schema management
+
+**Utility Libraries:**
+- date-fns for date manipulation and formatting
+- class-variance-authority (CVA) for component variant management
+- clsx + tailwind-merge for className composition
+- Zod for schema validation and type inference
+
+**Replit Integration:**
+- Vite plugins for runtime error overlay and development tools
+- Cartographer and dev banner plugins in development mode only
+- Environment-aware plugin loading based on REPL_ID
+
+**Authentication Ready:**
+- Express session infrastructure prepared with connect-pg-simple
+- User schema includes password field for future authentication
+- Storage interface includes user lookup methods (by ID and username)
