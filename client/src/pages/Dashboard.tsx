@@ -6,8 +6,10 @@ import { SalesEntryForm } from "@/components/SalesEntryForm";
 import { HoursEntryForm } from "@/components/HoursEntryForm";
 import { InsideSalesForm } from "@/components/InsideSalesForm";
 import { AdditionalPayForm } from "@/components/AdditionalPayForm";
+import { RefundsForm } from "@/components/RefundsForm";
 import { CommissionDisplay } from "@/components/CommissionDisplay";
 import { EntriesTable } from "@/components/EntriesTable";
+import { RefundsTable } from "@/components/RefundsTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -59,13 +61,42 @@ const mockEntries = [
   },
 ];
 
+const mockRefunds = [
+  {
+    id: "r1",
+    invoice: "INV-2440",
+    refundDate: new Date(2025, 9, 12),
+    customer: "Bob Anderson",
+    salesClerk: "John Smith",
+    note: "Product damaged on arrival",
+    amountOwed: 500.00,
+    amountPaidBack: 500.00,
+  },
+  {
+    id: "r2",
+    invoice: "INV-2445",
+    refundDate: new Date(2025, 9, 14),
+    customer: "Mary Johnson",
+    salesClerk: "John Smith",
+    note: "Wrong size ordered",
+    amountOwed: 350.00,
+    amountPaidBack: 200.00,
+  },
+];
+
 export default function Dashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
   const [entries, setEntries] = useState(mockEntries);
+  const [refunds, setRefunds] = useState(mockRefunds);
 
   const handleDeleteEntry = (id: string) => {
     setEntries(entries.filter(entry => entry.id !== id));
     console.log("Deleted entry:", id);
+  };
+
+  const handleDeleteRefund = (id: string) => {
+    setRefunds(refunds.filter(refund => refund.id !== id));
+    console.log("Deleted refund:", id);
   };
 
   const handleExport = () => {
@@ -140,6 +171,7 @@ export default function Dashboard() {
               <TabsTrigger value="sales">Sales</TabsTrigger>
               <TabsTrigger value="hours">Hours</TabsTrigger>
               <TabsTrigger value="inside">Inside Sales</TabsTrigger>
+              <TabsTrigger value="refunds">Refunds</TabsTrigger>
               <TabsTrigger value="additional">Additional Pay</TabsTrigger>
             </TabsList>
           </div>
@@ -156,21 +188,34 @@ export default function Dashboard() {
             <InsideSalesForm />
           </TabsContent>
 
+          <TabsContent value="refunds">
+            <RefundsForm />
+          </TabsContent>
+
           <TabsContent value="additional">
             <AdditionalPayForm />
           </TabsContent>
         </Tabs>
 
         {/* Recent Entries */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Recent Entries</h2>
-            <Button variant="outline" onClick={handleExport} data-testid="button-export">
-              <Download className="h-4 w-4 mr-2" />
-              Export to Excel
-            </Button>
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
+              <Button variant="outline" onClick={handleExport} data-testid="button-export">
+                <Download className="h-4 w-4 mr-2" />
+                Export to Excel
+              </Button>
+            </div>
+            <EntriesTable entries={entries} onDelete={handleDeleteEntry} />
           </div>
-          <EntriesTable entries={entries} onDelete={handleDeleteEntry} />
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Recent Refunds</h2>
+            </div>
+            <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} />
+          </div>
         </div>
       </main>
     </div>
