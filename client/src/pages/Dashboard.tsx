@@ -8,6 +8,7 @@ import { InsideSalesForm } from "@/components/InsideSalesForm";
 import { AdditionalPayForm } from "@/components/AdditionalPayForm";
 import { RefundsForm } from "@/components/RefundsForm";
 import { CommissionDisplay } from "@/components/CommissionDisplay";
+import { PayrollSummary } from "@/components/PayrollSummary";
 import { EntriesTable } from "@/components/EntriesTable";
 import { RefundsTable } from "@/components/RefundsTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
@@ -71,7 +72,7 @@ const mockRefunds = [
   {
     id: "r1",
     invoice: "INV-2440",
-    refundDate: new Date(2025, 9, 12),
+    refundDate: new Date(2025, 9, 2),
     customer: "Bob Anderson",
     salesClerk: "John Smith",
     note: "Product damaged on arrival",
@@ -81,7 +82,7 @@ const mockRefunds = [
   {
     id: "r2",
     invoice: "INV-2445",
-    refundDate: new Date(2025, 9, 14),
+    refundDate: new Date(2025, 9, 4),
     customer: "Mary Johnson",
     salesClerk: "John Smith",
     note: "Wrong size ordered",
@@ -89,6 +90,33 @@ const mockRefunds = [
     amountPaidBack: 200.00,
   },
 ];
+
+// Mock hours data
+const mockHoursData = {
+  regular: 60,
+  pto: 8,
+  wfh: 10,
+  event: 5,
+  other: 2,
+};
+
+// Mock inside sales data
+const mockInsideSales = 1200;
+
+// Mock additional pay
+const mockAdditionalPay = 150;
+
+// Mock tips
+const mockTips = 85;
+
+// Mock staff settings - these would come from admin settings in real app
+const mockStaffSettings = {
+  payType: "hourly" as const,
+  payRate: 18.50, // $18.50/hr
+  baseCommission: 5, // 5%
+  tierCommission: 10, // 10%
+  threshold: 30000, // $30,000
+};
 
 export default function Dashboard() {
   const [selectedStaffId, setSelectedStaffId] = useState("staff1");
@@ -110,6 +138,19 @@ export default function Dashboard() {
     // todo: remove mock functionality - implement real export
     alert("Export functionality will be implemented in the full version");
   };
+
+  // Calculate totals for payroll summary
+  const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
+  const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
+  
+  // Calculate total hours
+  const totalHours = mockHoursData.regular + mockHoursData.pto + mockHoursData.wfh + mockHoursData.event + mockHoursData.other;
+  
+  // Calculate commission
+  const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
+    ? mockStaffSettings.tierCommission 
+    : mockStaffSettings.baseCommission;
+  const totalCommission = (totalSales + mockInsideSales) * (salesCommissionRate / 100);
 
   return (
     <div className="min-h-screen bg-background">
@@ -140,33 +181,45 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <QuickStatsCard
             title="Total Sales"
-            value="$8,450"
-            subtitle="This month"
+            value={`$${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            subtitle="This period"
             icon={DollarSign}
-            trend={{ value: 12.5, isPositive: true }}
           />
           <QuickStatsCard
             title="Hours Logged"
-            value="78.5"
+            value={totalHours.toString()}
             subtitle="This period"
             icon={Clock}
           />
           <QuickStatsCard
             title="Commission"
-            value="$422.50"
+            value={`$${totalCommission.toFixed(2)}`}
             subtitle="Estimated"
             icon={TrendingUp}
-            trend={{ value: 8.3, isPositive: true }}
           />
         </div>
 
-        {/* Commission Progress */}
-        <div className="mb-8">
+        {/* Payroll Summary and Commission Progress */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <PayrollSummary
+            regularHours={mockHoursData.regular}
+            ptoHours={mockHoursData.pto}
+            wfhHours={mockHoursData.wfh}
+            eventHours={mockHoursData.event}
+            otherHours={mockHoursData.other}
+            totalSales={totalSales}
+            insideSales={mockInsideSales}
+            additionalPay={mockAdditionalPay}
+            refundBalance={refundBalance}
+            tips={mockTips}
+            settings={mockStaffSettings}
+          />
+          
           <CommissionDisplay
-            monthlySales={8450}
-            baseRate={5}
-            tierRate={10}
-            threshold={30000}
+            monthlySales={totalSales}
+            baseRate={mockStaffSettings.baseCommission}
+            tierRate={mockStaffSettings.tierCommission}
+            threshold={mockStaffSettings.threshold}
           />
         </div>
 

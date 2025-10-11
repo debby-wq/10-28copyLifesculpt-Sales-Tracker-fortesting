@@ -156,38 +156,53 @@ export function AdminSettingsDialog() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="base-commission">Base Commission %</Label>
-                    <Input
-                      id="base-commission"
-                      type="number"
-                      placeholder="5"
-                      data-testid="input-base-commission"
-                    />
+                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+                  <h3 className="font-medium text-sm">Commission Settings</h3>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="base-commission">Base Commission %</Label>
+                      <Input
+                        id="base-commission"
+                        type="number"
+                        placeholder="5"
+                        data-testid="input-base-commission"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Initial commission rate
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="tier-commission">Tier Commission %</Label>
+                      <Input
+                        id="tier-commission"
+                        type="number"
+                        placeholder="10"
+                        data-testid="input-tier-commission"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Rate after threshold
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="tier-commission">Tier Commission %</Label>
-                    <Input
-                      id="tier-commission"
-                      type="number"
-                      placeholder="10"
-                      data-testid="input-tier-commission"
-                    />
-                  </div>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="threshold">Sales Threshold ($)</Label>
-                  <Select defaultValue="30000">
-                    <SelectTrigger id="threshold" data-testid="select-threshold">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="20000">$20,000 (Some staff)</SelectItem>
-                      <SelectItem value="30000">$30,000 (Most staff)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-2">
+                    <Label htmlFor="threshold">Sales Threshold ($)</Label>
+                    <Select defaultValue="30000">
+                      <SelectTrigger id="threshold" data-testid="select-threshold">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="20000">$20,000</SelectItem>
+                        <SelectItem value="30000">$30,000</SelectItem>
+                        <SelectItem value="40000">$40,000</SelectItem>
+                        <SelectItem value="50000">$50,000</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Monthly sales needed to unlock tier commission rate
+                    </p>
+                  </div>
                 </div>
 
                 <Button type="submit" className="w-full" data-testid="button-save-settings">
