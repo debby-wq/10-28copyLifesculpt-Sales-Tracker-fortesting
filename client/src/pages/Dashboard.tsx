@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { StaffSelector } from "@/components/StaffSelector";
 import { PayrollPeriodDisplay, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
 import { QuickStatsCard } from "@/components/QuickStatsCard";
@@ -22,7 +23,7 @@ import { InsideSalesTable } from "@/components/InsideSalesTable";
 import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
+import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -212,7 +213,8 @@ const mockStaffSettings = {
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const [selectedStaffId, setSelectedStaffId] = useState("staff1");
+  const { user, logout } = useAuth();
+  const [selectedStaffId, setSelectedStaffId] = useState(user?.staffId || "staff1");
   const [entries, setEntries] = useState<Entry[]>(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
   const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
@@ -230,8 +232,8 @@ export default function Dashboard() {
   const [showEditInsideSaleDialog, setShowEditInsideSaleDialog] = useState(false);
   const [showEditAdditionalPayDialog, setShowEditAdditionalPayDialog] = useState(false);
   
-  // Admin and payroll completion states
-  const [isAdmin, setIsAdmin] = useState(true); // Mock: in real app, this comes from auth
+  // Admin and payroll completion states - now from auth context
+  const isAdmin = user?.isAdmin || false;
   const [payrollComplete, setPayrollComplete] = useState<Record<string, boolean>>({
     staff1: false,
     staff2: false,
@@ -240,6 +242,18 @@ export default function Dashboard() {
   
   const isPayrollCompleteForStaff = payrollComplete[selectedStaffId] || false;
   const canEdit = isAdmin || !isPayrollCompleteForStaff;
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      toast({
+        title: "Logout failed",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleAddEntry = (entry: typeof mockEntries[0]) => {
     setEntries([...entries, entry]);
@@ -522,10 +536,24 @@ export default function Dashboard() {
                 onSelectStaff={setSelectedStaffId}
               />
             </div>
-            <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Logged in as:</span>
+                <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
+                {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
+              </div>
               <PayrollPeriodDisplay />
-              <AdminSettingsDialog />
+              {isAdmin && <AdminSettingsDialog />}
               <ThemeToggle />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
             </div>
           </div>
         </div>
