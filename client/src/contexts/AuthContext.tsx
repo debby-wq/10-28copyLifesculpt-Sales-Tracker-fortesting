@@ -43,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (data: { user: User }) => {
       setUser(data.user);
-      queryClient.invalidateQueries();
     },
   });
 
