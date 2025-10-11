@@ -625,7 +625,12 @@ export default function Dashboard() {
                 Export to Excel
               </Button>
             </div>
-            <EntriesTable entries={entries} onDelete={handleDeleteEntry} onEdit={handleEditEntry} />
+            <EntriesTable 
+              entries={entries} 
+              onDelete={handleDeleteEntry} 
+              onEdit={handleEditEntry}
+              commissionRate={salesCommissionRate}
+            />
           </div>
 
           <div className="space-y-4">

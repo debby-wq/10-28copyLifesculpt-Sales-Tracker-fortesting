@@ -35,9 +35,10 @@ interface EntriesTableProps {
   entries: Entry[];
   onDelete: (id: string) => void;
   onEdit: (entry: Entry) => void;
+  commissionRate: number; // percentage
 }
 
-export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
+export function EntriesTable({ entries, onDelete, onEdit, commissionRate }: EntriesTableProps) {
   let runningTotal = 0;
 
   return (
@@ -57,6 +58,8 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
               <TableHead className="text-right">Tax</TableHead>
               <TableHead className="text-right">Net Total</TableHead>
               <TableHead className="text-right">Tips</TableHead>
+              <TableHead className="text-right">Commission Rate</TableHead>
+              <TableHead className="text-right">Commission</TableHead>
               <TableHead className="text-right">Running Total</TableHead>
               <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
@@ -64,13 +67,14 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
         <TableBody>
           {entries.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={13} className="text-center text-muted-foreground h-24">
+              <TableCell colSpan={15} className="text-center text-muted-foreground h-24">
                 No entries yet. Start tracking above!
               </TableCell>
             </TableRow>
           ) : (
             entries.map((entry) => {
               runningTotal += entry.netTotal;
+              const entryCommission = entry.netTotal * (commissionRate / 100);
               return (
                 <TableRow key={entry.id} data-testid={`row-entry-${entry.id}`}>
                   <TableCell className="text-sm" data-testid={`text-location-${entry.id}`}>
@@ -112,6 +116,12 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
                   </TableCell>
                   <TableCell className="text-right font-mono" data-testid={`text-tips-${entry.id}`}>
                     {entry.tips && entry.tips > 0 ? `$${entry.tips.toFixed(2)}` : '-'}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
+                    {commissionRate}%
+                  </TableCell>
+                  <TableCell className="text-right font-mono font-medium text-chart-2" data-testid={`text-commission-amount-${entry.id}`}>
+                    ${entryCommission.toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono font-semibold text-primary">
                     ${runningTotal.toFixed(2)}
