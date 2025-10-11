@@ -21,19 +21,46 @@ const PAY_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-export function AdditionalPayForm() {
+interface AdditionalPayEntry {
+  id: string;
+  date: Date;
+  amount: number;
+  category: string;
+  description?: string;
+}
+
+interface AdditionalPayFormProps {
+  onAddEntry: (entry: AdditionalPayEntry) => void;
+}
+
+export function AdditionalPayForm({ onAddEntry }: AdditionalPayFormProps) {
   const { toast } = useToast();
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [payType, setPayType] = useState("");
   const [description, setDescription] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Additional pay entry:", { amount, payType, description });
+    
+    const selectedType = PAY_TYPES.find(t => t.value === payType);
+    
+    const newEntry: AdditionalPayEntry = {
+      id: `addpay-${Date.now()}`,
+      date: new Date(date),
+      amount: parseFloat(amount) || 0,
+      category: selectedType?.label || payType,
+      description: description.trim() || undefined,
+    };
+    
+    onAddEntry(newEntry);
+    
     toast({
       title: "Additional Pay Added",
-      description: `$${amount} ${payType} recorded.`,
+      description: `$${amount} ${selectedType?.label || payType} recorded.`,
     });
+    
+    setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
     setPayType("");
     setDescription("");
@@ -49,6 +76,18 @@ export function AdditionalPayForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="additional-date">Date</Label>
+            <Input
+              id="additional-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              data-testid="input-additional-date"
+              required
+            />
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="additional-amount">Amount</Label>

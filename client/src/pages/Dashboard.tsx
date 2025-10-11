@@ -14,10 +14,12 @@ import { RefundsTable } from "@/components/RefundsTable";
 import { EditSalesDialog } from "@/components/EditSalesDialog";
 import { EditRefundDialog } from "@/components/EditRefundDialog";
 import { EditInsideSaleDialog } from "@/components/EditInsideSaleDialog";
+import { EditAdditionalPayDialog } from "@/components/EditAdditionalPayDialog";
 import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
 import { BizzfloPasteForm } from "@/components/BizzfloPasteForm";
 import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
 import { InsideSalesTable } from "@/components/InsideSalesTable";
+import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -131,8 +133,29 @@ const mockInsideSalesEntries: Array<{
   },
 ];
 
-// Mock additional pay
-const mockAdditionalPay = 150;
+// Mock additional pay entries
+const mockAdditionalPayEntries: Array<{
+  id: string;
+  date: Date;
+  amount: number;
+  category: string;
+  description?: string;
+}> = [
+  {
+    id: "ap1",
+    date: new Date(2025, 9, 5),
+    amount: 100,
+    category: "Bonus",
+    description: "Monthly performance bonus",
+  },
+  {
+    id: "ap2",
+    date: new Date(2025, 9, 8),
+    amount: 50,
+    category: "Reimbursement",
+    description: "Travel reimbursement",
+  },
+];
 
 // Mock tips
 const mockTips = 85;
@@ -152,14 +175,17 @@ export default function Dashboard() {
   const [refunds, setRefunds] = useState(mockRefunds);
   const [bizzfloEntries, setBizzfloEntries] = useState<typeof mockEntries>([]);
   const [insideSalesEntries, setInsideSalesEntries] = useState(mockInsideSalesEntries);
+  const [additionalPayEntries, setAdditionalPayEntries] = useState(mockAdditionalPayEntries);
   
   // Edit dialog states
   const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
   const [editingRefund, setEditingRefund] = useState<typeof mockRefunds[0] | null>(null);
   const [editingInsideSale, setEditingInsideSale] = useState<typeof mockInsideSalesEntries[0] | null>(null);
+  const [editingAdditionalPay, setEditingAdditionalPay] = useState<typeof mockAdditionalPayEntries[0] | null>(null);
   const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
   const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
   const [showEditInsideSaleDialog, setShowEditInsideSaleDialog] = useState(false);
+  const [showEditAdditionalPayDialog, setShowEditAdditionalPayDialog] = useState(false);
   
   // Admin and payroll completion states
   const [isAdmin, setIsAdmin] = useState(true); // Mock: in real app, this comes from auth
@@ -264,6 +290,29 @@ export default function Dashboard() {
   const handleDeleteInsideSale = (id: string) => {
     setInsideSalesEntries(insideSalesEntries.filter(entry => entry.id !== id));
   };
+  
+  const handleAddAdditionalPay = (entry: typeof mockAdditionalPayEntries[0]) => {
+    setAdditionalPayEntries([...additionalPayEntries, entry]);
+  };
+  
+  const handleEditAdditionalPay = (entry: typeof mockAdditionalPayEntries[0]) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can edit entries.");
+      return;
+    }
+    setEditingAdditionalPay(entry);
+    setShowEditAdditionalPayDialog(true);
+  };
+  
+  const handleSaveAdditionalPay = (updatedEntry: typeof mockAdditionalPayEntries[0]) => {
+    setAdditionalPayEntries(additionalPayEntries.map(entry => 
+      entry.id === updatedEntry.id ? updatedEntry : entry
+    ));
+  };
+  
+  const handleDeleteAdditionalPay = (id: string) => {
+    setAdditionalPayEntries(additionalPayEntries.filter(entry => entry.id !== id));
+  };
 
   const handleExport = () => {
     console.log("Export to Excel triggered");
@@ -277,6 +326,7 @@ export default function Dashboard() {
   const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
   const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
   const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + entry.saleAmount, 0);
+  const totalAdditionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
   
   // Calculate total hours
   const totalHours = mockHoursData.regular + mockHoursData.pto + mockHoursData.wfh + mockHoursData.event + mockHoursData.other;
@@ -344,7 +394,7 @@ export default function Dashboard() {
             otherHours={mockHoursData.other}
             totalSales={totalSales}
             insideSales={totalInsideSales}
-            additionalPay={mockAdditionalPay}
+            additionalPay={totalAdditionalPay}
             refundBalance={refundBalance}
             tips={mockTips}
             settings={mockStaffSettings}
@@ -395,7 +445,7 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="additional">
-            <AdditionalPayForm />
+            <AdditionalPayForm onAddEntry={handleAddAdditionalPay} />
           </TabsContent>
 
           <TabsContent value="bizzflo">
@@ -427,6 +477,17 @@ export default function Dashboard() {
               entries={insideSalesEntries} 
               onEdit={handleEditInsideSale}
               onDelete={handleDeleteInsideSale}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Recent Additional Pay</h2>
+            </div>
+            <AdditionalPayTable 
+              entries={additionalPayEntries} 
+              onEdit={handleEditAdditionalPay}
+              onDelete={handleDeleteAdditionalPay}
             />
           </div>
 
@@ -489,6 +550,13 @@ export default function Dashboard() {
         open={showEditInsideSaleDialog}
         onOpenChange={setShowEditInsideSaleDialog}
         onSave={handleSaveInsideSale}
+      />
+      
+      <EditAdditionalPayDialog
+        entry={editingAdditionalPay}
+        open={showEditAdditionalPayDialog}
+        onOpenChange={setShowEditAdditionalPayDialog}
+        onSave={handleSaveAdditionalPay}
       />
     </div>
   );
