@@ -116,36 +116,42 @@ const mockInsideSalesEntries: Array<{
   id: string;
   date: Date;
   amount: number;
+  commission: number;
   description?: string;
 }> = [
   {
     id: "is1",
     date: new Date(2025, 9, 3),
     amount: 450,
+    commission: 30,
     description: "Online order - product accessories",
   },
   {
     id: "is2",
     date: new Date(2025, 9, 7),
     amount: 750,
+    commission: 30,
     description: "Phone sale - customer loyalty program",
   },
   {
     id: "is3",
     date: new Date(2025, 9, 9),
     amount: 1200,
+    commission: 30,
     description: "Remote consultation",
   },
   {
     id: "is4",
     date: new Date(2025, 9, 10),
     amount: 950,
+    commission: 45,
     description: "Website order",
   },
   {
     id: "is5",
     date: new Date(2025, 9, 11),
     amount: 2000,
+    commission: 30,
     description: "Virtual appointment",
   },
 ];

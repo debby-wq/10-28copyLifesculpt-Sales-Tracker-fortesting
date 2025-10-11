@@ -26,6 +26,7 @@ interface InsideSaleEntry {
   id: string;
   date: Date;
   amount: number;
+  commission: number;
   description?: string;
 }
 
@@ -86,9 +87,9 @@ export function PayrollSummary({
     : settings.baseCommission;
   const salesCommission = totalSales * (salesCommissionRate / 100);
   
-  // Calculate inside sales commission (fixed amount per entry)
+  // Calculate inside sales commission (sum of actual commission amounts)
   const insideSalesCount = insideSalesEntries.length;
-  const insideSalesCommission = insideSalesCount * settings.insideSaleCommission;
+  const insideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + entry.commission, 0);
   const insideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
   
   // Calculate additional pay total and breakdown by category

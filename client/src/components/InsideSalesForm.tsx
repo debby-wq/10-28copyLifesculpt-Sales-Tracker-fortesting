@@ -11,6 +11,7 @@ interface InsideSaleEntry {
   id: string;
   date: Date;
   amount: number;
+  commission: number;
   description?: string;
 }
 
@@ -22,15 +23,19 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
   const { toast } = useToast();
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
+  const [commission, setCommission] = useState("30");
   const [description, setDescription] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    const commissionAmount = parseFloat(commission) || 30;
+    
     const newEntry: InsideSaleEntry = {
       id: `inside-${Date.now()}`,
       date: new Date(date),
       amount: parseFloat(amount) || 0,
+      commission: commissionAmount,
       description: description.trim() || undefined,
     };
     
@@ -38,11 +43,12 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
     
     toast({
       title: "Inside Sale Added",
-      description: `$${amount} inside sale recorded. Commission: $30`,
+      description: `$${amount} inside sale recorded. Commission: $${commissionAmount.toFixed(2)}`,
     });
     
     setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
+    setCommission("30");
     setDescription("");
   };
 
@@ -80,7 +86,21 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
               data-testid="input-inside-amount"
               required
             />
-            <p className="text-xs text-muted-foreground">Commission: $30 per entry (calculated automatically)</p>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="inside-commission">Commission</Label>
+            <Input
+              id="inside-commission"
+              type="number"
+              step="0.01"
+              placeholder="30.00"
+              value={commission}
+              onChange={(e) => setCommission(e.target.value)}
+              data-testid="input-inside-commission"
+              required
+            />
+            <p className="text-xs text-muted-foreground">Usually $30, but can be customized per entry</p>
           </div>
           
           <div className="space-y-2">

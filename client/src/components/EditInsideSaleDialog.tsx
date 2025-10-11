@@ -17,6 +17,7 @@ interface InsideSaleEntry {
   id: string;
   date: Date;
   amount: number;
+  commission: number;
   description?: string;
 }
 
@@ -31,12 +32,14 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: Edit
   const { toast } = useToast();
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
+  const [commission, setCommission] = useState("");
   const [description, setDescription] = useState("");
 
   useEffect(() => {
     if (entry) {
       setDate(format(entry.date, 'yyyy-MM-dd'));
       setAmount(entry.amount.toString());
+      setCommission(entry.commission.toString());
       setDescription(entry.description || "");
     }
   }, [entry]);
@@ -50,6 +53,7 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: Edit
       ...entry,
       date: new Date(date),
       amount: parseFloat(amount) || 0,
+      commission: parseFloat(commission) || 30,
       description: description.trim() || undefined,
     };
     
@@ -97,7 +101,21 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave }: Edit
               data-testid="input-edit-amount"
               required
             />
-            <p className="text-xs text-muted-foreground">Commission: $30 per entry (calculated automatically)</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-commission">Commission</Label>
+            <Input
+              id="edit-commission"
+              type="number"
+              step="0.01"
+              value={commission}
+              onChange={(e) => setCommission(e.target.value)}
+              placeholder="30.00"
+              data-testid="input-edit-commission"
+              required
+            />
+            <p className="text-xs text-muted-foreground">Usually $30, but can be customized per entry</p>
           </div>
 
           <div className="space-y-2">

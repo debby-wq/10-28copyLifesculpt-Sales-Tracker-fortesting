@@ -19,6 +19,7 @@ interface InsideSaleEntry {
   id: string;
   date: Date;
   amount: number;
+  commission: number;
   description?: string;
 }
 
@@ -26,10 +27,9 @@ interface InsideSalesTableProps {
   entries: InsideSaleEntry[];
   onEdit: (entry: InsideSaleEntry) => void;
   onDelete: (id: string) => void;
-  commissionPerEntry?: number;
 }
 
-export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry = 30 }: InsideSalesTableProps) {
+export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTableProps) {
   if (entries.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
@@ -40,7 +40,7 @@ export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry
   }
 
   const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
-  const totalCommission = entries.length * commissionPerEntry;
+  const totalCommission = entries.reduce((sum, entry) => sum + entry.commission, 0);
 
   return (
     <div className="space-y-4">
@@ -50,6 +50,7 @@ export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-right">Commission</TableHead>
               <TableHead>Description</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -59,6 +60,9 @@ export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry
               <TableRow key={entry.id} data-testid={`row-inside-sale-${entry.id}`}>
                 <TableCell>{format(entry.date, 'MM/dd/yyyy')}</TableCell>
                 <TableCell className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
+                <TableCell className="text-right font-medium text-chart-2" data-testid={`text-commission-${entry.id}`}>
+                  ${entry.commission.toFixed(2)}
+                </TableCell>
                 <TableCell>
                   {entry.description ? (
                     <Tooltip>
@@ -122,11 +126,10 @@ export function InsideSalesTable({ entries, onEdit, onDelete, commissionPerEntry
           <span className="font-semibold">{entries.length}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">Commission:</span>
+          <span className="text-muted-foreground">Total Commission:</span>
           <span className="font-semibold text-chart-2" data-testid="text-total-inside-commission">
             ${totalCommission.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
-          <span className="text-xs text-muted-foreground">({entries.length} × ${commissionPerEntry})</span>
         </div>
       </div>
     </div>
