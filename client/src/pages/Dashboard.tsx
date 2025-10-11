@@ -48,6 +48,7 @@ const mockEntries = [
     total: 2650.00,
     tax: 200.00,
     netTotal: 2450.00,
+    tips: 50.00,
     note: "Rush order - client requested expedited delivery for Friday event",
   },
   {
@@ -61,6 +62,7 @@ const mockEntries = [
     total: 1800.00,
     tax: 135.00,
     netTotal: 1665.00,
+    tips: 100.00,
     note: "Includes 8 hours coverage plus album",
   },
   {

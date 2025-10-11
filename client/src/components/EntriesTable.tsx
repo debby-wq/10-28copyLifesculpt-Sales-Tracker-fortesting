@@ -27,6 +27,7 @@ interface Entry {
   total: number;
   tax: number;
   netTotal: number;
+  tips?: number;
   note?: string;
 }
 
@@ -55,6 +56,7 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
               <TableHead className="text-right">Total</TableHead>
               <TableHead className="text-right">Tax</TableHead>
               <TableHead className="text-right">Net Total</TableHead>
+              <TableHead className="text-right">Tips</TableHead>
               <TableHead className="text-right">Running Total</TableHead>
               <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
@@ -62,7 +64,7 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
         <TableBody>
           {entries.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={12} className="text-center text-muted-foreground h-24">
+              <TableCell colSpan={13} className="text-center text-muted-foreground h-24">
                 No entries yet. Start tracking above!
               </TableCell>
             </TableRow>
@@ -107,6 +109,9 @@ export function EntriesTable({ entries, onDelete, onEdit }: EntriesTableProps) {
                   </TableCell>
                   <TableCell className="text-right font-mono font-medium">
                     ${entry.netTotal.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono" data-testid={`text-tips-${entry.id}`}>
+                    {entry.tips && entry.tips > 0 ? `$${entry.tips.toFixed(2)}` : '-'}
                   </TableCell>
                   <TableCell className="text-right font-mono font-semibold text-primary">
                     ${runningTotal.toFixed(2)}

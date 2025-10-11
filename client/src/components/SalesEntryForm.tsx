@@ -47,6 +47,7 @@ export function SalesEntryForm() {
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
   const [tax, setTax] = useState("");
+  const [tips, setTips] = useState("");
   const [note, setNote] = useState("");
   
   const [alertMessage, setAlertMessage] = useState("");
@@ -83,6 +84,7 @@ export function SalesEntryForm() {
     
     const totalAmount = parseFloat(total) || 0;
     const taxAmount = parseFloat(tax) || 0;
+    const tipsAmount = parseFloat(tips) || 0;
     const netTotal = totalAmount - taxAmount;
     
     console.log("Sale entry:", { 
@@ -94,13 +96,18 @@ export function SalesEntryForm() {
       itemService, 
       total: totalAmount, 
       tax: taxAmount, 
-      netTotal, 
+      netTotal,
+      tips: tipsAmount > 0 ? tipsAmount : undefined, 
       note 
     });
     
+    const description = tipsAmount > 0 
+      ? `Invoice ${invoice} for $${netTotal.toFixed(2)} + $${tipsAmount.toFixed(2)} tips recorded at ${location}.`
+      : `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded at ${location}.`;
+    
     toast({
       title: "Sale Added",
-      description: `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded at ${location}.`,
+      description,
     });
     
     // Reset form but keep location and sales clerk
@@ -110,6 +117,7 @@ export function SalesEntryForm() {
     setItemService("");
     setTotal("");
     setTax("");
+    setTips("");
     setNote("");
   };
 
@@ -239,6 +247,19 @@ export function SalesEntryForm() {
                 </span>
               </div>
             )}
+
+            <div className="space-y-2">
+              <Label htmlFor="tips">Tips</Label>
+              <Input
+                id="tips"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={tips}
+                onChange={(e) => setTips(e.target.value)}
+                data-testid="input-tips"
+              />
+            </div>
 
             <div className="space-y-2">
               <Label htmlFor="sale-note">Note</Label>

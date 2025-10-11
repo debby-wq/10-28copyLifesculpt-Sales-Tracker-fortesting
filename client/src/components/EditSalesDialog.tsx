@@ -49,6 +49,7 @@ interface Entry {
   total: number;
   tax: number;
   netTotal: number;
+  tips?: number;
   note?: string;
 }
 
@@ -69,6 +70,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
   const [tax, setTax] = useState("");
+  const [tips, setTips] = useState("");
   const [note, setNote] = useState("");
   
   const [alertMessage, setAlertMessage] = useState("");
@@ -84,6 +86,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
       setItemService(entry.itemService);
       setTotal(entry.total.toString());
       setTax(entry.tax.toString());
+      setTips(entry.tips?.toString() || "");
       setNote(entry.note || "");
     }
   }, [entry]);
@@ -114,6 +117,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
     
     const totalAmount = parseFloat(total) || 0;
     const taxAmount = parseFloat(tax) || 0;
+    const tipsAmount = parseFloat(tips) || 0;
     const netTotal = totalAmount - taxAmount;
     
     const updatedEntry: Entry = {
@@ -127,6 +131,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
       total: totalAmount,
       tax: taxAmount,
       netTotal,
+      tips: tipsAmount > 0 ? tipsAmount : undefined,
       note,
     };
     
@@ -259,6 +264,19 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
                   required
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-tips">Tips</Label>
+              <Input
+                id="edit-tips"
+                type="number"
+                step="0.01"
+                value={tips}
+                onChange={(e) => setTips(e.target.value)}
+                placeholder="0.00"
+                data-testid="input-edit-tips"
+              />
             </div>
 
             <div className="space-y-2">
