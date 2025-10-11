@@ -13,9 +13,11 @@ import { EntriesTable } from "@/components/EntriesTable";
 import { RefundsTable } from "@/components/RefundsTable";
 import { EditSalesDialog } from "@/components/EditSalesDialog";
 import { EditRefundDialog } from "@/components/EditRefundDialog";
+import { EditInsideSaleDialog } from "@/components/EditInsideSaleDialog";
 import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
 import { BizzfloPasteForm } from "@/components/BizzfloPasteForm";
 import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
+import { InsideSalesTable } from "@/components/InsideSalesTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download } from "lucide-react";
@@ -105,8 +107,29 @@ const mockHoursData = {
   other: 2,
 };
 
-// Mock inside sales data
-const mockInsideSales = 1200;
+// Mock inside sales entries
+const mockInsideSalesEntries: Array<{
+  id: string;
+  date: Date;
+  saleAmount: number;
+  commission: number;
+  notes?: string;
+}> = [
+  {
+    id: "is1",
+    date: new Date(2025, 9, 3),
+    saleAmount: 450,
+    commission: 350,
+    notes: "Online order - product accessories",
+  },
+  {
+    id: "is2",
+    date: new Date(2025, 9, 7),
+    saleAmount: 750,
+    commission: 600,
+    notes: "Phone sale - customer loyalty program",
+  },
+];
 
 // Mock additional pay
 const mockAdditionalPay = 150;
@@ -128,12 +151,15 @@ export default function Dashboard() {
   const [entries, setEntries] = useState(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
   const [bizzfloEntries, setBizzfloEntries] = useState<typeof mockEntries>([]);
+  const [insideSalesEntries, setInsideSalesEntries] = useState(mockInsideSalesEntries);
   
   // Edit dialog states
   const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
   const [editingRefund, setEditingRefund] = useState<typeof mockRefunds[0] | null>(null);
+  const [editingInsideSale, setEditingInsideSale] = useState<typeof mockInsideSalesEntries[0] | null>(null);
   const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
   const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
+  const [showEditInsideSaleDialog, setShowEditInsideSaleDialog] = useState(false);
   
   // Admin and payroll completion states
   const [isAdmin, setIsAdmin] = useState(true); // Mock: in real app, this comes from auth
@@ -215,6 +241,29 @@ export default function Dashboard() {
   const handleDeleteBizzfloEntry = (id: string) => {
     setBizzfloEntries(bizzfloEntries.filter(entry => entry.id !== id));
   };
+  
+  const handleAddInsideSale = (entry: typeof mockInsideSalesEntries[0]) => {
+    setInsideSalesEntries([...insideSalesEntries, entry]);
+  };
+  
+  const handleEditInsideSale = (entry: typeof mockInsideSalesEntries[0]) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can edit entries.");
+      return;
+    }
+    setEditingInsideSale(entry);
+    setShowEditInsideSaleDialog(true);
+  };
+  
+  const handleSaveInsideSale = (updatedEntry: typeof mockInsideSalesEntries[0]) => {
+    setInsideSalesEntries(insideSalesEntries.map(entry => 
+      entry.id === updatedEntry.id ? updatedEntry : entry
+    ));
+  };
+  
+  const handleDeleteInsideSale = (id: string) => {
+    setInsideSalesEntries(insideSalesEntries.filter(entry => entry.id !== id));
+  };
 
   const handleExport = () => {
     console.log("Export to Excel triggered");
@@ -227,6 +276,7 @@ export default function Dashboard() {
   // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
   const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
   const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
+  const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + entry.saleAmount, 0);
   
   // Calculate total hours
   const totalHours = mockHoursData.regular + mockHoursData.pto + mockHoursData.wfh + mockHoursData.event + mockHoursData.other;
@@ -235,7 +285,7 @@ export default function Dashboard() {
   const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
     ? mockStaffSettings.tierCommission 
     : mockStaffSettings.baseCommission;
-  const totalCommission = (totalSales + mockInsideSales) * (salesCommissionRate / 100);
+  const totalCommission = (totalSales + totalInsideSales) * (salesCommissionRate / 100);
 
   return (
     <div className="min-h-screen bg-background">
@@ -293,7 +343,7 @@ export default function Dashboard() {
             eventHours={mockHoursData.event}
             otherHours={mockHoursData.other}
             totalSales={totalSales}
-            insideSales={mockInsideSales}
+            insideSales={totalInsideSales}
             additionalPay={mockAdditionalPay}
             refundBalance={refundBalance}
             tips={mockTips}
@@ -337,7 +387,7 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="inside">
-            <InsideSalesForm />
+            <InsideSalesForm onAddEntry={handleAddInsideSale} />
           </TabsContent>
 
           <TabsContent value="refunds">
@@ -367,6 +417,17 @@ export default function Dashboard() {
               </Button>
             </div>
             <EntriesTable entries={entries} onDelete={handleDeleteEntry} onEdit={handleEditEntry} />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
+            </div>
+            <InsideSalesTable 
+              entries={insideSalesEntries} 
+              onEdit={handleEditInsideSale}
+              onDelete={handleDeleteInsideSale}
+            />
           </div>
 
           <div className="space-y-4">
@@ -421,6 +482,13 @@ export default function Dashboard() {
         open={showEditRefundDialog}
         onOpenChange={setShowEditRefundDialog}
         onSave={handleSaveRefund}
+      />
+      
+      <EditInsideSaleDialog
+        entry={editingInsideSale}
+        open={showEditInsideSaleDialog}
+        onOpenChange={setShowEditInsideSaleDialog}
+        onSave={handleSaveInsideSale}
       />
     </div>
   );
