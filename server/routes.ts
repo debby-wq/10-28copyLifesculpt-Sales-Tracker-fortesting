@@ -1,6 +1,8 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { passport } from "./passport";
+import type { User } from "@shared/schema";
 import {
   insertStaffSchema,
   insertSalesEntrySchema,
@@ -40,14 +42,95 @@ const asyncHandler = (fn: (req: Request, res: Response) => Promise<void>) => {
   };
 };
 
+// Authentication middleware
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.status(401).json({ error: "Authentication required" });
+}
+
+// Get current user from session
+function getCurrentUser(req: Request): User | null {
+  return (req.user as User) || null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // ===== Authentication Routes =====
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err: any, user: User | false, info: any) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.status(401).json({ error: info?.message || "Invalid credentials" });
+      }
+      req.logIn(user, (err) => {
+        if (err) {
+          return next(err);
+        }
+        // Return user without password
+        const { password, ...userWithoutPassword } = user;
+        return res.json({ user: userWithoutPassword });
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    const user = getCurrentUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    // Return user without password
+    const { password, ...userWithoutPassword } = user;
+    res.json({ user: userWithoutPassword });
+  });
+
   // ===== Staff Routes =====
-  app.get("/api/staff", asyncHandler(async (req, res) => {
-    const allStaff = await storage.getAllStaff();
-    res.json(allStaff);
+  app.get("/api/staff", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Admins can see all staff, regular users can only see themselves
+    if (user.isAdmin) {
+      const allStaff = await storage.getAllStaff();
+      res.json(allStaff);
+    } else if (user.staffId) {
+      const staff = await storage.getStaff(user.staffId);
+      res.json(staff ? [staff] : []);
+    } else {
+      res.json([]);
+    }
   }));
 
-  app.get("/api/staff/:id", asyncHandler(async (req, res) => {
+  app.get("/api/staff/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Check authorization
+    if (!user.isAdmin && user.staffId !== req.params.id) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
     const staff = await storage.getStaff(req.params.id);
     if (!staff) {
       res.status(404).json({ error: "Staff member not found" });
@@ -56,192 +139,455 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(staff);
   }));
 
-  app.post("/api/staff", asyncHandler(async (req, res) => {
+  app.post("/api/staff", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     const validated = validateSchema(insertStaffSchema, req.body, res);
     if (!validated) return;
     const staff = await storage.createStaff(validated);
     res.json(staff);
   }));
 
-  app.patch("/api/staff/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/staff/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     const validated = validateSchema(insertStaffSchema.partial(), req.body, res);
     if (!validated) return;
     const staff = await storage.updateStaff(req.params.id, validated);
     res.json(staff);
   }));
 
-  app.delete("/api/staff/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/staff/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteStaff(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Sales Entry Routes =====
-  app.get("/api/sales-entries", asyncHandler(async (req, res) => {
+  app.get("/api/sales-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
+    // Non-admin users can only see their own entries
+    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
-    const entries = await storage.getSalesEntries(queryParams.staffId, startDate, endDate);
+    const entries = await storage.getSalesEntries(staffId, startDate, endDate);
     res.json(entries);
   }));
 
-  app.post("/api/sales-entries", asyncHandler(async (req, res) => {
+  app.post("/api/sales-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertSalesEntrySchema, req.body, res);
     if (!validated) return;
+
+    // Non-admin users can only create entries for themselves
+    if (!user.isAdmin && validated.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only create entries for yourself" });
+      return;
+    }
+
     const entry = await storage.createSalesEntry(validated);
     res.json(entry);
   }));
 
-  app.patch("/api/sales-entries/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/sales-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertSalesEntrySchema.partial(), req.body, res);
     if (!validated) return;
+
+    // Load existing entry to verify ownership
+    const existing = await storage.getSalesEntries(undefined, undefined, undefined);
+    const existingEntry = existing.find(e => e.id === req.params.id);
+    
+    if (!existingEntry) {
+      res.status(404).json({ error: "Entry not found" });
+      return;
+    }
+
+    // Check ownership if not admin
+    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only update your own entries" });
+      return;
+    }
+
+    // Prevent non-admins from changing staffId
+    if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
+      res.status(403).json({ error: "Cannot change staff assignment" });
+      return;
+    }
+
     const entry = await storage.updateSalesEntry(req.params.id, validated);
     res.json(entry);
   }));
 
-  app.delete("/api/sales-entries/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/sales-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteSalesEntry(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Inside Sales Entry Routes =====
-  app.get("/api/inside-sales-entries", asyncHandler(async (req, res) => {
+  app.get("/api/inside-sales-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
+    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
-    const entries = await storage.getInsideSalesEntries(queryParams.staffId, startDate, endDate);
+    const entries = await storage.getInsideSalesEntries(staffId, startDate, endDate);
     res.json(entries);
   }));
 
-  app.post("/api/inside-sales-entries", asyncHandler(async (req, res) => {
+  app.post("/api/inside-sales-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertInsideSalesEntrySchema, req.body, res);
     if (!validated) return;
+
+    if (!user.isAdmin && validated.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only create entries for yourself" });
+      return;
+    }
+
     const entry = await storage.createInsideSalesEntry(validated);
     res.json(entry);
   }));
 
-  app.patch("/api/inside-sales-entries/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/inside-sales-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertInsideSalesEntrySchema.partial(), req.body, res);
     if (!validated) return;
+
+    // Load existing entry to verify ownership
+    const existing = await storage.getInsideSalesEntries(undefined, undefined, undefined);
+    const existingEntry = existing.find(e => e.id === req.params.id);
+    
+    if (!existingEntry) {
+      res.status(404).json({ error: "Entry not found" });
+      return;
+    }
+
+    // Check ownership if not admin
+    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only update your own entries" });
+      return;
+    }
+
+    // Prevent non-admins from changing staffId
+    if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
+      res.status(403).json({ error: "Cannot change staff assignment" });
+      return;
+    }
+
     const entry = await storage.updateInsideSalesEntry(req.params.id, validated);
     res.json(entry);
   }));
 
-  app.delete("/api/inside-sales-entries/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/inside-sales-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteInsideSalesEntry(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Additional Pay Entry Routes =====
-  app.get("/api/additional-pay-entries", asyncHandler(async (req, res) => {
+  app.get("/api/additional-pay-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
+    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
-    const entries = await storage.getAdditionalPayEntries(queryParams.staffId, startDate, endDate);
+    const entries = await storage.getAdditionalPayEntries(staffId, startDate, endDate);
     res.json(entries);
   }));
 
-  app.post("/api/additional-pay-entries", asyncHandler(async (req, res) => {
+  app.post("/api/additional-pay-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     const validated = validateSchema(insertAdditionalPayEntrySchema, req.body, res);
     if (!validated) return;
     const entry = await storage.createAdditionalPayEntry(validated);
     res.json(entry);
   }));
 
-  app.patch("/api/additional-pay-entries/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/additional-pay-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     const validated = validateSchema(insertAdditionalPayEntrySchema.partial(), req.body, res);
     if (!validated) return;
     const entry = await storage.updateAdditionalPayEntry(req.params.id, validated);
     res.json(entry);
   }));
 
-  app.delete("/api/additional-pay-entries/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/additional-pay-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteAdditionalPayEntry(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Refund Routes =====
-  app.get("/api/refunds", asyncHandler(async (req, res) => {
+  app.get("/api/refunds", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
+    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
-    const refunds = await storage.getRefunds(queryParams.staffId, startDate, endDate);
+    const refunds = await storage.getRefunds(staffId, startDate, endDate);
     res.json(refunds);
   }));
 
-  app.post("/api/refunds", asyncHandler(async (req, res) => {
+  app.post("/api/refunds", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertRefundSchema, req.body, res);
     if (!validated) return;
+
+    if (!user.isAdmin && validated.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only create entries for yourself" });
+      return;
+    }
+
     const refund = await storage.createRefund(validated);
     res.json(refund);
   }));
 
-  app.patch("/api/refunds/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/refunds/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertRefundSchema.partial(), req.body, res);
     if (!validated) return;
+
+    // Load existing entry to verify ownership
+    const existing = await storage.getRefunds(undefined, undefined, undefined);
+    const existingEntry = existing.find(e => e.id === req.params.id);
+    
+    if (!existingEntry) {
+      res.status(404).json({ error: "Entry not found" });
+      return;
+    }
+
+    // Check ownership if not admin
+    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only update your own entries" });
+      return;
+    }
+
+    // Prevent non-admins from changing staffId
+    if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
+      res.status(403).json({ error: "Cannot change staff assignment" });
+      return;
+    }
+
     const refund = await storage.updateRefund(req.params.id, validated);
     res.json(refund);
   }));
 
-  app.delete("/api/refunds/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/refunds/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteRefund(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Hours Entry Routes =====
-  app.get("/api/hours-entries", asyncHandler(async (req, res) => {
+  app.get("/api/hours-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
+    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
-    const entries = await storage.getHoursEntries(queryParams.staffId, startDate, endDate);
+    const entries = await storage.getHoursEntries(staffId, startDate, endDate);
     res.json(entries);
   }));
 
-  app.post("/api/hours-entries", asyncHandler(async (req, res) => {
+  app.post("/api/hours-entries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertHoursEntrySchema, req.body, res);
     if (!validated) return;
+
+    if (!user.isAdmin && validated.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only create entries for yourself" });
+      return;
+    }
+
     const entry = await storage.createHoursEntry(validated);
     res.json(entry);
   }));
 
-  app.patch("/api/hours-entries/:id", asyncHandler(async (req, res) => {
+  app.patch("/api/hours-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const validated = validateSchema(insertHoursEntrySchema.partial(), req.body, res);
     if (!validated) return;
+
+    // Load existing entry to verify ownership
+    const existing = await storage.getHoursEntries(undefined, undefined, undefined);
+    const existingEntry = existing.find(e => e.id === req.params.id);
+    
+    if (!existingEntry) {
+      res.status(404).json({ error: "Entry not found" });
+      return;
+    }
+
+    // Check ownership if not admin
+    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
+      res.status(403).json({ error: "Can only update your own entries" });
+      return;
+    }
+
+    // Prevent non-admins from changing staffId
+    if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
+      res.status(403).json({ error: "Cannot change staff assignment" });
+      return;
+    }
+
     const entry = await storage.updateHoursEntry(req.params.id, validated);
     res.json(entry);
   }));
 
-  app.delete("/api/hours-entries/:id", asyncHandler(async (req, res) => {
+  app.delete("/api/hours-entries/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     await storage.deleteHoursEntry(req.params.id);
     res.json({ success: true });
   }));
 
   // ===== Payroll Period Routes =====
-  app.get("/api/payroll-periods", asyncHandler(async (req, res) => {
+  app.get("/api/payroll-periods", requireAuth, asyncHandler(async (req, res) => {
     const periods = await storage.getPayrollPeriods();
     res.json(periods);
   }));
 
-  app.get("/api/payroll-periods/current", asyncHandler(async (req, res) => {
+  app.get("/api/payroll-periods/current", requireAuth, asyncHandler(async (req, res) => {
     const period = await storage.getCurrentPayrollPeriod();
     res.json(period || null);
   }));
 
-  app.post("/api/payroll-periods", asyncHandler(async (req, res) => {
+  app.post("/api/payroll-periods", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
     const validated = validateSchema(insertPayrollPeriodSchema, req.body, res);
     if (!validated) return;
     const period = await storage.createPayrollPeriod(validated);
@@ -249,12 +595,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }));
 
   // ===== Payroll Completion Routes =====
-  app.get("/api/payroll-completion/:staffId/:periodId", asyncHandler(async (req, res) => {
+  app.get("/api/payroll-completion/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Users can only check their own completion status
+    if (!user.isAdmin && user.staffId !== req.params.staffId) {
+      res.status(403).json({ error: "Can only check your own completion status" });
+      return;
+    }
+
     const completion = await storage.getPayrollCompletion(req.params.staffId, req.params.periodId);
     res.json(completion || { isComplete: false });
   }));
 
-  app.put("/api/payroll-completion/:staffId/:periodId", asyncHandler(async (req, res) => {
+  app.put("/api/payroll-completion/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Users can only update their own completion status
+    if (!user.isAdmin && user.staffId !== req.params.staffId) {
+      res.status(403).json({ error: "Can only update your own completion status" });
+      return;
+    }
+
     const validated = validateSchema(z.object({ isComplete: z.boolean() }), req.body, res);
     if (!validated) return;
     const completion = await storage.updatePayrollCompletion(
