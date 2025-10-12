@@ -40,6 +40,20 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 
 ## Recent Changes
 
+### October 12, 2025 - Payroll Period Sequence Correction
+- **CRITICAL FIX**: Corrected payroll period start date from 09/26 to 09/27/2025 (Saturday)
+- **Period Structure**: All periods now follow strict Saturday-Friday pattern (exactly 14 days each)
+- **Paydate Calculation**: Paydate is 7 days after period end (always the following Friday)
+- **First Period**: 09/27/2025 - 10/10/2025, paydate: 10/17/2025
+- **Second Period**: 10/11/2025 - 10/24/2025, paydate: 10/31/2025
+- **Database Updates**: Cleared and reseeded all payroll periods with corrected dates
+- **Code Changes**:
+  - Updated `server/init.ts` to seed periods starting from 09/27/2025
+  - Updated `getCurrentPayrollPeriod()` in PayrollPeriodDisplay.tsx to match new sequence
+  - Fixed Dashboard.tsx bug where mockStaff was used instead of staffList
+- **Testing**: E2E test confirms periods display correctly with Saturday-Friday cadence
+- **Note**: Published environments need database reseed to reflect corrected periods
+
 ### October 12, 2025 - Admin Settings Edit/Delete Functionality
 - **Admin Settings Enhancement**: Added comprehensive edit and delete functionality for staff members, users, and locations
 - **Backend Routes**: Implemented PATCH and DELETE endpoints for `/api/staff/:id`, `/api/users/:id`, and `/api/locations/:id`
