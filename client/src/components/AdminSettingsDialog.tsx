@@ -43,7 +43,8 @@ export function AdminSettingsDialog() {
   // Create user mutation
   const createUserMutation = useMutation({
     mutationFn: async (userData: { username: string; password: string; staffId?: string; isAdmin: boolean }) => {
-      return await apiRequest("POST", "/api/users", userData);
+      const res = await apiRequest("POST", "/api/users", userData);
+      return await res.json();
     },
     onSuccess: () => {
       toast({
@@ -87,7 +88,7 @@ export function AdminSettingsDialog() {
     createUserMutation.mutate({
       username: newUsername,
       password: newPassword,
-      staffId: newStaffId || undefined,
+      staffId: newStaffId && newStaffId !== "none" ? newStaffId : undefined,
       isAdmin: newIsAdmin,
     });
   };
@@ -262,7 +263,7 @@ export function AdminSettingsDialog() {
                       <SelectValue placeholder="Select staff member (optional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">None</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
                       {staffList?.map((staff: any) => (
                         <SelectItem key={staff.id} value={staff.id}>
                           {staff.name}
