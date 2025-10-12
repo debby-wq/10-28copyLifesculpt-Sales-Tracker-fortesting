@@ -145,6 +145,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Show/Hide Password Toggle on Login
+- Added password visibility toggle to login page
+- Eye icon button positioned on the right side of password field
+- Click to reveal password as plain text (EyeOff icon)
+- Click again to hide password (Eye icon)
+- Includes proper accessibility labels (aria-label)
+- E2E tested - toggle works correctly during and after typing
+
 ### October 12, 2025 - Users List Display in Admin Settings
 - Added GET /api/users endpoint (admin-only) to fetch all users
 - Implemented getAllUsers() method in storage interface and DbStorage class
