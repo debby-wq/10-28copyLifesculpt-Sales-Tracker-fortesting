@@ -4,11 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ShoppingCart, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { LOCATIONS } from "@shared/constants";
 
 interface InsideSaleEntry {
   id: string;
+  location: string;
   date: Date;
   amount: number;
   commission: number;
@@ -21,6 +30,7 @@ interface InsideSalesFormProps {
 
 export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
   const { toast } = useToast();
+  const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [commission, setCommission] = useState("30");
@@ -33,6 +43,7 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
     
     const newEntry: InsideSaleEntry = {
       id: `inside-${Date.now()}`,
+      location,
       date: new Date(date),
       amount: parseFloat(amount) || 0,
       commission: commissionAmount,
@@ -43,9 +54,10 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
     
     toast({
       title: "Inside Sale Added",
-      description: `$${amount} inside sale recorded. Commission: $${commissionAmount.toFixed(2)}`,
+      description: `$${amount} inside sale recorded at ${location}. Commission: $${commissionAmount.toFixed(2)}`,
     });
     
+    setLocation("");
     setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
     setCommission("30");
@@ -62,16 +74,33 @@ export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="inside-date">Date</Label>
-            <Input
-              id="inside-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              data-testid="input-inside-date"
-              required
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="inside-location">Location</Label>
+              <Select value={location} onValueChange={setLocation} required>
+                <SelectTrigger id="inside-location" data-testid="select-inside-location">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="inside-date">Date</Label>
+              <Input
+                id="inside-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                data-testid="input-inside-date"
+                required
+              />
+            </div>
           </div>
           
           <div className="space-y-2">

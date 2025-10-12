@@ -4,11 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { RotateCcw, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { LOCATIONS } from "@shared/constants";
 
 export function RefundsForm() {
   const { toast } = useToast();
+  const [location, setLocation] = useState("");
   const [invoice, setInvoice] = useState("");
   const [customer, setCustomer] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
@@ -22,6 +31,7 @@ export function RefundsForm() {
     const paidBack = parseFloat(amountPaidBack) || 0;
     
     console.log("Refund entry:", { 
+      location,
       invoice, 
       customer, 
       salesClerk,
@@ -32,9 +42,10 @@ export function RefundsForm() {
     
     toast({
       title: "Refund Added",
-      description: `Refund for ${invoice} recorded. Owed: $${owed.toFixed(2)}, Paid back: $${paidBack.toFixed(2)}`,
+      description: `Refund for ${invoice} recorded at ${location}. Owed: $${owed.toFixed(2)}, Paid back: $${paidBack.toFixed(2)}`,
     });
     
+    setLocation("");
     setInvoice("");
     setCustomer("");
     setSalesClerk("");
@@ -53,7 +64,22 @@ export function RefundsForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="refund-location">Location</Label>
+              <Select value={location} onValueChange={setLocation} required>
+                <SelectTrigger id="refund-location" data-testid="select-refund-location">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="refund-invoice">Invoice #</Label>
               <Input
@@ -65,6 +91,9 @@ export function RefundsForm() {
                 required
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="refund-customer">Customer</Label>
               <Input

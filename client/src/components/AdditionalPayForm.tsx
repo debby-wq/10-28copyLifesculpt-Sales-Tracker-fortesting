@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Wallet, Plus, PlusCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { LOCATIONS } from "@shared/constants";
 
 const DEFAULT_PAY_TYPES = [
   { value: "bonus", label: "Bonus" },
@@ -31,6 +32,7 @@ const DEFAULT_PAY_TYPES = [
 
 interface AdditionalPayEntry {
   id: string;
+  location: string;
   date: Date;
   amount: number;
   category: string;
@@ -45,6 +47,7 @@ interface AdditionalPayFormProps {
 
 export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType }: AdditionalPayFormProps) {
   const { toast } = useToast();
+  const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [payType, setPayType] = useState("");
@@ -80,6 +83,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType 
     
     const newEntry: AdditionalPayEntry = {
       id: `addpay-${Date.now()}`,
+      location,
       date: new Date(date),
       amount: parseFloat(amount) || 0,
       category: selectedType?.label || payType,
@@ -90,9 +94,10 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType 
     
     toast({
       title: "Additional Pay Added",
-      description: `$${amount} ${selectedType?.label || payType} recorded.`,
+      description: `$${amount} ${selectedType?.label || payType} recorded at ${location}.`,
     });
     
+    setLocation("");
     setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
     setPayType("");
@@ -109,16 +114,33 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType 
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="additional-date">Date</Label>
-            <Input
-              id="additional-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              data-testid="input-additional-date"
-              required
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="additional-location">Location</Label>
+              <Select value={location} onValueChange={setLocation} required>
+                <SelectTrigger id="additional-location" data-testid="select-additional-location">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="additional-date">Date</Label>
+              <Input
+                id="additional-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                data-testid="input-additional-date"
+                required
+              />
+            </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
