@@ -186,7 +186,7 @@ export function PayrollSummary({
             <div>
               <div className="flex justify-between items-center mb-2">
                 <span className="text-sm font-medium">Sales Commission</span>
-                <span className="font-mono font-semibold text-chart-2" data-testid="text-sales-commission">
+                <span className="font-mono font-semibold" data-testid="text-sales-commission">
                   ${salesCommission.toFixed(2)}
                 </span>
               </div>
@@ -196,7 +196,7 @@ export function PayrollSummary({
                   <span>@ {salesCommissionRate}%</span>
                 </div>
                 {totalSales >= settings.threshold && (
-                  <div className="text-chart-2 font-medium mt-1">
+                  <div className="font-medium mt-1">
                     ✓ Tier rate unlocked
                   </div>
                 )}
@@ -211,7 +211,7 @@ export function PayrollSummary({
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-sm font-medium">Inside Sales Commission</span>
-                    <span className="font-mono font-semibold text-chart-2" data-testid="text-inside-sales-commission">
+                    <span className="font-mono font-semibold" data-testid="text-inside-sales-commission">
                       ${insideSalesCommission.toFixed(2)}
                     </span>
                   </div>
