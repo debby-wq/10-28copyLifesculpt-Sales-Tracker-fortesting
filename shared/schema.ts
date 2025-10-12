@@ -125,7 +125,7 @@ export const insertAdditionalPayEntrySchema = createInsertSchema(additionalPayEn
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true }).extend({
-  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  refundDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
   amountOwed: z.union([z.string(), z.number()]).transform(val => String(val)),
   amountPaidBack: z.union([z.string(), z.number()]).transform(val => String(val)),
 });

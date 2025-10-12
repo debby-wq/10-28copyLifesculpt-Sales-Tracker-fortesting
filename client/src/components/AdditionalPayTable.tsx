@@ -39,7 +39,7 @@ export function AdditionalPayTable({ entries, onEdit, onDelete }: AdditionalPayT
     );
   }
 
-  const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalAmount = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
 
   return (
     <div className="space-y-4">
@@ -59,7 +59,7 @@ export function AdditionalPayTable({ entries, onEdit, onDelete }: AdditionalPayT
               <TableRow key={entry.id} data-testid={`row-additional-pay-${entry.id}`}>
                 <TableCell>{format(entry.date, 'MM/dd/yyyy')}</TableCell>
                 <TableCell>{entry.category}</TableCell>
-                <TableCell className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
+                <TableCell className="text-right font-medium">${Number(entry.amount).toFixed(2)}</TableCell>
                 <TableCell>
                   {entry.description ? (
                     <Tooltip>

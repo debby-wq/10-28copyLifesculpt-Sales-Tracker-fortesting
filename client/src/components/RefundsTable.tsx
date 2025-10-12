@@ -56,8 +56,8 @@ export function RefundsTable({ refunds, onDelete, onEdit }: RefundsTableProps) {
             </TableRow>
           ) : (
             refunds.map((refund) => {
-              totalOwed += refund.amountOwed;
-              totalPaidBack += refund.amountPaidBack;
+              totalOwed += Number(refund.amountOwed);
+              totalPaidBack += Number(refund.amountPaidBack);
               const runningTotal = totalOwed - totalPaidBack;
               
               return (
@@ -72,10 +72,10 @@ export function RefundsTable({ refunds, onDelete, onEdit }: RefundsTableProps) {
                   <TableCell>{refund.salesClerk}</TableCell>
                   <TableCell className="max-w-[200px] truncate">{refund.note || '-'}</TableCell>
                   <TableCell className="text-right font-mono">
-                    ${refund.amountOwed.toFixed(2)}
+                    ${Number(refund.amountOwed).toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    ${refund.amountPaidBack.toFixed(2)}
+                    ${Number(refund.amountPaidBack).toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono font-semibold text-primary">
                     ${runningTotal.toFixed(2)}

@@ -39,8 +39,8 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
     );
   }
 
-  const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
-  const totalCommission = entries.reduce((sum, entry) => sum + entry.commission, 0);
+  const totalAmount = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const totalCommission = entries.reduce((sum, entry) => sum + Number(entry.commission), 0);
 
   return (
     <div className="space-y-4">
@@ -59,9 +59,9 @@ export function InsideSalesTable({ entries, onEdit, onDelete }: InsideSalesTable
             {entries.map((entry) => (
               <TableRow key={entry.id} data-testid={`row-inside-sale-${entry.id}`}>
                 <TableCell>{format(entry.date, 'MM/dd/yyyy')}</TableCell>
-                <TableCell className="text-right font-medium">${entry.amount.toFixed(2)}</TableCell>
+                <TableCell className="text-right font-medium">${Number(entry.amount).toFixed(2)}</TableCell>
                 <TableCell className="text-right font-medium text-chart-2" data-testid={`text-commission-${entry.id}`}>
-                  ${entry.commission.toFixed(2)}
+                  ${Number(entry.commission).toFixed(2)}
                 </TableCell>
                 <TableCell>
                   {entry.description ? (
