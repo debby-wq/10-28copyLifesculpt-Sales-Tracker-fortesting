@@ -90,3 +90,22 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **User Experience**: Disabled button states with tooltips guide users who need to be linked to a staff member first
 - **Filename Format**: `Entries_{StaffName}_{StartDate}-{EndDate}.xlsx` for easy identification
 - **Testing**: Comprehensive E2E tests verify all user scenarios (admin with/without staffId, non-admin with/without staffId)
+
+### October 12, 2025 - Data Type Handling & Rendering Bug Fixes
+- **CRITICAL FIX**: Resolved runtime errors caused by PostgreSQL numeric types returning as strings
+- **Schema Validation Enhancement**: Updated all insert schemas to accept both number and string inputs for numeric fields
+  - Sales entries: total, tax, netTotal, tips
+  - Inside sales: amount, commission
+  - Refunds: amountOwed, amountPaidBack (fixed refundDate field name)
+  - Hours entries: regularHours, ptoHours, wfhHours, eventHours, otherHours
+  - Additional pay: amount
+  - All schemas now automatically transform inputs to strings for database storage
+- **Table Component Fixes**: Added Number() conversions in all table components before .toFixed() calls
+  - EntriesTable: Fixed Net Total, Tips, Tax, Total, Commission calculations
+  - RefundsTable: Fixed Amount Owed, Amount Paid Back, Running Total calculations
+  - InsideSalesTable: Fixed Amount, Commission display and totals
+  - AdditionalPayTable: Fixed Amount display and totals
+- **Root Cause**: PostgreSQL numeric type returns values as strings, but forms submit as numbers
+- **Solution**: Dual-layer type coercion - schemas accept both types, tables safely convert to numbers before formatting
+- **Testing**: E2E test confirmed all CRUD operations work correctly with proper data isolation by staffId and payroll period
+- **Impact**: Eliminates "toFixed is not a function" runtime errors across all data entry forms
