@@ -59,8 +59,25 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
         const customer = parts[3]?.trim() || "";
         const salesClerk = parts[4]?.trim() || "";
         const itemService = parts[5]?.trim() || "";
-        const total = parseFloat(parts[6]?.replace(/[^0-9.-]/g, '') || "0");
-        const tax = parseFloat(parts[7]?.replace(/[^0-9.-]/g, '') || "0");
+        
+        // Bizzflo exports have different formats:
+        // 8 columns: Location, Invoice, Date, Customer, Clerk, Item, Total, Tax
+        // 10 columns: Location, Invoice, Date, Customer, Clerk, Item, [Empty], Total, Tax, NetTotal
+        let total: number;
+        let tax: number;
+        
+        // Check if parts[6] is empty/blank (indicates 10-column format with spacer)
+        const isEmptyColumn = parts.length >= 10 && (!parts[6] || parts[6].trim() === '');
+        
+        if (isEmptyColumn) {
+          // 10-column format: Total is at index 7, Tax at index 8
+          total = parseFloat(parts[7]?.replace(/[^0-9.-]/g, '') || "0");
+          tax = parseFloat(parts[8]?.replace(/[^0-9.-]/g, '') || "0");
+        } else {
+          // 8-column format: Total is at index 6, Tax at index 7
+          total = parseFloat(parts[6]?.replace(/[^0-9.-]/g, '') || "0");
+          tax = parseFloat(parts[7]?.replace(/[^0-9.-]/g, '') || "0");
+        }
 
         // Parse date (supports MM/DD/YYYY, YYYY-MM-DD, etc.)
         let date: Date;
