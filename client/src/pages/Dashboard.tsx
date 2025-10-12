@@ -326,12 +326,9 @@ export default function Dashboard() {
   };
   
   const handleBizzfloEntriesParsed = (parsedEntries: typeof mockEntries) => {
-    // Filter entries for the current staff member
-    const staffName = mockStaff.find(s => s.id === selectedStaffId)?.name || "";
-    const staffEntries = parsedEntries.filter(
-      entry => entry.salesClerk.toLowerCase().includes(staffName.toLowerCase())
-    );
-    setBizzfloEntries([...bizzfloEntries, ...staffEntries]);
+    // Admins see all imported entries (no filtering)
+    // This is for review/reconciliation purposes
+    setBizzfloEntries([...bizzfloEntries, ...parsedEntries]);
   };
   
   const handleCopyToSales = (bizzfloEntry: typeof mockEntries[0]) => {
