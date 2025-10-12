@@ -831,7 +831,7 @@ export default function Dashboard() {
           />
           
           <PayrollCompletionControl
-            staffName={mockStaff.find(s => s.id === selectedStaffId)?.name || ""}
+            staffName={staffList?.find(s => s.id === selectedStaffId)?.name || ""}
             isComplete={isPayrollCompleteForStaff}
             isAdmin={isAdmin}
             onToggleComplete={handleTogglePayrollComplete}
