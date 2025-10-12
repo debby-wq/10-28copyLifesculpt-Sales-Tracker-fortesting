@@ -42,9 +42,11 @@ interface SalesEntryFormProps {
     note?: string;
   }) => void;
   disabled?: boolean;
+  periodStart?: string;
+  periodEnd?: string;
 }
 
-export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormProps) {
+export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd }: SalesEntryFormProps) {
   const { toast } = useToast();
   // Mock staff member - in real app this would come from auth
   const staffMemberName = "John Smith";
@@ -79,18 +81,20 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
       return;
     }
     
-    // Validate date is within payroll period
-    const period = getCurrentPayrollPeriod();
     const entryDate = new Date(date);
-    const isValidDate = isWithinInterval(entryDate, {
-      start: period.start,
-      end: period.end,
-    });
     
-    if (!isValidDate) {
-      setAlertMessage("Date cannot be outside of current payroll period");
-      setShowAlert(true);
-      return;
+    // Validate date is within selected payroll period (if period is provided)
+    if (periodStart && periodEnd) {
+      const isValidDate = isWithinInterval(entryDate, {
+        start: new Date(periodStart),
+        end: new Date(periodEnd),
+      });
+      
+      if (!isValidDate) {
+        setAlertMessage(`Date must be between ${format(new Date(periodStart), 'MM/dd/yyyy')} and ${format(new Date(periodEnd), 'MM/dd/yyyy')}`);
+        setShowAlert(true);
+        return;
+      }
     }
     
     const totalAmount = parseFloat(total) || 0;

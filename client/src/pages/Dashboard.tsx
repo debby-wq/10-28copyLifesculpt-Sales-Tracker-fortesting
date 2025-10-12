@@ -235,10 +235,6 @@ export default function Dashboard() {
   
   // Admin and payroll completion states - now from auth context
   const isAdmin = user?.isAdmin || false;
-  const [payrollComplete, setPayrollComplete] = useState<Record<string, boolean>>({});
-  
-  const isPayrollCompleteForStaff = payrollComplete[selectedStaffId || ''] || false;
-  const canEdit = isAdmin || !isPayrollCompleteForStaff;
 
   // Fetch all periods to determine if viewing historical data
   const { data: periods } = useQuery<PayrollPeriod[]>({
@@ -269,9 +265,6 @@ export default function Dashboard() {
       end: new Date(period.endDate),
     })
   );
-
-  // Determine if we're viewing a historical (past) period
-  const isHistoricalView = selectedPeriodId !== null && selectedPeriodId !== currentPeriodInDb?.id;
 
   // Get current period or selected period
   const activePeriod = periods?.find(p => p.id === (selectedPeriodId || currentPeriodInDb?.id));
@@ -315,6 +308,18 @@ export default function Dashboard() {
     queryFn: () => fetch(`/api/hours-entries?${queryString}`).then(res => res.json()),
     enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
   });
+
+  // Fetch payroll completion status for current staff and period
+  const activePeriodId = selectedPeriodId || currentPeriodInDb?.id;
+  const { data: payrollCompletionData } = useQuery<{ isComplete: boolean }>({
+    queryKey: ['/api/payroll-completion', selectedStaffId, activePeriodId],
+    queryFn: () => fetch(`/api/payroll-completion/${selectedStaffId}/${activePeriodId}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!activePeriodId,
+  });
+
+  // Determine if user can edit based on completion status and admin rights
+  const isPayrollComplete = payrollCompletionData?.isComplete || false;
+  const canEdit = isAdmin || !isPayrollComplete;
 
   const handleLogout = async () => {
     try {
@@ -524,12 +529,27 @@ export default function Dashboard() {
     }
   };
 
-  const handleTogglePayrollComplete = (complete: boolean) => {
-    if (!selectedStaffId) return;
-    setPayrollComplete({
-      ...payrollComplete,
-      [selectedStaffId]: complete,
-    });
+  const handleTogglePayrollComplete = async (complete: boolean) => {
+    if (!selectedStaffId || !activePeriodId) return;
+    try {
+      const response = await fetch(`/api/payroll-completion/${selectedStaffId}/${activePeriodId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isComplete: complete }),
+      });
+      
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ['/api/payroll-completion', selectedStaffId, activePeriodId] });
+        toast({ 
+          title: complete ? "Payroll Marked Complete" : "Payroll Reopened",
+          description: complete ? "This period is now locked for non-admin users" : "This period is now editable",
+        });
+      } else {
+        toast({ title: "Failed to update payroll status", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "Error updating payroll status", variant: "destructive" });
+    }
   };
 
   const handleBizzfloEntriesParsed = (parsedEntries: any) => {
@@ -629,7 +649,6 @@ export default function Dashboard() {
           'Tips': `$${totalTips.toFixed(2)}`,
           'Refund Balance': `-$${refundBalance.toFixed(2)}`,
           'TOTAL PAY': `$${totalPay.toFixed(2)}`,
-          'Payroll Complete': payrollComplete[staff.id] ? 'Yes' : 'No',
         };
       });
       
@@ -984,7 +1003,7 @@ export default function Dashboard() {
           
           <PayrollCompletionControl
             staffName={staffList?.find(s => s.id === selectedStaffId)?.name || ""}
-            isComplete={isPayrollCompleteForStaff}
+            isComplete={isPayrollComplete}
             isAdmin={isAdmin}
             onToggleComplete={handleTogglePayrollComplete}
             className="panel-payroll-status"
@@ -1005,19 +1024,24 @@ export default function Dashboard() {
           </div>
 
           <TabsContent value="sales">
-            <SalesEntryForm onAddEntry={handleAddEntry} disabled={isHistoricalView} />
+            <SalesEntryForm 
+              onAddEntry={handleAddEntry} 
+              disabled={!canEdit}
+              periodStart={periodStart}
+              periodEnd={periodEnd}
+            />
           </TabsContent>
 
           <TabsContent value="hours">
-            <HoursEntryForm disabled={isHistoricalView} />
+            <HoursEntryForm disabled={!canEdit} />
           </TabsContent>
 
           <TabsContent value="inside">
-            <InsideSalesForm onAddEntry={handleAddInsideSale} disabled={isHistoricalView} />
+            <InsideSalesForm onAddEntry={handleAddInsideSale} disabled={!canEdit} />
           </TabsContent>
 
           <TabsContent value="refunds">
-            <RefundsForm disabled={isHistoricalView} />
+            <RefundsForm disabled={!canEdit} />
           </TabsContent>
 
           <TabsContent value="additional">
@@ -1025,7 +1049,7 @@ export default function Dashboard() {
               onAddEntry={handleAddAdditionalPay}
               customPayTypes={customPayTypes}
               onAddCustomType={handleAddCustomPayType}
-              disabled={isHistoricalView}
+              disabled={!canEdit}
             />
           </TabsContent>
 
