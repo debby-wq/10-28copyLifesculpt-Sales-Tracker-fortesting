@@ -145,6 +145,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Historical Payroll Period Viewing
+- Implemented PayrollPeriodSelector component in dashboard header
+  - Dropdown displays all payroll periods (current + historical)
+  - Format: "Sep 26 - Oct 10, 2025 (Paydate: Oct 17)"
+  - Fetches periods from GET /api/payroll-periods endpoint
+  - Users can switch between current and historical periods
+- Added read-only mode for historical payroll period viewing
+  - All data entry forms (Sales, Hours, Inside Sales, Refunds, Additional Pay) accept disabled prop
+  - Forms display read-only banner when viewing historical periods: "Viewing historical payroll period - form is read-only"
+  - All inputs (Select, Input, Textarea) and submit buttons are disabled in historical view
+  - Dashboard tracks `isHistoricalView` state (selectedPeriodId !== currentPeriodId)
+  - Forms remain fully interactive when viewing current payroll period
+- E2E testing confirmed all functionality works correctly
+- Future consideration: Add server-side guards to prevent historical-period mutations
+
 ### October 12, 2025 - Location Fields Added to All Forms
 - Added location column to database schema for insideSalesEntries, refunds, and additionalPayEntries
 - Made hoursEntries.location NOT NULL to match sales entries
