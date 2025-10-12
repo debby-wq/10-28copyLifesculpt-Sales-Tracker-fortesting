@@ -17,6 +17,8 @@ import {
   type InsertPayrollPeriod,
   type PayrollCompletion,
   type InsertPayrollCompletion,
+  type Location,
+  type InsertLocation,
   users,
   staff,
   salesEntries,
@@ -26,6 +28,7 @@ import {
   hoursEntries,
   payrollPeriods,
   payrollCompletion,
+  locations,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
@@ -36,7 +39,9 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<Omit<InsertUser, 'password'>>): Promise<User>;
   updateUserPassword(id: string, hashedPassword: string): Promise<void>;
+  deleteUser(id: string): Promise<void>;
   
   // Staff methods
   getStaff(id: string): Promise<Staff | undefined>;
@@ -83,6 +88,12 @@ export interface IStorage {
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
   updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion>;
+  
+  // Location methods
+  getAllLocations(): Promise<Location[]>;
+  createLocation(location: InsertLocation): Promise<Location>;
+  updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location>;
+  deleteLocation(id: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -106,8 +117,17 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
+  async updateUser(id: string, user: Partial<Omit<InsertUser, 'password'>>): Promise<User> {
+    const result = await db.update(users).set(user).where(eq(users.id, id)).returning();
+    return result[0];
+  }
+
   async updateUserPassword(id: string, hashedPassword: string): Promise<void> {
     await db.update(users).set({ password: hashedPassword }).where(eq(users.id, id));
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   // Staff methods
@@ -328,6 +348,25 @@ export class DbStorage implements IStorage {
       })
       .returning();
     return result[0];
+  }
+
+  // Location methods
+  async getAllLocations(): Promise<Location[]> {
+    return await db.select().from(locations).orderBy(locations.displayOrder);
+  }
+
+  async createLocation(location: InsertLocation): Promise<Location> {
+    const result = await db.insert(locations).values(location).returning();
+    return result[0];
+  }
+
+  async updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location> {
+    const result = await db.update(locations).set(location).where(eq(locations.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteLocation(id: string): Promise<void> {
+    await db.delete(locations).where(eq(locations.id, id));
   }
 }
 

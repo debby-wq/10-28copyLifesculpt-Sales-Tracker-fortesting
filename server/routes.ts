@@ -11,6 +11,7 @@ import {
   insertRefundSchema,
   insertHoursEntrySchema,
   insertPayrollPeriodSchema,
+  insertLocationSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import { hashPassword, comparePasswords } from "./auth";
@@ -213,6 +214,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     await storage.updateUserPassword(userId, hashedPassword);
 
     res.json({ success: true, message: "Password updated successfully" });
+  }));
+
+  // Update user (admin only)
+  app.patch("/api/users/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const updateUserSchema = z.object({
+      username: z.string().min(1, "Username is required").optional(),
+      staffId: z.string().nullable().optional(),
+      isAdmin: z.boolean().optional(),
+    });
+
+    const validated = validateSchema(updateUserSchema, req.body, res);
+    if (!validated) return;
+
+    // If username is being changed, check if it's already taken
+    if (validated.username) {
+      const existingUser = await storage.getUserByUsername(validated.username);
+      if (existingUser && existingUser.id !== req.params.id) {
+        res.status(400).json({ error: "Username already exists" });
+        return;
+      }
+    }
+
+    const updatedUser = await storage.updateUser(req.params.id, validated);
+    
+    // Return user without password
+    const { password, ...userWithoutPassword } = updatedUser;
+    res.json(userWithoutPassword);
+  }));
+
+  // Delete user (admin only)
+  app.delete("/api/users/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    // Prevent deleting own account
+    if (req.params.id === user.id) {
+      res.status(400).json({ error: "Cannot delete your own account" });
+      return;
+    }
+
+    await storage.deleteUser(req.params.id);
+    res.json({ success: true });
   }));
 
   // ===== Staff Routes =====
@@ -750,6 +802,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       validated.isComplete
     );
     res.json(completion);
+  }));
+
+  // ===== Location Routes =====
+  app.get("/api/locations", requireAuth, asyncHandler(async (req, res) => {
+    const locations = await storage.getAllLocations();
+    res.json(locations);
+  }));
+
+  app.post("/api/locations", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const validated = validateSchema(insertLocationSchema, req.body, res);
+    if (!validated) return;
+    
+    const location = await storage.createLocation(validated);
+    res.json(location);
+  }));
+
+  app.patch("/api/locations/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const validated = validateSchema(insertLocationSchema.partial(), req.body, res);
+    if (!validated) return;
+    
+    const location = await storage.updateLocation(req.params.id, validated);
+    res.json(location);
+  }));
+
+  app.delete("/api/locations/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    await storage.deleteLocation(req.params.id);
+    res.json({ success: true });
   }));
 
   const httpServer = createServer(app);

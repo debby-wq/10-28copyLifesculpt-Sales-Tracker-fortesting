@@ -99,6 +99,12 @@ export const payrollCompletion = pgTable("payroll_completion", {
   uniqueStaffPeriod: uniqueIndex("payroll_completion_staff_period_unique").on(table.staffId, table.periodId),
 }));
 
+export const locations = pgTable("locations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  displayOrder: integer("display_order").notNull().default(0),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
@@ -109,6 +115,7 @@ export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true })
 export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true });
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
+export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -129,3 +136,5 @@ export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
 export type InsertPayrollCompletion = z.infer<typeof insertPayrollCompletionSchema>;
 export type PayrollCompletion = typeof payrollCompletion.$inferSelect;
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type Location = typeof locations.$inferSelect;

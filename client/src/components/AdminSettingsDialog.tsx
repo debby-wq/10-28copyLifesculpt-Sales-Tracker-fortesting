@@ -7,10 +7,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings } from "lucide-react";
+import { Settings, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -29,6 +39,15 @@ export function AdminSettingsDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const queryClient = useQueryClient();
 
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ type: string; id: string; name: string } | null>(null);
+
+  // Edit dialog state
+  const [editStaffId, setEditStaffId] = useState<string | null>(null);
+  const [editUserId, setEditUserId] = useState<string | null>(null);
+  const [editLocationId, setEditLocationId] = useState<string | null>(null);
+
   // New user form state
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -44,7 +63,27 @@ export function AdminSettingsDialog() {
   const [newStaffThreshold, setNewStaffThreshold] = useState("30000");
   const [newStaffInsideCommission, setNewStaffInsideCommission] = useState("30");
 
-  // Fetch staff list for user creation
+  // Edit staff form state
+  const [editStaffName, setEditStaffName] = useState("");
+  const [editStaffPayType, setEditStaffPayType] = useState("");
+  const [editStaffPayRate, setEditStaffPayRate] = useState("");
+  const [editStaffBaseCommission, setEditStaffBaseCommission] = useState("");
+  const [editStaffTierCommission, setEditStaffTierCommission] = useState("");
+  const [editStaffThreshold, setEditStaffThreshold] = useState("");
+  const [editStaffInsideCommission, setEditStaffInsideCommission] = useState("");
+
+  // Edit user form state
+  const [editUsername, setEditUsername] = useState("");
+  const [editUserStaffId, setEditUserStaffId] = useState("");
+  const [editUserIsAdmin, setEditUserIsAdmin] = useState(false);
+
+  // New location form state
+  const [newLocationName, setNewLocationName] = useState("");
+
+  // Edit location form state
+  const [editLocationName, setEditLocationName] = useState("");
+
+  // Fetch data
   const { data: staffList } = useQuery<any[]>({
     queryKey: ["/api/staff"],
   });
@@ -53,25 +92,17 @@ export function AdminSettingsDialog() {
     queryKey: ["/api/users"],
   });
 
+  const { data: locationsList } = useQuery<any[]>({
+    queryKey: ["/api/locations"],
+  });
+
   // Create staff mutation
   const createStaffMutation = useMutation({
-    mutationFn: async (staffData: {
-      name: string;
-      payType: string;
-      payRate: string;
-      baseCommission: string;
-      tierCommission: string;
-      threshold: string;
-      insideSaleCommission: string;
-    }) => {
+    mutationFn: async (staffData: any) => {
       const res = await apiRequest("POST", "/api/staff", staffData);
-      const data = await res.json();
-      return data;
+      return await res.json();
     },
-    onSuccess: (data) => {
-      console.log("Staff creation success:", data);
-      
-      // Reset form first
+    onSuccess: () => {
       setNewStaffName("");
       setNewStaffPayType("");
       setNewStaffPayRate("");
@@ -79,64 +110,146 @@ export function AdminSettingsDialog() {
       setNewStaffTierCommission("10");
       setNewStaffThreshold("30000");
       setNewStaffInsideCommission("30");
-      
-      // Then invalidate to refresh the list
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
-      
-      // Show toast after a small delay to ensure it renders
-      setTimeout(() => {
-        toast({
-          title: "Staff Member Created",
-          description: "New staff member has been created successfully.",
-        });
-      }, 100);
+      toast({ title: "Staff Member Created", description: "New staff member has been created successfully." });
     },
     onError: (error: any) => {
-      console.error("Staff creation error:", error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create staff member",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message || "Failed to create staff member", variant: "destructive" });
+    },
+  });
+
+  // Update staff mutation
+  const updateStaffMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/staff/${id}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      setEditStaffId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      toast({ title: "Staff Updated", description: "Staff member has been updated successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update staff member", variant: "destructive" });
+    },
+  });
+
+  // Delete staff mutation
+  const deleteStaffMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/staff/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      toast({ title: "Staff Deleted", description: "Staff member has been deleted successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete staff member", variant: "destructive" });
     },
   });
 
   // Create user mutation
   const createUserMutation = useMutation({
-    mutationFn: async (userData: { username: string; password: string; staffId?: string; isAdmin: boolean }) => {
+    mutationFn: async (userData: any) => {
       const res = await apiRequest("POST", "/api/users", userData);
       return await res.json();
     },
     onSuccess: () => {
-      toast({
-        title: "User Created",
-        description: "New user has been created successfully.",
-      });
-      // Invalidate users list to refresh
-      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
-      // Reset form
       setNewUsername("");
       setNewPassword("");
       setNewStaffId("");
       setNewIsAdmin(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "User Created", description: "New user has been created successfully." });
     },
     onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create user",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message || "Failed to create user", variant: "destructive" });
+    },
+  });
+
+  // Update user mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      setEditUserId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "User Updated", description: "User has been updated successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update user", variant: "destructive" });
+    },
+  });
+
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/users/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "User Deleted", description: "User has been deleted successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    },
+  });
+
+  // Create location mutation
+  const createLocationMutation = useMutation({
+    mutationFn: async (locationData: any) => {
+      const res = await apiRequest("POST", "/api/locations", locationData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      setNewLocationName("");
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      toast({ title: "Location Created", description: "New location has been created successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create location", variant: "destructive" });
+    },
+  });
+
+  // Update location mutation
+  const updateLocationMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/locations/${id}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      setEditLocationId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      toast({ title: "Location Updated", description: "Location has been updated successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update location", variant: "destructive" });
+    },
+  });
+
+  // Delete location mutation
+  const deleteLocationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/locations/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/locations"] });
+      toast({ title: "Location Deleted", description: "Location has been deleted successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete location", variant: "destructive" });
     },
   });
 
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStaffName || !newStaffPayType || !newStaffPayRate) {
-      toast({
-        title: "Validation Error",
-        description: "Name, pay type, and pay rate are required",
-        variant: "destructive",
-      });
+      toast({ title: "Validation Error", description: "Name, pay type, and pay rate are required", variant: "destructive" });
       return;
     }
     createStaffMutation.mutate({
@@ -150,23 +263,10 @@ export function AdminSettingsDialog() {
     });
   };
 
-  const handleSaveStaffSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Staff settings saved");
-    toast({
-      title: "Settings Saved",
-      description: "Staff settings updated successfully.",
-    });
-  };
-
   const handleCreateUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername || !newPassword) {
-      toast({
-        title: "Validation Error",
-        description: "Username and password are required",
-        variant: "destructive",
-      });
+      toast({ title: "Validation Error", description: "Username and password are required", variant: "destructive" });
       return;
     }
     createUserMutation.mutate({
@@ -177,31 +277,122 @@ export function AdminSettingsDialog() {
     });
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" data-testid="button-admin-settings">
-          <Settings className="h-4 w-4 mr-2" />
-          Admin Settings
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Admin Settings</DialogTitle>
-          <DialogDescription>
-            Manage staff configurations, pay rates, and commission structures.
-          </DialogDescription>
-        </DialogHeader>
+  const handleCreateLocation = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLocationName) {
+      toast({ title: "Validation Error", description: "Location name is required", variant: "destructive" });
+      return;
+    }
+    createLocationMutation.mutate({
+      name: newLocationName,
+      displayOrder: (locationsList?.length || 0) + 1,
+    });
+  };
 
-        <Tabs defaultValue="staff" className="w-full">
+  const handleEditStaff = (staff: any) => {
+    setEditStaffId(staff.id);
+    setEditStaffName(staff.name);
+    setEditStaffPayType(staff.payType);
+    setEditStaffPayRate(staff.payRate);
+    setEditStaffBaseCommission(staff.baseCommission);
+    setEditStaffTierCommission(staff.tierCommission);
+    setEditStaffThreshold(staff.threshold);
+    setEditStaffInsideCommission(staff.insideSaleCommission);
+  };
+
+  const handleSaveStaff = (id: string) => {
+    updateStaffMutation.mutate({
+      id,
+      data: {
+        name: editStaffName,
+        payType: editStaffPayType,
+        payRate: editStaffPayRate,
+        baseCommission: editStaffBaseCommission,
+        tierCommission: editStaffTierCommission,
+        threshold: editStaffThreshold,
+        insideSaleCommission: editStaffInsideCommission,
+      },
+    });
+  };
+
+  const handleEditUser = (user: any) => {
+    setEditUserId(user.id);
+    setEditUsername(user.username);
+    setEditUserStaffId(user.staffId || "none");
+    setEditUserIsAdmin(user.isAdmin);
+  };
+
+  const handleSaveUser = (id: string) => {
+    updateUserMutation.mutate({
+      id,
+      data: {
+        username: editUsername,
+        staffId: editUserStaffId && editUserStaffId !== "none" ? editUserStaffId : null,
+        isAdmin: editUserIsAdmin,
+      },
+    });
+  };
+
+  const handleEditLocation = (location: any) => {
+    setEditLocationId(location.id);
+    setEditLocationName(location.name);
+  };
+
+  const handleSaveLocation = (id: string) => {
+    updateLocationMutation.mutate({
+      id,
+      data: {
+        name: editLocationName,
+      },
+    });
+  };
+
+  const handleDelete = (type: string, id: string, name: string) => {
+    setDeleteTarget({ type, id, name });
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    
+    if (deleteTarget.type === "staff") {
+      deleteStaffMutation.mutate(deleteTarget.id);
+    } else if (deleteTarget.type === "user") {
+      deleteUserMutation.mutate(deleteTarget.id);
+    } else if (deleteTarget.type === "location") {
+      deleteLocationMutation.mutate(deleteTarget.id);
+    }
+    
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
+  };
+
+  return (
+    <>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" data-testid="button-admin-settings">
+            <Settings className="h-4 w-4 mr-2" />
+            Admin Settings
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Admin Settings</DialogTitle>
+            <DialogDescription>
+              Manage staff configurations, users, and locations.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Tabs defaultValue="staff" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="staff">Staff Settings</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="staff" className="space-y-4">
-              <form onSubmit={handleCreateStaff} className="space-y-4">
+              <form onSubmit={handleCreateStaff} className="space-y-4 p-4 border rounded-lg bg-muted/30">
                 <h3 className="font-medium">Create New Staff Member</h3>
                 
                 <div className="space-y-2">
@@ -246,44 +437,36 @@ export function AdminSettingsDialog() {
                   </div>
                 </div>
 
-                <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                  <h3 className="font-medium text-sm">Commission Settings</h3>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="new-staff-base-commission">Base Commission %</Label>
-                      <Input
-                        id="new-staff-base-commission"
-                        type="number"
-                        step="0.01"
-                        placeholder="5"
-                        value={newStaffBaseCommission}
-                        onChange={(e) => setNewStaffBaseCommission(e.target.value)}
-                        data-testid="input-new-staff-base-commission"
-                        required
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Initial commission rate
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="new-staff-tier-commission">Tier Commission %</Label>
-                      <Input
-                        id="new-staff-tier-commission"
-                        type="number"
-                        step="0.01"
-                        placeholder="10"
-                        value={newStaffTierCommission}
-                        onChange={(e) => setNewStaffTierCommission(e.target.value)}
-                        data-testid="input-new-staff-tier-commission"
-                        required
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Rate after threshold
-                      </p>
-                    </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="new-staff-base-commission">Base Commission %</Label>
+                    <Input
+                      id="new-staff-base-commission"
+                      type="number"
+                      step="0.01"
+                      placeholder="5"
+                      value={newStaffBaseCommission}
+                      onChange={(e) => setNewStaffBaseCommission(e.target.value)}
+                      data-testid="input-new-staff-base-commission"
+                      required
+                    />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-staff-tier-commission">Tier Commission %</Label>
+                    <Input
+                      id="new-staff-tier-commission"
+                      type="number"
+                      step="0.01"
+                      placeholder="10"
+                      value={newStaffTierCommission}
+                      onChange={(e) => setNewStaffTierCommission(e.target.value)}
+                      data-testid="input-new-staff-tier-commission"
+                      required
+                    />
+                  </div>
+                </div>
 
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="new-staff-threshold">Sales Threshold ($)</Label>
                     <Input
@@ -296,11 +479,7 @@ export function AdminSettingsDialog() {
                       data-testid="input-new-staff-threshold"
                       required
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Monthly sales needed to unlock tier commission rate
-                    </p>
                   </div>
-
                   <div className="space-y-2">
                     <Label htmlFor="new-staff-inside-commission">Inside Sale Commission ($)</Label>
                     <Input
@@ -313,9 +492,6 @@ export function AdminSettingsDialog() {
                       data-testid="input-new-staff-inside-commission"
                       required
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Default commission per inside sale entry
-                    </p>
                   </div>
                 </div>
 
@@ -329,27 +505,86 @@ export function AdminSettingsDialog() {
                 </Button>
               </form>
 
-              <div className="mt-6 space-y-2">
+              <div className="space-y-2">
                 <h3 className="font-medium">Existing Staff Members</h3>
                 {staffList && staffList.length > 0 ? (
                   <div className="space-y-2">
                     {staffList.map((staff) => (
                       <div
                         key={staff.id}
-                        className="p-3 border rounded-lg bg-muted/30"
+                        className="p-3 border rounded-lg bg-card"
                         data-testid={`staff-item-${staff.id}`}
                       >
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>{staff.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              Commission: {staff.baseCommission}% base, {staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})
-                            </p>
+                        {editStaffId === staff.id ? (
+                          <div className="space-y-3">
+                            <div className="space-y-2">
+                              <Label>Name</Label>
+                              <Input value={editStaffName} onChange={(e) => setEditStaffName(e.target.value)} data-testid={`input-edit-staff-name-${staff.id}`} />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="space-y-2">
+                                <Label>Pay Type</Label>
+                                <Select value={editStaffPayType} onValueChange={setEditStaffPayType}>
+                                  <SelectTrigger data-testid={`select-edit-staff-pay-type-${staff.id}`}>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="hourly">Hourly</SelectItem>
+                                    <SelectItem value="salary">Biweekly Salary</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Pay Rate</Label>
+                                <Input type="number" step="0.01" value={editStaffPayRate} onChange={(e) => setEditStaffPayRate(e.target.value)} data-testid={`input-edit-staff-pay-rate-${staff.id}`} />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="space-y-2">
+                                <Label>Base Commission %</Label>
+                                <Input type="number" step="0.01" value={editStaffBaseCommission} onChange={(e) => setEditStaffBaseCommission(e.target.value)} data-testid={`input-edit-staff-base-commission-${staff.id}`} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Tier Commission %</Label>
+                                <Input type="number" step="0.01" value={editStaffTierCommission} onChange={(e) => setEditStaffTierCommission(e.target.value)} data-testid={`input-edit-staff-tier-commission-${staff.id}`} />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="space-y-2">
+                                <Label>Threshold ($)</Label>
+                                <Input type="number" step="0.01" value={editStaffThreshold} onChange={(e) => setEditStaffThreshold(e.target.value)} data-testid={`input-edit-staff-threshold-${staff.id}`} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Inside Sale Commission ($)</Label>
+                                <Input type="number" step="0.01" value={editStaffInsideCommission} onChange={(e) => setEditStaffInsideCommission(e.target.value)} data-testid={`input-edit-staff-inside-commission-${staff.id}`} />
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={() => handleSaveStaff(staff.id)} data-testid={`button-save-staff-${staff.id}`}>Save</Button>
+                              <Button size="sm" variant="outline" onClick={() => setEditStaffId(null)} data-testid={`button-cancel-staff-${staff.id}`}>Cancel</Button>
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>{staff.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Commission: {staff.baseCommission}% base, {staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})
+                              </p>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleEditStaff(staff)} data-testid={`button-edit-staff-${staff.id}`}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => handleDelete("staff", staff.id, staff.name)} data-testid={`button-delete-staff-${staff.id}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -360,7 +595,7 @@ export function AdminSettingsDialog() {
             </TabsContent>
 
             <TabsContent value="users" className="space-y-4">
-              <form onSubmit={handleCreateUser} className="space-y-4">
+              <form onSubmit={handleCreateUser} className="space-y-4 p-4 border rounded-lg bg-muted/30">
                 <h3 className="font-medium">Create New User</h3>
                 
                 <div className="space-y-2">
@@ -412,10 +647,7 @@ export function AdminSettingsDialog() {
                     onCheckedChange={(checked) => setNewIsAdmin(checked as boolean)}
                     data-testid="checkbox-new-user-admin"
                   />
-                  <Label
-                    htmlFor="new-user-admin"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
+                  <Label htmlFor="new-user-admin" className="text-sm font-medium">
                     Admin User
                   </Label>
                 </div>
@@ -430,34 +662,81 @@ export function AdminSettingsDialog() {
                 </Button>
               </form>
 
-              {/* Existing Users List */}
-              <div className="mt-6 space-y-2">
+              <div className="space-y-2">
                 <h3 className="font-medium">Existing Users</h3>
                 {usersList && usersList.length > 0 ? (
                   <div className="space-y-2">
                     {usersList.map((user: any) => (
                       <div 
                         key={user.id} 
-                        className="p-3 border rounded-md"
+                        className="p-3 border rounded-lg bg-card"
                         data-testid={`user-item-${user.id}`}
                       >
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium" data-testid={`text-user-name-${user.id}`}>
-                              {user.username}
-                              {user.isAdmin && (
-                                <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-1 rounded" data-testid={`badge-admin-${user.id}`}>
-                                  Admin
-                                </span>
-                              )}
-                            </p>
-                            {user.staffId && (
-                              <p className="text-sm text-muted-foreground">
-                                Linked to: {staffList?.find((s: any) => s.id === user.staffId)?.name || user.staffId}
-                              </p>
-                            )}
+                        {editUserId === user.id ? (
+                          <div className="space-y-3">
+                            <div className="space-y-2">
+                              <Label>Username</Label>
+                              <Input value={editUsername} onChange={(e) => setEditUsername(e.target.value)} data-testid={`input-edit-username-${user.id}`} />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Link to Staff Member</Label>
+                              <Select value={editUserStaffId} onValueChange={setEditUserStaffId}>
+                                <SelectTrigger data-testid={`select-edit-user-staff-${user.id}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">None</SelectItem>
+                                  {staffList?.map((staff: any) => (
+                                    <SelectItem key={staff.id} value={staff.id}>
+                                      {staff.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`edit-user-admin-${user.id}`}
+                                checked={editUserIsAdmin}
+                                onCheckedChange={(checked) => setEditUserIsAdmin(checked as boolean)}
+                                data-testid={`checkbox-edit-user-admin-${user.id}`}
+                              />
+                              <Label htmlFor={`edit-user-admin-${user.id}`} className="text-sm font-medium">
+                                Admin User
+                              </Label>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={() => handleSaveUser(user.id)} data-testid={`button-save-user-${user.id}`}>Save</Button>
+                              <Button size="sm" variant="outline" onClick={() => setEditUserId(null)} data-testid={`button-cancel-user-${user.id}`}>Cancel</Button>
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium" data-testid={`text-user-name-${user.id}`}>
+                                {user.username}
+                                {user.isAdmin && (
+                                  <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-1 rounded" data-testid={`badge-admin-${user.id}`}>
+                                    Admin
+                                  </span>
+                                )}
+                              </p>
+                              {user.staffId && (
+                                <p className="text-sm text-muted-foreground">
+                                  Linked to: {staffList?.find((s: any) => s.id === user.staffId)?.name || user.staffId}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleEditUser(user)} data-testid={`button-edit-user-${user.id}`}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => handleDelete("user", user.id, user.username)} data-testid={`button-delete-user-${user.id}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -468,23 +747,83 @@ export function AdminSettingsDialog() {
             </TabsContent>
 
             <TabsContent value="locations" className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="new-location">Add Location</Label>
+              <form onSubmit={handleCreateLocation} className="space-y-2 p-4 border rounded-lg bg-muted/30">
+                <h3 className="font-medium">Add New Location</h3>
+                <Label htmlFor="new-location">Location Name</Label>
                 <div className="flex gap-2">
                   <Input
                     id="new-location"
                     placeholder="Location name"
+                    value={newLocationName}
+                    onChange={(e) => setNewLocationName(e.target.value)}
                     data-testid="input-new-location"
                   />
-                  <Button type="button" data-testid="button-add-location">Add</Button>
+                  <Button type="submit" data-testid="button-add-location" disabled={createLocationMutation.isPending}>
+                    {createLocationMutation.isPending ? "Adding..." : "Add"}
+                  </Button>
                 </div>
-              </div>
-              <div className="text-sm text-muted-foreground">
-                Current locations: Downtown, Uptown, Westside
+              </form>
+
+              <div className="space-y-2">
+                <h3 className="font-medium">Existing Locations</h3>
+                {locationsList && locationsList.length > 0 ? (
+                  <div className="space-y-2">
+                    {locationsList.map((location: any) => (
+                      <div
+                        key={location.id}
+                        className="p-3 border rounded-lg bg-card"
+                        data-testid={`location-item-${location.id}`}
+                      >
+                        {editLocationId === location.id ? (
+                          <div className="space-y-3">
+                            <div className="space-y-2">
+                              <Label>Location Name</Label>
+                              <Input value={editLocationName} onChange={(e) => setEditLocationName(e.target.value)} data-testid={`input-edit-location-${location.id}`} />
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={() => handleSaveLocation(location.id)} data-testid={`button-save-location-${location.id}`}>Save</Button>
+                              <Button size="sm" variant="outline" onClick={() => setEditLocationId(null)} data-testid={`button-cancel-location-${location.id}`}>Cancel</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex justify-between items-center">
+                            <p className="font-medium" data-testid={`text-location-name-${location.id}`}>{location.name}</p>
+                            <div className="flex gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleEditLocation(location)} data-testid={`button-edit-location-${location.id}`}>
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => handleDelete("location", location.id, location.name)} data-testid={`button-delete-location-${location.id}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No locations yet. Create one above.</p>
+                )}
               </div>
             </TabsContent>
           </Tabs>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {deleteTarget?.type} "{deleteTarget?.name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} data-testid="button-confirm-delete">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
