@@ -81,9 +81,9 @@ export async function initializeDatabase() {
 
     console.log("Created user accounts (password: password123)");
 
-    // Create payroll periods
+    // Create payroll periods (starting from Sept 27, 2025 - Saturday)
     const periods = [];
-    const firstStartDate = new Date(2025, 8, 26);
+    const firstStartDate = new Date(2025, 8, 27); // Sept 27, 2025 (Saturday)
     
     for (let i = 0; i < 10; i++) {
       const startDate = new Date(firstStartDate);

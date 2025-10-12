@@ -11,31 +11,22 @@ import {
 } from "@/components/ui/select";
 
 export function getCurrentPayrollPeriod() {
-  // First pay period: 9/26 - 10/10 (paydate 10/17) - 15 calendar days
-  // Subsequent periods: every 14 days
-  const firstPeriodStart = new Date(2025, 8, 26); // Sept 26, 2025
-  const firstPeriodEnd = new Date(2025, 9, 10); // Oct 10, 2025
+  // Each pay period: Saturday - Friday (14 days)
+  // Paydate: Following Friday (7 days after period ends)
+  // First period: 9/27 - 10/10 (paydate 10/17)
+  // Second period: 10/11 - 10/24 (paydate 10/31)
+  const firstPeriodStart = new Date(2025, 8, 27); // Sept 27, 2025 (Saturday)
   
   const today = new Date();
   const daysSinceFirstStart = Math.floor((today.getTime() - firstPeriodStart.getTime()) / (1000 * 60 * 60 * 24));
   
-  let currentPeriodStart, currentPeriodEnd;
+  // All periods are 14 days each (Saturday to Friday)
+  const periodsSinceFirst = Math.floor(daysSinceFirstStart / 14);
   
-  // First period is special (15 calendar days: 9/26 - 10/10)
-  if (daysSinceFirstStart < 15) {
-    currentPeriodStart = firstPeriodStart;
-    currentPeriodEnd = firstPeriodEnd;
-  } else {
-    // After first period, periods are 14 days each starting from 10/11
-    const secondPeriodStart = new Date(2025, 9, 11); // Oct 11, 2025
-    const daysSinceSecondStart = Math.floor((today.getTime() - secondPeriodStart.getTime()) / (1000 * 60 * 60 * 24));
-    const periodsSinceSecond = Math.floor(daysSinceSecondStart / 14);
-    
-    currentPeriodStart = addDays(secondPeriodStart, periodsSinceSecond * 14);
-    currentPeriodEnd = addDays(currentPeriodStart, 13);
-  }
+  const currentPeriodStart = addDays(firstPeriodStart, periodsSinceFirst * 14);
+  const currentPeriodEnd = addDays(currentPeriodStart, 13); // 14-day period
   
-  // Paydate is 7 days after period end (one week later)
+  // Paydate is 7 days after period end (following Friday)
   const payDate = addDays(currentPeriodEnd, 7);
   
   return {

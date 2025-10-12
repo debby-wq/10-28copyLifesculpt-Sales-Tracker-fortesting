@@ -70,11 +70,11 @@ async function seed() {
 
   console.log("Created user accounts");
 
-  // Create payroll periods (starting from Sept 26, 2025)
-  // First period: Sept 26 - Oct 10 (special case)
-  // Subsequent periods are 14 days each
+  // Create payroll periods (starting from Sept 27, 2025 - Saturday)
+  // Each period: Saturday to Friday (14 days)
+  // Paydate: Following Friday (7 days after period ends)
   const periods = [];
-  const firstStartDate = new Date(2025, 8, 26); // Sept 26, 2025
+  const firstStartDate = new Date(2025, 8, 27); // Sept 27, 2025 (Saturday)
   
   // Create 10 payroll periods
   for (let i = 0; i < 10; i++) {
