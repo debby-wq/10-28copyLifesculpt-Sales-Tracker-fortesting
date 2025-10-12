@@ -40,6 +40,21 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 
 ## Recent Changes
 
+### October 12, 2025 - Admin Settings Edit/Delete Functionality
+- **Admin Settings Enhancement**: Added comprehensive edit and delete functionality for staff members, users, and locations
+- **Backend Routes**: Implemented PATCH and DELETE endpoints for `/api/staff/:id`, `/api/users/:id`, and `/api/locations/:id`
+- **Storage Layer**: Added update/delete methods for staff, users, and locations with proper admin-only access control
+- **Locations Management**: Created new `locations` table replacing hardcoded constants, supporting full CRUD operations
+- **UI Components**: 
+  - Inline editing forms for all entities (staff, users, locations)
+  - Delete confirmation dialogs using AlertDialog to prevent accidental deletions
+  - Real-time updates via React Query cache invalidation
+  - Toast notifications for all operations
+- **Database**: Seeded locations table with 5 default locations (Naperville IL, OakBrook IL, Mokena IL, Arlington Heights IL, Springville UT)
+- **Security**: All edit/delete routes require admin authentication; user deletion prevents self-deletion
+- **Testing**: Comprehensive E2E testing confirmed all create/edit/delete flows for staff, users, and locations
+- **Future Improvements**: Consider preventing admins from deleting their own account or the last remaining admin
+
 ### October 12, 2025 - Production Session Fix
 - **CRITICAL**: Added `app.set('trust proxy', 1)` to fix 401 errors in published apps
 - Published apps run behind Replit's reverse proxy - Express needs to trust proxy headers to detect HTTPS
