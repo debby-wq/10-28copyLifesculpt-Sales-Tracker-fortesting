@@ -568,21 +568,18 @@ export default function Dashboard() {
             value={`$${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             subtitle="This period"
             icon={DollarSign}
-            className="card-pastel-blue"
           />
           <QuickStatsCard
             title="Hours Logged"
             value={totalHours.toString()}
             subtitle="This period"
             icon={Clock}
-            className="card-pastel-green"
           />
           <QuickStatsCard
             title="Commission"
             value={`$${totalCommission.toFixed(2)}`}
             subtitle="Estimated"
             icon={TrendingUp}
-            className="card-pastel-purple"
           />
         </div>
 
@@ -600,7 +597,6 @@ export default function Dashboard() {
             refundBalance={refundBalance}
             tips={totalTips}
             settings={mockStaffSettings}
-            className="card-pastel-pink"
           />
           
           <CommissionDisplay
@@ -608,7 +604,6 @@ export default function Dashboard() {
             baseRate={mockStaffSettings.baseCommission}
             tierRate={mockStaffSettings.tierCommission}
             threshold={mockStaffSettings.threshold}
-            className="card-pastel-yellow"
           />
           
           <PayrollCompletionControl
@@ -616,7 +611,6 @@ export default function Dashboard() {
             isComplete={isPayrollCompleteForStaff}
             isAdmin={isAdmin}
             onToggleComplete={handleTogglePayrollComplete}
-            className="card-pastel-peach"
           />
         </div>
 

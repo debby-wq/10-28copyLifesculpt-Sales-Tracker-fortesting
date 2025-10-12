@@ -19,17 +19,9 @@
 
 **Light Mode (Primary):**
 - Background Base: Pure white `0 0% 100%`
+- Card/Panel Backgrounds: White (user will select custom colors later)
 - Text Primary: `220 10% 20%` (Dark slate)
 - Text Secondary: `220 10% 45%` (Medium gray)
-
-**Pastel Panel Colors:**
-Each major panel/card uses a distinct pastel color for visual variety:
-- Pastel Pink: `340 70% 95%` - Used for Payroll Summary
-- Pastel Blue: `210 70% 95%` - Used for Sales stats
-- Pastel Green: `150 60% 95%` - Used for Hours stats
-- Pastel Yellow: `45 85% 95%` - Used for Commission Tracker
-- Pastel Purple: `270 60% 95%` - Used for Commission stats
-- Pastel Peach: `20 80% 95%` - Used for Payroll Status
 
 **Functional Colors:**
 - Primary Brand: `210 85% 55%` (Professional blue for CTAs)
