@@ -29,6 +29,7 @@
 - Commission: #63B0F8 (darker blue)
 - Payroll Summary: #B6D2B7 (light green)
 - Commission Tracker: #9AC19B (medium green)
+- Payroll Status: #7DB07F (darker green)
 - All other panels: White
 
 **Functional Colors:**

@@ -616,6 +616,7 @@ export default function Dashboard() {
             isComplete={isPayrollCompleteForStaff}
             isAdmin={isAdmin}
             onToggleComplete={handleTogglePayrollComplete}
+            className="panel-payroll-status"
           />
         </div>
 
