@@ -55,8 +55,6 @@ const mockStaff = [
   { id: "staff3", name: "Mike Williams" },
 ];
 
-const mockLocations = ["Downtown", "Uptown", "Westside"];
-
 const mockEntries: Entry[] = [
   {
     id: "1",
@@ -642,7 +640,7 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="hours">
-            <HoursEntryForm locations={mockLocations} />
+            <HoursEntryForm />
           </TabsContent>
 
           <TabsContent value="inside">
