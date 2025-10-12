@@ -1,6 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import connectPgSimple from "connect-pg-simple";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { passport } from "./passport";
@@ -10,15 +10,18 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Session configuration
-const MemoryStore = createMemoryStore(session);
+// Session configuration with PostgreSQL store
+const PgSession = connectPgSimple(session);
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "dev-secret-change-in-production",
     resave: false,
     saveUninitialized: false,
-    store: new MemoryStore({
-      checkPeriod: 86400000, // prune expired entries every 24h
+    store: new PgSession({
+      conString: process.env.DATABASE_URL,
+      tableName: "session", // Table name for sessions
+      createTableIfMissing: true, // Auto-create session table if it doesn't exist
+      pruneSessionInterval: 60 * 60, // Prune expired sessions every hour (in seconds)
     }),
     cookie: {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
