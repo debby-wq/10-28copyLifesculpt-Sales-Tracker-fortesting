@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { StaffSelector } from "@/components/StaffSelector";
-import { PayrollPeriodDisplay, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
+import { PayrollPeriodSelector, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
 import { QuickStatsCard } from "@/components/QuickStatsCard";
 import { SalesEntryForm } from "@/components/SalesEntryForm";
 import { HoursEntryForm } from "@/components/HoursEntryForm";
@@ -214,6 +214,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { user, logout } = useAuth();
   const [selectedStaffId, setSelectedStaffId] = useState(user?.staffId || "staff1");
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [entries, setEntries] = useState<Entry[]>(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
   const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
@@ -543,7 +544,10 @@ export default function Dashboard() {
                 <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
                 {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
               </div>
-              <PayrollPeriodDisplay />
+              <PayrollPeriodSelector 
+                selectedPeriodId={selectedPeriodId}
+                onPeriodChange={setSelectedPeriodId}
+              />
               {isAdmin && <AdminSettingsDialog />}
               {user && <ChangePasswordDialog userId={user.id} />}
               <ThemeToggle />
