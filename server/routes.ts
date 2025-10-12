@@ -100,6 +100,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ===== User Management Routes =====
+  // Get all users (admin only)
+  app.get("/api/users", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const users = await storage.getAllUsers();
+    // Return users without passwords
+    const usersWithoutPasswords = users.map((u) => {
+      const { password, ...userWithoutPassword } = u;
+      return userWithoutPassword;
+    });
+    res.json(usersWithoutPasswords);
+  }));
+
   // Create new user (admin only)
   app.post("/api/users", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);

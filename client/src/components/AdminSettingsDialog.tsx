@@ -49,6 +49,10 @@ export function AdminSettingsDialog() {
     queryKey: ["/api/staff"],
   });
 
+  const { data: usersList } = useQuery<any[]>({
+    queryKey: ["/api/users"],
+  });
+
   // Create staff mutation
   const createStaffMutation = useMutation({
     mutationFn: async (staffData: {
@@ -108,6 +112,8 @@ export function AdminSettingsDialog() {
         title: "User Created",
         description: "New user has been created successfully.",
       });
+      // Invalidate users list to refresh
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       // Reset form
       setNewUsername("");
       setNewPassword("");
@@ -423,6 +429,42 @@ export function AdminSettingsDialog() {
                   {createUserMutation.isPending ? "Creating..." : "Create User"}
                 </Button>
               </form>
+
+              {/* Existing Users List */}
+              <div className="mt-6 space-y-2">
+                <h3 className="font-medium">Existing Users</h3>
+                {usersList && usersList.length > 0 ? (
+                  <div className="space-y-2">
+                    {usersList.map((user: any) => (
+                      <div 
+                        key={user.id} 
+                        className="p-3 border rounded-md"
+                        data-testid={`user-item-${user.id}`}
+                      >
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-medium" data-testid={`text-user-name-${user.id}`}>
+                              {user.username}
+                              {user.isAdmin && (
+                                <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-1 rounded" data-testid={`badge-admin-${user.id}`}>
+                                  Admin
+                                </span>
+                              )}
+                            </p>
+                            {user.staffId && (
+                              <p className="text-sm text-muted-foreground">
+                                Linked to: {staffList?.find((s: any) => s.id === user.staffId)?.name || user.staffId}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No users yet. Create one above.</p>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="locations" className="space-y-4">
