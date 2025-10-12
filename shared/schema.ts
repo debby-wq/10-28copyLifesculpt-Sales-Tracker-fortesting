@@ -108,11 +108,35 @@ export const locations = pgTable("locations", {
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
-export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id: true });
-export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true });
-export const insertAdditionalPayEntrySchema = createInsertSchema(additionalPayEntries).omit({ id: true });
-export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true });
-export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true });
+export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id: true }).extend({
+  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  total: z.union([z.string(), z.number()]).transform(val => String(val)),
+  tax: z.union([z.string(), z.number()]).transform(val => String(val)),
+  netTotal: z.union([z.string(), z.number()]).transform(val => String(val)),
+  tips: z.union([z.string(), z.number(), z.undefined()]).transform(val => val === undefined ? undefined : String(val)).optional(),
+});
+export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true }).extend({
+  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  commission: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
+export const insertAdditionalPayEntrySchema = createInsertSchema(additionalPayEntries).omit({ id: true }).extend({
+  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
+export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true }).extend({
+  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  amountOwed: z.union([z.string(), z.number()]).transform(val => String(val)),
+  amountPaidBack: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
+export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true }).extend({
+  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  regularHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+  ptoHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+  wfhHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+  eventHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+  otherHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });

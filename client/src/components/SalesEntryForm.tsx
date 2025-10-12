@@ -115,15 +115,6 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
     
     onAddEntry(newEntry);
     
-    const description = tipsAmount > 0 
-      ? `Invoice ${invoice} for $${netTotal.toFixed(2)} + $${tipsAmount.toFixed(2)} tips recorded at ${location}.`
-      : `Invoice ${invoice} for $${netTotal.toFixed(2)} recorded at ${location}.`;
-    
-    toast({
-      title: "Sale Added",
-      description,
-    });
-    
     // Reset form but keep location and sales clerk
     setInvoice("");
     setDate(format(new Date(), 'yyyy-MM-dd'));

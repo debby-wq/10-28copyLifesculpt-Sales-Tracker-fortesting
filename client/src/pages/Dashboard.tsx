@@ -330,7 +330,10 @@ export default function Dashboard() {
 
   // Sales Entry handlers with API mutations
   const handleAddEntry = async (entry: any) => {
-    if (!selectedStaffId) return;
+    if (!selectedStaffId) {
+      toast({ title: "Error", description: "No staff member selected", variant: "destructive" });
+      return;
+    }
     try {
       const { id, ...entryData } = entry;
       const response = await fetch('/api/sales-entries', {
@@ -338,9 +341,22 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
       });
-      if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        toast({ 
+          title: "Failed to add entry", 
+          description: error.error || error.details || "An error occurred", 
+          variant: "destructive" 
+        });
+        return;
       }
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+      toast({ 
+        title: "Sale Added",
+        description: `Invoice ${entry.invoice} for $${Number(entry.netTotal).toFixed(2)} recorded at ${entry.location}`,
+      });
     } catch (error) {
       toast({ title: "Error adding entry", variant: "destructive" });
     }
@@ -348,8 +364,13 @@ export default function Dashboard() {
 
   const handleDeleteEntry = async (id: string) => {
     try {
-      await fetch(`/api/sales-entries/${id}`, { method: 'DELETE' });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+      const response = await fetch(`/api/sales-entries/${id}`, { method: 'DELETE' });
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+        toast({ title: "Entry deleted successfully" });
+      } else {
+        toast({ title: "Failed to delete entry", variant: "destructive" });
+      }
     } catch (error) {
       toast({ title: "Error deleting entry", variant: "destructive" });
     }
@@ -371,7 +392,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedEntry),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error updating entry", variant: "destructive" });
     }
@@ -381,7 +402,7 @@ export default function Dashboard() {
   const handleDeleteRefund = async (id: string) => {
     try {
       await fetch(`/api/refunds/${id}`, { method: 'DELETE' });
-      queryClient.invalidateQueries({ queryKey: ['/api/refunds'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/refunds', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error deleting refund", variant: "destructive" });
     }
@@ -403,7 +424,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedRefund),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/refunds'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/refunds', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error updating refund", variant: "destructive" });
     }
@@ -419,7 +440,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error adding inside sale", variant: "destructive" });
     }
@@ -441,7 +462,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedEntry),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error updating inside sale", variant: "destructive" });
     }
@@ -450,7 +471,7 @@ export default function Dashboard() {
   const handleDeleteInsideSale = async (id: string) => {
     try {
       await fetch(`/api/inside-sales-entries/${id}`, { method: 'DELETE' });
-      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error deleting inside sale", variant: "destructive" });
     }
@@ -466,7 +487,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error adding additional pay", variant: "destructive" });
     }
@@ -488,7 +509,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedEntry),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error updating additional pay", variant: "destructive" });
     }
@@ -497,7 +518,7 @@ export default function Dashboard() {
   const handleDeleteAdditionalPay = async (id: string) => {
     try {
       await fetch(`/api/additional-pay-entries/${id}`, { method: 'DELETE' });
-      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error deleting additional pay", variant: "destructive" });
     }
@@ -524,7 +545,7 @@ export default function Dashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...entryData, staffId: selectedStaffId, note: "Copied from Bizzflo" }),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error copying to sales", variant: "destructive" });
     }
@@ -874,10 +895,10 @@ export default function Dashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4 flex-wrap">
               <h1 className="text-2xl font-semibold">Commission Tracker</h1>
-              {isAdmin && staffList && (
+              {isAdmin && staffList && selectedStaffId && (
                 <StaffSelector 
                   staff={staffList}
-                  selectedStaffId={selectedStaffId || ""}
+                  selectedStaffId={selectedStaffId}
                   onSelectStaff={setSelectedStaffId}
                 />
               )}

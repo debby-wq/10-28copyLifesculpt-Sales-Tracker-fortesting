@@ -73,8 +73,8 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate }: Entr
             </TableRow>
           ) : (
             entries.map((entry) => {
-              runningTotal += entry.netTotal;
-              const entryCommission = entry.netTotal * (commissionRate / 100);
+              runningTotal += Number(entry.netTotal);
+              const entryCommission = Number(entry.netTotal) * (commissionRate / 100);
               return (
                 <TableRow key={entry.id} data-testid={`row-entry-${entry.id}`}>
                   <TableCell className="text-sm" data-testid={`text-location-${entry.id}`}>
@@ -106,16 +106,16 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate }: Entr
                     )}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    ${entry.total.toFixed(2)}
+                    ${Number(entry.total).toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    ${entry.tax.toFixed(2)}
+                    ${Number(entry.tax).toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono font-medium">
-                    ${entry.netTotal.toFixed(2)}
+                    ${Number(entry.netTotal).toFixed(2)}
                   </TableCell>
                   <TableCell className="text-right font-mono" data-testid={`text-tips-${entry.id}`}>
-                    {entry.tips && entry.tips > 0 ? `$${entry.tips.toFixed(2)}` : '-'}
+                    {entry.tips && Number(entry.tips) > 0 ? `$${Number(entry.tips).toFixed(2)}` : '-'}
                   </TableCell>
                   <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
                     {commissionRate}%
