@@ -41,9 +41,10 @@ interface SalesEntryFormProps {
     tips?: number;
     note?: string;
   }) => void;
+  disabled?: boolean;
 }
 
-export function SalesEntryForm({ onAddEntry }: SalesEntryFormProps) {
+export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormProps) {
   const { toast } = useToast();
   // Mock staff member - in real app this would come from auth
   const staffMemberName = "John Smith";

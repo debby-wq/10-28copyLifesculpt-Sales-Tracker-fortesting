@@ -26,9 +26,10 @@ interface InsideSaleEntry {
 
 interface InsideSalesFormProps {
   onAddEntry: (entry: InsideSaleEntry) => void;
+  disabled?: boolean;
 }
 
-export function InsideSalesForm({ onAddEntry }: InsideSalesFormProps) {
+export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);

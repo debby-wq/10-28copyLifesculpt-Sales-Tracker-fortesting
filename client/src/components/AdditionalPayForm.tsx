@@ -43,9 +43,10 @@ interface AdditionalPayFormProps {
   onAddEntry: (entry: AdditionalPayEntry) => void;
   customPayTypes: string[];
   onAddCustomType: (type: string) => void;
+  disabled?: boolean;
 }
 
-export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType }: AdditionalPayFormProps) {
+export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType, disabled = false }: AdditionalPayFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);

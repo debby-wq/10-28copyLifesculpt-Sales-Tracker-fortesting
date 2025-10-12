@@ -15,7 +15,11 @@ import { RotateCcw, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LOCATIONS } from "@shared/constants";
 
-export function RefundsForm() {
+interface RefundsFormProps {
+  disabled?: boolean;
+}
+
+export function RefundsForm({ disabled = false }: RefundsFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState("");
   const [invoice, setInvoice] = useState("");

@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { isWithinInterval } from "date-fns";
+import type { PayrollPeriod } from "@shared/schema";
 import { StaffSelector } from "@/components/StaffSelector";
 import { PayrollPeriodSelector, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
 import { QuickStatsCard } from "@/components/QuickStatsCard";
@@ -242,6 +245,22 @@ export default function Dashboard() {
   
   const isPayrollCompleteForStaff = payrollComplete[selectedStaffId] || false;
   const canEdit = isAdmin || !isPayrollCompleteForStaff;
+
+  // Fetch all periods to determine if viewing historical data
+  const { data: periods } = useQuery<PayrollPeriod[]>({
+    queryKey: ["/api/payroll-periods"],
+  });
+
+  const today = new Date();
+  const currentPeriodInDb = periods?.find(period => 
+    isWithinInterval(today, {
+      start: new Date(period.startDate),
+      end: new Date(period.endDate),
+    })
+  );
+
+  // Determine if we're viewing a historical (past) period
+  const isHistoricalView = selectedPeriodId !== null && selectedPeriodId !== currentPeriodInDb?.id;
 
   const handleLogout = async () => {
     try {
@@ -640,19 +659,19 @@ export default function Dashboard() {
           </div>
 
           <TabsContent value="sales">
-            <SalesEntryForm onAddEntry={handleAddEntry} />
+            <SalesEntryForm onAddEntry={handleAddEntry} disabled={isHistoricalView} />
           </TabsContent>
 
           <TabsContent value="hours">
-            <HoursEntryForm />
+            <HoursEntryForm disabled={isHistoricalView} />
           </TabsContent>
 
           <TabsContent value="inside">
-            <InsideSalesForm onAddEntry={handleAddInsideSale} />
+            <InsideSalesForm onAddEntry={handleAddInsideSale} disabled={isHistoricalView} />
           </TabsContent>
 
           <TabsContent value="refunds">
-            <RefundsForm />
+            <RefundsForm disabled={isHistoricalView} />
           </TabsContent>
 
           <TabsContent value="additional">
@@ -660,6 +679,7 @@ export default function Dashboard() {
               onAddEntry={handleAddAdditionalPay}
               customPayTypes={customPayTypes}
               onAddCustomType={handleAddCustomPayType}
+              disabled={isHistoricalView}
             />
           </TabsContent>
 

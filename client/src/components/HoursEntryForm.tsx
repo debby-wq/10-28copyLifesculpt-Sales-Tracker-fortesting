@@ -23,7 +23,11 @@ const HOUR_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-export function HoursEntryForm() {
+interface HoursEntryFormProps {
+  disabled?: boolean;
+}
+
+export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
   const { toast } = useToast();
   const [hours, setHours] = useState("");
   const [hourType, setHourType] = useState("");
