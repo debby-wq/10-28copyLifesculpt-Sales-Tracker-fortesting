@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { isWithinInterval } from "date-fns";
@@ -31,6 +31,7 @@ import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
@@ -216,7 +217,7 @@ const mockStaffSettings = {
 export default function Dashboard() {
   const { toast } = useToast();
   const { user, logout } = useAuth();
-  const [selectedStaffId, setSelectedStaffId] = useState(user?.staffId || "staff1");
+  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [entries, setEntries] = useState<Entry[]>(mockEntries);
   const [refunds, setRefunds] = useState(mockRefunds);
@@ -243,13 +244,30 @@ export default function Dashboard() {
     staff3: false,
   });
   
-  const isPayrollCompleteForStaff = payrollComplete[selectedStaffId] || false;
+  const isPayrollCompleteForStaff = payrollComplete[selectedStaffId || ''] || false;
   const canEdit = isAdmin || !isPayrollCompleteForStaff;
 
   // Fetch all periods to determine if viewing historical data
   const { data: periods } = useQuery<PayrollPeriod[]>({
     queryKey: ["/api/payroll-periods"],
   });
+
+  // Fetch real staff list from API
+  const { data: staffList } = useQuery<typeof mockStaff>({
+    queryKey: ["/api/staff"],
+  });
+
+  // Sync selectedStaffId with user's staffId when user data loads
+  // For admins without a staffId, auto-select the first staff member
+  useEffect(() => {
+    if (user?.staffId) {
+      // Non-admin or admin with linked staffId: use their linked staff
+      setSelectedStaffId(user.staffId);
+    } else if (user?.isAdmin && staffList && staffList.length > 0 && selectedStaffId === null) {
+      // Admin without linked staffId: auto-select first staff member from real staff list
+      setSelectedStaffId(staffList[0].id);
+    }
+  }, [user?.staffId, user?.isAdmin, selectedStaffId, staffList]);
 
   const today = new Date();
   const currentPeriodInDb = periods?.find(period => 
@@ -307,6 +325,7 @@ export default function Dashboard() {
   };
   
   const handleTogglePayrollComplete = (complete: boolean) => {
+    if (!selectedStaffId) return;
     setPayrollComplete({
       ...payrollComplete,
       [selectedStaffId]: complete,
@@ -520,6 +539,184 @@ export default function Dashboard() {
     }
   };
 
+  const handleExportMyEntries = async () => {
+    try {
+      // Validate staff ID
+      if (!selectedStaffId) {
+        toast({
+          title: "Export Failed",
+          description: "No staff member selected",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Get the selected period or current period
+      const period = selectedPeriodId && periods 
+        ? periods.find(p => p.id === selectedPeriodId) 
+        : currentPeriodInDb;
+      
+      if (!period) {
+        toast({
+          title: "Export Failed",
+          description: "No payroll period selected",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const startDate = format(new Date(period.startDate), 'yyyy-MM-dd');
+      const endDate = format(new Date(period.endDate), 'yyyy-MM-dd');
+
+      // Get the staff member details
+      const staffResponse = await fetch(`/api/staff/${selectedStaffId}`);
+      if (!staffResponse.ok) {
+        throw new Error('Failed to fetch staff details');
+      }
+      const staffData = await staffResponse.json();
+      const staffName = staffData.name || 'Unknown';
+
+      // Fetch all entry types for the selected staff member and period
+      const [salesRes, insideSalesRes, refundsRes, hoursRes, additionalPayRes] = await Promise.all([
+        fetch(`/api/sales-entries?staffId=${selectedStaffId}&startDate=${startDate}&endDate=${endDate}`),
+        fetch(`/api/inside-sales-entries?staffId=${selectedStaffId}&startDate=${startDate}&endDate=${endDate}`),
+        fetch(`/api/refunds?staffId=${selectedStaffId}&startDate=${startDate}&endDate=${endDate}`),
+        fetch(`/api/hours-entries?staffId=${selectedStaffId}&startDate=${startDate}&endDate=${endDate}`),
+        fetch(`/api/additional-pay-entries?staffId=${selectedStaffId}&startDate=${startDate}&endDate=${endDate}`)
+      ]);
+
+      const salesEntries = await salesRes.json();
+      const insideSalesEntries = await insideSalesRes.json();
+      const refundsEntries = await refundsRes.json();
+      const hoursEntries = await hoursRes.json();
+      const additionalPayEntries = await additionalPayRes.json();
+
+      // Create array to hold all data with section headers
+      const exportData: any[] = [];
+
+      // Sales Entries Section
+      if (salesEntries.length > 0) {
+        exportData.push({ 'SECTION': '=== SALES ENTRIES ===' });
+        salesEntries.forEach((entry: any) => {
+          exportData.push({
+            'Date': format(new Date(entry.date), 'MM/dd/yyyy'),
+            'Location': entry.location,
+            'Invoice': entry.invoice,
+            'Customer': entry.customer,
+            'Sales Clerk': entry.salesClerk,
+            'Item/Service': entry.itemService,
+            'Total': `$${Number(entry.total).toFixed(2)}`,
+            'Tax': `$${Number(entry.tax).toFixed(2)}`,
+            'Net Total': `$${Number(entry.netTotal).toFixed(2)}`,
+            'Tips': entry.tips ? `$${Number(entry.tips).toFixed(2)}` : '$0.00',
+            'Note': entry.note || '',
+          });
+        });
+        exportData.push({}); // Empty row
+      }
+
+      // Inside Sales Section
+      if (insideSalesEntries.length > 0) {
+        exportData.push({ 'SECTION': '=== INSIDE SALES ===' });
+        insideSalesEntries.forEach((entry: any) => {
+          exportData.push({
+            'Date': format(new Date(entry.date), 'MM/dd/yyyy'),
+            'Amount': `$${Number(entry.amount).toFixed(2)}`,
+            'Commission': `$${Number(entry.commission).toFixed(2)}`,
+            'Description': entry.description || '',
+          });
+        });
+        exportData.push({}); // Empty row
+      }
+
+      // Refunds Section
+      if (refundsEntries.length > 0) {
+        exportData.push({ 'SECTION': '=== REFUNDS ===' });
+        refundsEntries.forEach((entry: any) => {
+          exportData.push({
+            'Date': format(new Date(entry.refundDate), 'MM/dd/yyyy'),
+            'Invoice': entry.invoice,
+            'Customer': entry.customer,
+            'Sales Clerk': entry.salesClerk,
+            'Amount Owed': `$${Number(entry.amountOwed).toFixed(2)}`,
+            'Amount Paid Back': `$${Number(entry.amountPaidBack).toFixed(2)}`,
+            'Balance': `$${(Number(entry.amountOwed) - Number(entry.amountPaidBack)).toFixed(2)}`,
+            'Note': entry.note || '',
+          });
+        });
+        exportData.push({}); // Empty row
+      }
+
+      // Hours Entries Section
+      if (hoursEntries.length > 0) {
+        exportData.push({ 'SECTION': '=== HOURS ===' });
+        hoursEntries.forEach((entry: any) => {
+          exportData.push({
+            'Date': format(new Date(entry.date), 'MM/dd/yyyy'),
+            'Category': entry.category,
+            'Hours': Number(entry.hours).toFixed(2),
+            'Note': entry.note || '',
+          });
+        });
+        exportData.push({}); // Empty row
+      }
+
+      // Additional Pay Section
+      if (additionalPayEntries.length > 0) {
+        exportData.push({ 'SECTION': '=== ADDITIONAL PAY ===' });
+        additionalPayEntries.forEach((entry: any) => {
+          exportData.push({
+            'Date': format(new Date(entry.date), 'MM/dd/yyyy'),
+            'Category': entry.category,
+            'Amount': `$${Number(entry.amount).toFixed(2)}`,
+            'Description': entry.description || '',
+          });
+        });
+      }
+
+      // Create worksheet
+      const ws = XLSX.utils.json_to_sheet(exportData);
+
+      // Auto-size columns
+      const colWidths = [
+        { wch: 12 }, // Date/Section
+        { wch: 20 }, // Location/Amount/etc
+        { wch: 15 }, // Invoice/Commission
+        { wch: 20 }, // Customer/Description
+        { wch: 20 }, // Sales Clerk/Category
+        { wch: 30 }, // Item/Service
+        { wch: 12 }, // Total/Hours
+        { wch: 12 }, // Tax
+        { wch: 12 }, // Net Total
+        { wch: 12 }, // Tips
+        { wch: 40 }, // Note
+      ];
+      ws['!cols'] = colWidths;
+
+      // Create workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "My Entries");
+
+      // Generate filename
+      const filename = `Entries_${staffName.replace(/\s+/g, '')}_${format(new Date(period.startDate), 'MMddyyyy')}-${format(new Date(period.endDate), 'MMddyyyy')}.xlsx`;
+
+      // Download file
+      XLSX.writeFile(wb, filename);
+
+      toast({
+        title: "Export Successful",
+        description: `Your entries exported to ${filename}`,
+      });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({
+        title: "Export Failed",
+        description: "An error occurred while exporting your entries",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Calculate totals for payroll summary
   // IMPORTANT: Only 'entries' (Sales section) affects pay calculations
   // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
@@ -546,10 +743,10 @@ export default function Dashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4 flex-wrap">
               <h1 className="text-2xl font-semibold">Commission Tracker</h1>
-              {isAdmin && (
+              {isAdmin && staffList && (
                 <StaffSelector 
-                  staff={mockStaff}
-                  selectedStaffId={selectedStaffId}
+                  staff={staffList}
+                  selectedStaffId={selectedStaffId || ""}
                   onSelectStaff={setSelectedStaffId}
                 />
               )}
@@ -691,14 +888,36 @@ export default function Dashboard() {
         {/* Recent Entries */}
         <div className="space-y-8">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
-              {isAdmin && (
-                <Button variant="outline" onClick={handleExport} data-testid="button-export">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export to Excel
-                </Button>
-              )}
+              <div className="flex gap-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div>
+                      <Button 
+                        variant="outline" 
+                        onClick={handleExportMyEntries} 
+                        data-testid="button-export-my-entries"
+                        disabled={!selectedStaffId}
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Export My Entries
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  {!selectedStaffId && (
+                    <TooltipContent>
+                      <p>You must be linked to a staff member to export entries</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+                {isAdmin && (
+                  <Button variant="outline" onClick={handleExport} data-testid="button-export-global">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export Global Payroll Summary
+                  </Button>
+                )}
+              </div>
             </div>
             <EntriesTable 
               entries={entries} 
