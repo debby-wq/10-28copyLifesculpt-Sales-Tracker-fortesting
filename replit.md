@@ -109,3 +109,28 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **Solution**: Dual-layer type coercion - schemas accept both types, tables safely convert to numbers before formatting
 - **Testing**: E2E test confirmed all CRUD operations work correctly with proper data isolation by staffId and payroll period
 - **Impact**: Eliminates "toFixed is not a function" runtime errors across all data entry forms
+
+### October 12, 2025 - Payroll Period Locking by Completion Status
+- **Major Enhancement**: Changed payroll period locking from date-based to completion-status-based
+- **Business Logic Change**: Past periods remain EDITABLE until explicitly marked complete (removed historical date blocking)
+- **Admin Privileges**: Admin users can ALWAYS edit, even when payroll is marked complete
+- **Access Control Formula**: `canEdit = isAdmin || !isPayrollComplete`
+- **Backend Integration**:
+  - Added `/api/payroll-completion/:staffId/:periodId` GET/PUT endpoints
+  - Implemented `payrollCompletion` table with staffId/periodId composite key
+  - Storage methods: `getPayrollCompletion()`, `updatePayrollCompletion()` with upsert logic
+- **Frontend Changes**:
+  - Removed `isHistoricalView` logic that blocked past period editing
+  - Added React Query integration for payroll completion status
+  - Forms now check completion status instead of date comparison
+  - PayrollCompletionControl persists toggle state to database via API
+- **Date Validation Fix**: Forms now validate dates against SELECTED period, not current period
+  - Added `periodStart` and `periodEnd` props to all entry forms
+  - Error messages show exact date range: "Date must be between MM/DD/YYYY and MM/DD/YYYY"
+  - Fixes bug where past period entries were incorrectly rejected
+- **User Experience**:
+  - Staff members cannot edit when their payroll is marked complete
+  - Admins retain full edit capability regardless of completion status
+  - "Mark payroll complete" checkbox in Payroll Status card
+  - Clear visual feedback with "Completed" badge when locked
+- **Testing**: E2E test confirmed past period entries work correctly and completion toggle functions as expected
