@@ -61,16 +61,13 @@ export function AdminSettingsDialog() {
       insideSaleCommission: string;
     }) => {
       const res = await apiRequest("POST", "/api/staff", staffData);
-      return await res.json();
+      const data = await res.json();
+      return data;
     },
-    onSuccess: () => {
-      toast({
-        title: "Staff Member Created",
-        description: "New staff member has been created successfully.",
-      });
-      // Invalidate staff list to refresh
-      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
-      // Reset form
+    onSuccess: (data) => {
+      console.log("Staff creation success:", data);
+      
+      // Reset form first
       setNewStaffName("");
       setNewStaffPayType("");
       setNewStaffPayRate("");
@@ -78,8 +75,20 @@ export function AdminSettingsDialog() {
       setNewStaffTierCommission("10");
       setNewStaffThreshold("30000");
       setNewStaffInsideCommission("30");
+      
+      // Then invalidate to refresh the list
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      
+      // Show toast after a small delay to ensure it renders
+      setTimeout(() => {
+        toast({
+          title: "Staff Member Created",
+          description: "New staff member has been created successfully.",
+        });
+      }, 100);
     },
     onError: (error: any) => {
+      console.error("Staff creation error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to create staff member",
@@ -313,6 +322,35 @@ export function AdminSettingsDialog() {
                   {createStaffMutation.isPending ? "Creating..." : "Create Staff Member"}
                 </Button>
               </form>
+
+              <div className="mt-6 space-y-2">
+                <h3 className="font-medium">Existing Staff Members</h3>
+                {staffList && staffList.length > 0 ? (
+                  <div className="space-y-2">
+                    {staffList.map((staff) => (
+                      <div
+                        key={staff.id}
+                        className="p-3 border rounded-lg bg-muted/30"
+                        data-testid={`staff-item-${staff.id}`}
+                      >
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>{staff.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Commission: {staff.baseCommission}% base, {staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No staff members yet. Create one above.</p>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="users" className="space-y-4">
