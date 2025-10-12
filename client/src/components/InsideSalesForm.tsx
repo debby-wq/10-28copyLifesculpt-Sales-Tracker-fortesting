@@ -75,10 +75,15 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {disabled && (
+            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+              Viewing historical payroll period - form is read-only
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="inside-location">Location</Label>
-              <Select value={location} onValueChange={setLocation} required>
+              <Select value={location} onValueChange={setLocation} disabled={disabled} required>
                 <SelectTrigger id="inside-location" data-testid="select-inside-location">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -99,6 +104,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 data-testid="input-inside-date"
+                disabled={disabled}
                 required
               />
             </div>
@@ -114,6 +120,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               data-testid="input-inside-amount"
+              disabled={disabled}
               required
             />
           </div>
@@ -128,6 +135,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
               value={commission}
               onChange={(e) => setCommission(e.target.value)}
               data-testid="input-inside-commission"
+              disabled={disabled}
               required
             />
             <p className="text-xs text-muted-foreground">Usually $30, but can be customized per entry</p>
@@ -142,9 +150,10 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               data-testid="input-inside-description"
+              disabled={disabled}
             />
           </div>
-          <Button type="submit" className="w-full" data-testid="button-add-inside-sale">
+          <Button type="submit" className="w-full" data-testid="button-add-inside-sale" disabled={disabled}>
             <Plus className="h-4 w-4 mr-2" />
             Add Inside Sale
           </Button>

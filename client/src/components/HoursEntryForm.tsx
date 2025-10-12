@@ -59,10 +59,15 @@ export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {disabled && (
+            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+              Viewing historical payroll period - form is read-only
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="hours-location">Location</Label>
-              <Select value={location} onValueChange={setLocation} required>
+              <Select value={location} onValueChange={setLocation} disabled={disabled} required>
                 <SelectTrigger id="hours-location" data-testid="select-hours-location">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -83,6 +88,7 @@ export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 data-testid="input-date"
+                disabled={disabled}
                 required
               />
             </div>
@@ -98,12 +104,13 @@ export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
                 data-testid="input-hours"
+                disabled={disabled}
                 required
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="hour-type">Type</Label>
-              <Select value={hourType} onValueChange={setHourType} required>
+              <Select value={hourType} onValueChange={setHourType} disabled={disabled} required>
                 <SelectTrigger id="hour-type" data-testid="select-hour-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -126,9 +133,10 @@ export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               data-testid="input-hours-notes"
+              disabled={disabled}
             />
           </div>
-          <Button type="submit" className="w-full" data-testid="button-add-hours">
+          <Button type="submit" className="w-full" data-testid="button-add-hours" disabled={disabled}>
             <Plus className="h-4 w-4 mr-2" />
             Add Hours
           </Button>

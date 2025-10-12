@@ -115,10 +115,15 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {disabled && (
+            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+              Viewing historical payroll period - form is read-only
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="additional-location">Location</Label>
-              <Select value={location} onValueChange={setLocation} required>
+              <Select value={location} onValueChange={setLocation} disabled={disabled} required>
                 <SelectTrigger id="additional-location" data-testid="select-additional-location">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -139,6 +144,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 data-testid="input-additional-date"
+                disabled={disabled}
                 required
               />
             </div>
@@ -155,6 +161,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 data-testid="input-additional-amount"
+                disabled={disabled}
                 required
               />
             </div>
@@ -169,6 +176,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
                       size="sm" 
                       className="h-auto p-1 text-xs"
                       data-testid="button-add-custom-type"
+                      disabled={disabled}
                     >
                       <PlusCircle className="h-3 w-3 mr-1" />
                       Add Type
@@ -210,7 +218,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
                   </DialogContent>
                 </Dialog>
               </div>
-              <Select value={payType} onValueChange={setPayType} required>
+              <Select value={payType} onValueChange={setPayType} disabled={disabled} required>
                 <SelectTrigger id="pay-type" data-testid="select-pay-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -233,10 +241,11 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               data-testid="input-additional-description"
+              disabled={disabled}
               required
             />
           </div>
-          <Button type="submit" className="w-full" data-testid="button-add-additional-pay">
+          <Button type="submit" className="w-full" data-testid="button-add-additional-pay" disabled={disabled}>
             <Plus className="h-4 w-4 mr-2" />
             Add Additional Pay
           </Button>

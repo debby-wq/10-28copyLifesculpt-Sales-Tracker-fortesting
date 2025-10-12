@@ -146,10 +146,15 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {disabled && (
+              <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                Viewing historical payroll period - form is read-only
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="location">Location</Label>
-                <Select value={location} onValueChange={setLocation}>
+                <Select value={location} onValueChange={setLocation} disabled={disabled}>
                   <SelectTrigger id="location" data-testid="select-location">
                     <SelectValue />
                   </SelectTrigger>
@@ -171,6 +176,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                   value={invoice}
                   onChange={(e) => setInvoice(e.target.value)}
                   data-testid="input-invoice"
+                  disabled={disabled}
                 />
               </div>
             </div>
@@ -185,6 +191,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                   onChange={(e) => setDate(e.target.value)}
                   data-testid="input-date"
                   required
+                  disabled={disabled}
                 />
               </div>
               
@@ -197,6 +204,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                   onChange={(e) => setCustomer(e.target.value)}
                   data-testid="input-customer"
                   required
+                  disabled={disabled}
                 />
               </div>
             </div>
@@ -210,6 +218,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                 onChange={(e) => setSalesClerk(e.target.value)}
                 data-testid="input-sales-clerk"
                 required
+                disabled={disabled}
               />
             </div>
             
@@ -222,6 +231,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                 onChange={(e) => setItemService(e.target.value)}
                 data-testid="input-item-service"
                 required
+                disabled={disabled}
               />
             </div>
 
@@ -237,6 +247,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                   onChange={(e) => setTotal(e.target.value)}
                   data-testid="input-total"
                   required
+                  disabled={disabled}
                 />
               </div>
               <div className="space-y-2">
@@ -249,6 +260,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                   value={tax}
                   onChange={(e) => setTax(e.target.value)}
                   data-testid="input-tax"
+                  disabled={disabled}
                 />
               </div>
             </div>
@@ -271,6 +283,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                 value={tips}
                 onChange={(e) => setTips(e.target.value)}
                 data-testid="input-tips"
+                disabled={disabled}
               />
             </div>
 
@@ -284,10 +297,11 @@ export function SalesEntryForm({ onAddEntry, disabled = false }: SalesEntryFormP
                 data-testid="input-sale-note"
                 className="resize-none"
                 rows={2}
+                disabled={disabled}
               />
             </div>
 
-            <Button type="submit" className="w-full" data-testid="button-add-sale">
+            <Button type="submit" className="w-full" data-testid="button-add-sale" disabled={disabled}>
               <Plus className="h-4 w-4 mr-2" />
               Add Sale
             </Button>

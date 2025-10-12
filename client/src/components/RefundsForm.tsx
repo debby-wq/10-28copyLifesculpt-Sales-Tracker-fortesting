@@ -68,10 +68,15 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {disabled && (
+            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+              Viewing historical payroll period - form is read-only
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="refund-location">Location</Label>
-              <Select value={location} onValueChange={setLocation} required>
+              <Select value={location} onValueChange={setLocation} disabled={disabled} required>
                 <SelectTrigger id="refund-location" data-testid="select-refund-location">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -92,6 +97,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
                 value={invoice}
                 onChange={(e) => setInvoice(e.target.value)}
                 data-testid="input-refund-invoice"
+                disabled={disabled}
                 required
               />
             </div>
@@ -106,6 +112,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
                 value={customer}
                 onChange={(e) => setCustomer(e.target.value)}
                 data-testid="input-refund-customer"
+                disabled={disabled}
                 required
               />
             </div>
@@ -117,6 +124,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
                 value={salesClerk}
                 onChange={(e) => setSalesClerk(e.target.value)}
                 data-testid="input-refund-sales-clerk"
+                disabled={disabled}
                 required
               />
             </div>
@@ -132,6 +140,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
               data-testid="input-refund-note"
               className="resize-none"
               rows={2}
+              disabled={disabled}
             />
           </div>
 
@@ -146,6 +155,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
                 value={amountOwed}
                 onChange={(e) => setAmountOwed(e.target.value)}
                 data-testid="input-amount-owed"
+                disabled={disabled}
                 required
               />
             </div>
@@ -159,12 +169,13 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
                 value={amountPaidBack}
                 onChange={(e) => setAmountPaidBack(e.target.value)}
                 data-testid="input-amount-paid-back"
+                disabled={disabled}
                 required
               />
             </div>
           </div>
 
-          <Button type="submit" className="w-full" data-testid="button-add-refund">
+          <Button type="submit" className="w-full" data-testid="button-add-refund" disabled={disabled}>
             <Plus className="h-4 w-4 mr-2" />
             Add Refund
           </Button>
