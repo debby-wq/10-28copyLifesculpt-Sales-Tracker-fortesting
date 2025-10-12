@@ -61,3 +61,18 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - Without this setting, secure cookies fail in production (cookies require HTTPS)
 - Fixes authentication errors when creating users, staff members, or changing passwords in production
 - Sessions now work correctly in both development and published environments
+
+### October 12, 2025 - Individual Entry Export Feature
+- **Export My Entries**: Added new export feature allowing all users to export their own entries
+- **Two Export Buttons**:
+  - "Export My Entries" (all users): Exports individual staff member's complete entry data for selected payroll period
+  - "Export Global Payroll Summary" (admin only): Renamed from "Export to Excel", exports payroll summary for all staff
+- **Smart Staff Selection**:
+  - Non-admin users: Auto-syncs to their linked staff ID
+  - Admin users: Auto-selects first staff member, can switch via StaffSelector
+  - Users without linked staff: Button disabled with helpful tooltip
+- **Export Content**: Sales entries, inside sales, refunds, hours, and additional pay - all in one Excel file with organized sections
+- **Real Data Integration**: Fixed critical bug by replacing mock staff data with live API data, preventing UUID mismatch errors
+- **User Experience**: Disabled button states with tooltips guide users who need to be linked to a staff member first
+- **Filename Format**: `Entries_{StaffName}_{StartDate}-{EndDate}.xlsx` for easy identification
+- **Testing**: Comprehensive E2E tests verify all user scenarios (admin with/without staffId, non-admin with/without staffId)
