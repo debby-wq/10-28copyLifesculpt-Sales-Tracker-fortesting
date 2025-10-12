@@ -145,6 +145,24 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Location Fields Added to All Forms
+- Added location column to database schema for insideSalesEntries, refunds, and additionalPayEntries
+- Made hoursEntries.location NOT NULL to match sales entries
+- Created shared LOCATIONS constant (shared/constants.ts) with standardized locations:
+  - Naperville, IL
+  - OakBrook, IL  
+  - Mokena, IL
+  - Arlington Heights, IL
+  - Springville, UT
+- Updated all data entry forms to include location dropdown:
+  - InsideSalesForm: Location as first field
+  - RefundsForm: Location as first field
+  - AdditionalPayForm: Location as first field
+  - HoursEntryForm: Now uses shared LOCATIONS constant
+  - SalesEntryForm: Already had location, now uses shared constant
+- All forms now use consistent location values across the application
+- Database schema successfully pushed with new location columns
+
 ### October 12, 2025 - User Management & Password Security Complete
 - Added POST /api/users endpoint for admin user creation with optional staff linking
 - Added PATCH /api/users/:id/password endpoint with security features:

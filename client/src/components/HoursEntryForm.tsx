@@ -36,9 +36,12 @@ export function HoursEntryForm() {
     console.log("Hours entry:", { hours, hourType, location, date, notes });
     toast({
       title: "Hours Logged",
-      description: `${hours} hours recorded successfully.`,
+      description: `${hours} hours recorded successfully at ${location}.`,
     });
+    setLocation("");
     setHours("");
+    setHourType("");
+    setDate(new Date().toISOString().split('T')[0]);
     setNotes("");
   };
 
@@ -52,6 +55,34 @@ export function HoursEntryForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="hours-location">Location</Label>
+              <Select value={location} onValueChange={setLocation} required>
+                <SelectTrigger id="hours-location" data-testid="select-hours-location">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LOCATIONS.map((loc) => (
+                    <SelectItem key={loc} value={loc}>
+                      {loc}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="date">Date</Label>
+              <Input
+                id="date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                data-testid="input-date"
+                required
+              />
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="hours">Hours</Label>
@@ -76,34 +107,6 @@ export function HoursEntryForm() {
                   {HOUR_TYPES.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
-              <Input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                data-testid="input-date"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="hours-location">Location</Label>
-              <Select value={location} onValueChange={setLocation} required>
-                <SelectTrigger id="hours-location" data-testid="select-hours-location">
-                  <SelectValue placeholder="Select location" />
-                </SelectTrigger>
-                <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
                     </SelectItem>
                   ))}
                 </SelectContent>
