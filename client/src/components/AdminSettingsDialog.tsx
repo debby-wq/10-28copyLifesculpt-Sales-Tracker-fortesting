@@ -35,9 +35,57 @@ export function AdminSettingsDialog() {
   const [newStaffId, setNewStaffId] = useState("");
   const [newIsAdmin, setNewIsAdmin] = useState(false);
 
+  // New staff form state
+  const [newStaffName, setNewStaffName] = useState("");
+  const [newStaffPayType, setNewStaffPayType] = useState("");
+  const [newStaffPayRate, setNewStaffPayRate] = useState("");
+  const [newStaffBaseCommission, setNewStaffBaseCommission] = useState("5");
+  const [newStaffTierCommission, setNewStaffTierCommission] = useState("10");
+  const [newStaffThreshold, setNewStaffThreshold] = useState("30000");
+  const [newStaffInsideCommission, setNewStaffInsideCommission] = useState("30");
+
   // Fetch staff list for user creation
   const { data: staffList } = useQuery<any[]>({
     queryKey: ["/api/staff"],
+  });
+
+  // Create staff mutation
+  const createStaffMutation = useMutation({
+    mutationFn: async (staffData: {
+      name: string;
+      payType: string;
+      payRate: string;
+      baseCommission: string;
+      tierCommission: string;
+      threshold: string;
+      insideSaleCommission: string;
+    }) => {
+      const res = await apiRequest("POST", "/api/staff", staffData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Staff Member Created",
+        description: "New staff member has been created successfully.",
+      });
+      // Invalidate staff list to refresh
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      // Reset form
+      setNewStaffName("");
+      setNewStaffPayType("");
+      setNewStaffPayRate("");
+      setNewStaffBaseCommission("5");
+      setNewStaffTierCommission("10");
+      setNewStaffThreshold("30000");
+      setNewStaffInsideCommission("30");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create staff member",
+        variant: "destructive",
+      });
+    },
   });
 
   // Create user mutation
@@ -65,6 +113,27 @@ export function AdminSettingsDialog() {
       });
     },
   });
+
+  const handleCreateStaff = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStaffName || !newStaffPayType || !newStaffPayRate) {
+      toast({
+        title: "Validation Error",
+        description: "Name, pay type, and pay rate are required",
+        variant: "destructive",
+      });
+      return;
+    }
+    createStaffMutation.mutate({
+      name: newStaffName,
+      payType: newStaffPayType,
+      payRate: newStaffPayRate,
+      baseCommission: newStaffBaseCommission,
+      tierCommission: newStaffTierCommission,
+      threshold: newStaffThreshold,
+      insideSaleCommission: newStaffInsideCommission,
+    });
+  };
 
   const handleSaveStaffSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,41 +186,26 @@ export function AdminSettingsDialog() {
             </TabsList>
             
             <TabsContent value="staff" className="space-y-4">
-              <form onSubmit={handleSaveStaffSettings} className="space-y-4">
+              <form onSubmit={handleCreateStaff} className="space-y-4">
+                <h3 className="font-medium">Create New Staff Member</h3>
+                
                 <div className="space-y-2">
-                  <Label htmlFor="staff-member">Staff Member</Label>
-                  <Select>
-                    <SelectTrigger id="staff-member" data-testid="select-staff-settings">
-                      <SelectValue placeholder="Select staff member" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="staff1">John Smith</SelectItem>
-                      <SelectItem value="staff2">Sarah Johnson</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="default-location">Default Location</Label>
-                  <Select>
-                    <SelectTrigger id="default-location" data-testid="select-default-location">
-                      <SelectValue placeholder="Select default location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="naperville">Naperville, IL</SelectItem>
-                      <SelectItem value="oakbrook">OakBrook, IL</SelectItem>
-                      <SelectItem value="mokena">Mokena, IL</SelectItem>
-                      <SelectItem value="arlington">Arlington Heights, IL</SelectItem>
-                      <SelectItem value="springville">Springville, UT</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="new-staff-name">Name</Label>
+                  <Input
+                    id="new-staff-name"
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    placeholder="Enter staff member name"
+                    data-testid="input-new-staff-name"
+                    required
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="pay-type">Pay Type</Label>
-                    <Select>
-                      <SelectTrigger id="pay-type" data-testid="select-pay-type-setting">
+                    <Label htmlFor="new-staff-pay-type">Pay Type</Label>
+                    <Select value={newStaffPayType} onValueChange={setNewStaffPayType}>
+                      <SelectTrigger id="new-staff-pay-type" data-testid="select-new-staff-pay-type">
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -161,13 +215,18 @@ export function AdminSettingsDialog() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pay-rate">Rate/Salary</Label>
+                    <Label htmlFor="new-staff-pay-rate">
+                      {newStaffPayType === "hourly" ? "Hourly Rate" : newStaffPayType === "salary" ? "Biweekly Salary" : "Rate/Salary"}
+                    </Label>
                     <Input
-                      id="pay-rate"
+                      id="new-staff-pay-rate"
                       type="number"
                       step="0.01"
                       placeholder="0.00"
-                      data-testid="input-pay-rate"
+                      value={newStaffPayRate}
+                      onChange={(e) => setNewStaffPayRate(e.target.value)}
+                      data-testid="input-new-staff-pay-rate"
+                      required
                     />
                   </div>
                 </div>
@@ -177,24 +236,32 @@ export function AdminSettingsDialog() {
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="base-commission">Base Commission %</Label>
+                      <Label htmlFor="new-staff-base-commission">Base Commission %</Label>
                       <Input
-                        id="base-commission"
+                        id="new-staff-base-commission"
                         type="number"
+                        step="0.01"
                         placeholder="5"
-                        data-testid="input-base-commission"
+                        value={newStaffBaseCommission}
+                        onChange={(e) => setNewStaffBaseCommission(e.target.value)}
+                        data-testid="input-new-staff-base-commission"
+                        required
                       />
                       <p className="text-xs text-muted-foreground">
                         Initial commission rate
                       </p>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="tier-commission">Tier Commission %</Label>
+                      <Label htmlFor="new-staff-tier-commission">Tier Commission %</Label>
                       <Input
-                        id="tier-commission"
+                        id="new-staff-tier-commission"
                         type="number"
+                        step="0.01"
                         placeholder="10"
-                        data-testid="input-tier-commission"
+                        value={newStaffTierCommission}
+                        onChange={(e) => setNewStaffTierCommission(e.target.value)}
+                        data-testid="input-new-staff-tier-commission"
+                        required
                       />
                       <p className="text-xs text-muted-foreground">
                         Rate after threshold
@@ -203,26 +270,47 @@ export function AdminSettingsDialog() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="threshold">Sales Threshold ($)</Label>
-                    <Select defaultValue="30000">
-                      <SelectTrigger id="threshold" data-testid="select-threshold">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="20000">$20,000</SelectItem>
-                        <SelectItem value="30000">$30,000</SelectItem>
-                        <SelectItem value="40000">$40,000</SelectItem>
-                        <SelectItem value="50000">$50,000</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="new-staff-threshold">Sales Threshold ($)</Label>
+                    <Input
+                      id="new-staff-threshold"
+                      type="number"
+                      step="0.01"
+                      placeholder="30000"
+                      value={newStaffThreshold}
+                      onChange={(e) => setNewStaffThreshold(e.target.value)}
+                      data-testid="input-new-staff-threshold"
+                      required
+                    />
                     <p className="text-xs text-muted-foreground">
                       Monthly sales needed to unlock tier commission rate
                     </p>
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="new-staff-inside-commission">Inside Sale Commission ($)</Label>
+                    <Input
+                      id="new-staff-inside-commission"
+                      type="number"
+                      step="0.01"
+                      placeholder="30"
+                      value={newStaffInsideCommission}
+                      onChange={(e) => setNewStaffInsideCommission(e.target.value)}
+                      data-testid="input-new-staff-inside-commission"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Default commission per inside sale entry
+                    </p>
+                  </div>
                 </div>
 
-                <Button type="submit" className="w-full" data-testid="button-save-settings">
-                  Save Settings
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  data-testid="button-create-staff"
+                  disabled={createStaffMutation.isPending}
+                >
+                  {createStaffMutation.isPending ? "Creating..." : "Create Staff Member"}
                 </Button>
               </form>
             </TabsContent>
