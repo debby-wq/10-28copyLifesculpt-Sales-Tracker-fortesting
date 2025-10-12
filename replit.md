@@ -37,3 +37,12 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 -   **Utility Libraries:** date-fns, class-variance-authority (CVA), clsx, tailwind-merge, Zod.
 -   **Database:** PostgreSQL (via @neondatabase/serverless), Drizzle ORM.
 -   **Authentication:** Passport.js, connect-pg-simple.
+
+## Recent Changes
+
+### October 12, 2025 - Production Session Fix
+- **CRITICAL**: Added `app.set('trust proxy', 1)` to fix 401 errors in published apps
+- Published apps run behind Replit's reverse proxy - Express needs to trust proxy headers to detect HTTPS
+- Without this setting, secure cookies fail in production (cookies require HTTPS)
+- Fixes authentication errors when creating users, staff members, or changing passwords in production
+- Sessions now work correctly in both development and published environments

@@ -7,6 +7,11 @@ import { passport } from "./passport";
 import { initializeDatabase } from "./init";
 
 const app = express();
+
+// Trust proxy - Required for published apps behind Replit's reverse proxy
+// This allows Express to recognize HTTPS connections and set secure cookies properly
+app.set('trust proxy', 1);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
