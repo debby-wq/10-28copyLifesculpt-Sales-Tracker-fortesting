@@ -24,14 +24,7 @@ import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
 import { format, isWithinInterval } from "date-fns";
-
-const LOCATIONS = [
-  "Naperville, IL",
-  "OakBrook, IL",
-  "Mokena, IL",
-  "Arlington Heights, IL",
-  "Springville, UT",
-];
+import { LOCATIONS } from "@shared/constants";
 
 interface SalesEntryFormProps {
   onAddEntry: (entry: {

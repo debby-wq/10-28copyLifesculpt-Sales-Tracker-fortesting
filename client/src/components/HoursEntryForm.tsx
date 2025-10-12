@@ -13,10 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Clock, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-interface HoursEntryFormProps {
-  locations: string[];
-}
+import { LOCATIONS } from "@shared/constants";
 
 const HOUR_TYPES = [
   { value: "regular", label: "Regular" },
@@ -26,7 +23,7 @@ const HOUR_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-export function HoursEntryForm({ locations }: HoursEntryFormProps) {
+export function HoursEntryForm() {
   const { toast } = useToast();
   const [hours, setHours] = useState("");
   const [hourType, setHourType] = useState("");
@@ -104,7 +101,7 @@ export function HoursEntryForm({ locations }: HoursEntryFormProps) {
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {locations.map((loc) => (
+                  {LOCATIONS.map((loc) => (
                     <SelectItem key={loc} value={loc}>
                       {loc}
                     </SelectItem>
