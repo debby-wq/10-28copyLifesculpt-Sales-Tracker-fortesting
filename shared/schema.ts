@@ -41,6 +41,7 @@ export const salesEntries = pgTable("sales_entries", {
 export const insideSalesEntries = pgTable("inside_sales_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
+  location: text("location").notNull(),
   date: timestamp("date").notNull(),
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   commission: numeric("commission", { precision: 12, scale: 2 }).notNull().default('30'),
@@ -50,6 +51,7 @@ export const insideSalesEntries = pgTable("inside_sales_entries", {
 export const additionalPayEntries = pgTable("additional_pay_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
+  location: text("location").notNull(),
   date: timestamp("date").notNull(),
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   category: text("category").notNull(),
@@ -59,6 +61,7 @@ export const additionalPayEntries = pgTable("additional_pay_entries", {
 export const refunds = pgTable("refunds", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
+  location: text("location").notNull(),
   invoice: text("invoice").notNull(),
   refundDate: timestamp("refund_date").notNull(),
   customer: text("customer").notNull(),
@@ -72,12 +75,12 @@ export const hoursEntries = pgTable("hours_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
   date: date("date").notNull(),
+  location: text("location").notNull(),
   regularHours: numeric("regular_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   ptoHours: numeric("pto_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   wfhHours: numeric("wfh_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   eventHours: numeric("event_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   otherHours: numeric("other_hours", { precision: 6, scale: 2 }).notNull().default('0'),
-  location: text("location"),
 });
 
 export const payrollPeriods = pgTable("payroll_periods", {
