@@ -55,6 +55,8 @@ interface PayrollSummaryProps {
   
   // Staff settings
   settings: StaffSettings;
+  
+  className?: string;
 }
 
 export function PayrollSummary({
@@ -69,6 +71,7 @@ export function PayrollSummary({
   refundBalance,
   tips,
   settings,
+  className,
 }: PayrollSummaryProps) {
   // Calculate base pay
   const totalHours = regularHours + ptoHours + wfhHours + eventHours + otherHours;
@@ -105,7 +108,7 @@ export function PayrollSummary({
   const [isOpen, setIsOpen] = useState(false);
   
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

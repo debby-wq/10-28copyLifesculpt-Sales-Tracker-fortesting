@@ -9,6 +9,7 @@ interface PayrollCompletionControlProps {
   isComplete: boolean;
   isAdmin: boolean;
   onToggleComplete: (complete: boolean) => void;
+  className?: string;
 }
 
 export function PayrollCompletionControl({
@@ -16,9 +17,10 @@ export function PayrollCompletionControl({
   isComplete,
   isAdmin,
   onToggleComplete,
+  className,
 }: PayrollCompletionControlProps) {
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

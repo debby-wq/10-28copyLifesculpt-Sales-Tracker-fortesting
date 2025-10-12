@@ -7,13 +7,15 @@ interface CommissionDisplayProps {
   baseRate: number;
   tierRate: number;
   threshold: number;
+  className?: string;
 }
 
 export function CommissionDisplay({ 
   monthlySales, 
   baseRate,
   tierRate,
-  threshold
+  threshold,
+  className
 }: CommissionDisplayProps) {
   const progressPercentage = (monthlySales / threshold) * 100;
   const remainingToThreshold = threshold - monthlySales;
@@ -21,7 +23,7 @@ export function CommissionDisplay({
   const currentCommission = monthlySales * (currentRate / 100);
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5" />

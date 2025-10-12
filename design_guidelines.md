@@ -17,27 +17,27 @@
 
 ### A. Color Palette
 
-**Dark Mode Primary (Default):**
-- Background Base: `140 12% 14%` (Dark forest green)
-- Surface Elevated: `140 12% 18%` (Card backgrounds with green tint)
-- Surface Hover: `140 10% 24%` (Interactive surfaces)
+**Light Mode (Primary):**
+- Background Base: Pure white `0 0% 100%`
+- Text Primary: `220 10% 20%` (Dark slate)
+- Text Secondary: `220 10% 45%` (Medium gray)
+
+**Pastel Panel Colors:**
+Each major panel/card uses a distinct pastel color for visual variety:
+- Pastel Pink: `340 70% 95%` - Used for Payroll Summary
+- Pastel Blue: `210 70% 95%` - Used for Sales stats
+- Pastel Green: `150 60% 95%` - Used for Hours stats
+- Pastel Yellow: `45 85% 95%` - Used for Commission Tracker
+- Pastel Purple: `270 60% 95%` - Used for Commission stats
+- Pastel Peach: `20 80% 95%` - Used for Payroll Status
+
+**Functional Colors:**
 - Primary Brand: `210 85% 55%` (Professional blue for CTAs)
-- Primary Hover: `210 85% 48%`
 - Success: `142 76% 45%` (Commission/positive indicators)
 - Warning: `38 92% 50%` (Alerts, important notices)
 - Danger: `0 84% 60%` (Errors, deletions)
-
-**Light Mode:**
-- Background Base: `140 15% 96%` (Soft sage green)
-- Surface Elevated: `140 20% 99%` (Light green-tinted cards)
-- Surface Hover: `140 15% 90%` (Subtle green hover)
-- Text Primary: `140 20% 15%` (Dark green-tinted text)
-- Text Secondary: `140 10% 45%` (Medium green-gray)
-
-**Functional Colors:**
-- Border Default: `140 10% 26%` (dark) / `140 12% 88%` (light)
+- Border Default: `220 13% 88%` (light)
 - Border Focus: Primary brand color (blue)
-- Input Background: `140 12% 18%` (dark) / `140 20% 99%` (light)
 
 ### B. Typography
 

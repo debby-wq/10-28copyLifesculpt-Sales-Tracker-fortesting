@@ -14,55 +14,80 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 140 15% 96%;
+  --background: 0 0% 100%;
 
-  --foreground: 140 20% 15%;
+  --foreground: 220 10% 20%;
 
-  --border: 140 12% 88%;
+  --border: 220 13% 88%;
 
-  --card: 140 20% 99%;
+  --card: 0 0% 100%;
 
-  --card-foreground: 140 20% 15%;
+  --card-foreground: 220 10% 20%;
 
-  --card-border: 140 12% 90%;
+  --card-border: 220 13% 85%;
 
-  --sidebar: 140 18% 94%;
+  --sidebar: 0 0% 100%;
 
-  --sidebar-foreground: 140 20% 15%;
+  --sidebar-foreground: 220 10% 20%;
 
-  --sidebar-border: 140 12% 86%;
+  --sidebar-border: 220 13% 88%;
 
   --sidebar-primary: 210 85% 55%;
 
   --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 140 15% 90%;
+  --sidebar-accent: 220 13% 93%;
 
-  --sidebar-accent-foreground: 140 20% 15%;
+  --sidebar-accent-foreground: 220 10% 20%;
 
   --sidebar-ring: 210 85% 55%;
 
-  --popover: 140 20% 99%;
+  --popover: 0 0% 100%;
 
-  --popover-foreground: 140 20% 15%;
+  --popover-foreground: 220 10% 20%;
 
-  --popover-border: 140 12% 86%;
+  --popover-border: 220 13% 88%;
 
   --primary: 210 85% 55%;
 
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 140 12% 90%;
+  --secondary: 220 13% 93%;
 
-  --secondary-foreground: 140 20% 15%;
+  --secondary-foreground: 220 10% 20%;
 
-  --muted: 140 15% 92%;
+  --muted: 220 13% 95%;
 
-  --muted-foreground: 140 10% 45%;
+  --muted-foreground: 220 10% 45%;
 
-  --accent: 140 15% 90%;
+  --accent: 220 13% 93%;
 
-  --accent-foreground: 140 20% 15%;
+  --accent-foreground: 220 10% 20%;
+  
+  /* Pastel panel colors for variety */
+  --pastel-pink: 340 70% 95%;
+  --pastel-pink-foreground: 340 50% 25%;
+  --pastel-pink-border: 340 40% 85%;
+  
+  --pastel-blue: 210 70% 95%;
+  --pastel-blue-foreground: 210 50% 25%;
+  --pastel-blue-border: 210 40% 85%;
+  
+  --pastel-green: 150 60% 95%;
+  --pastel-green-foreground: 150 40% 25%;
+  --pastel-green-border: 150 35% 85%;
+  
+  --pastel-yellow: 45 85% 95%;
+  --pastel-yellow-foreground: 45 50% 25%;
+  --pastel-yellow-border: 45 40% 85%;
+  
+  --pastel-purple: 270 60% 95%;
+  --pastel-purple-foreground: 270 40% 25%;
+  --pastel-purple-border: 270 35% 85%;
+  
+  --pastel-peach: 20 80% 95%;
+  --pastel-peach-foreground: 20 50% 25%;
+  --pastel-peach-border: 20 40% 85%;
 
   --destructive: 0 84% 60%;
 
@@ -267,6 +292,43 @@
   /* Hide ugly search cancel button in Chrome until we can style it properly */
   input[type="search"]::-webkit-search-cancel-button {
     @apply hidden;
+  }
+
+  /* Pastel card utility classes */
+  .card-pastel-pink {
+    background: hsl(var(--pastel-pink));
+    color: hsl(var(--pastel-pink-foreground));
+    border-color: hsl(var(--pastel-pink-border));
+  }
+
+  .card-pastel-blue {
+    background: hsl(var(--pastel-blue));
+    color: hsl(var(--pastel-blue-foreground));
+    border-color: hsl(var(--pastel-blue-border));
+  }
+
+  .card-pastel-green {
+    background: hsl(var(--pastel-green));
+    color: hsl(var(--pastel-green-foreground));
+    border-color: hsl(var(--pastel-green-border));
+  }
+
+  .card-pastel-yellow {
+    background: hsl(var(--pastel-yellow));
+    color: hsl(var(--pastel-yellow-foreground));
+    border-color: hsl(var(--pastel-yellow-border));
+  }
+
+  .card-pastel-purple {
+    background: hsl(var(--pastel-purple));
+    color: hsl(var(--pastel-purple-foreground));
+    border-color: hsl(var(--pastel-purple-border));
+  }
+
+  .card-pastel-peach {
+    background: hsl(var(--pastel-peach));
+    color: hsl(var(--pastel-peach-foreground));
+    border-color: hsl(var(--pastel-peach-border));
   }
 
   /* Placeholder styling for contentEditable div */
