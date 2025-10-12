@@ -568,18 +568,21 @@ export default function Dashboard() {
             value={`$${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             subtitle="This period"
             icon={DollarSign}
+            className="panel-total-sales"
           />
           <QuickStatsCard
             title="Hours Logged"
             value={totalHours.toString()}
             subtitle="This period"
             icon={Clock}
+            className="panel-hours-logged"
           />
           <QuickStatsCard
             title="Commission"
             value={`$${totalCommission.toFixed(2)}`}
             subtitle="Estimated"
             icon={TrendingUp}
+            className="panel-commission"
           />
         </div>
 
@@ -597,6 +600,7 @@ export default function Dashboard() {
             refundBalance={refundBalance}
             tips={totalTips}
             settings={mockStaffSettings}
+            className="panel-payroll-summary"
           />
           
           <CommissionDisplay
@@ -604,6 +608,7 @@ export default function Dashboard() {
             baseRate={mockStaffSettings.baseCommission}
             tierRate={mockStaffSettings.tierCommission}
             threshold={mockStaffSettings.threshold}
+            className="panel-commission-tracker"
           />
           
           <PayrollCompletionControl

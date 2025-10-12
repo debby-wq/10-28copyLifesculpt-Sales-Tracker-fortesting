@@ -19,9 +19,17 @@
 
 **Light Mode (Primary):**
 - Background Base: Pure white `0 0% 100%`
-- Card/Panel Backgrounds: White (user will select custom colors later)
+- Default Card/Panel Backgrounds: White
 - Text Primary: `220 10% 20%` (Dark slate)
 - Text Secondary: `220 10% 45%` (Medium gray)
+
+**Custom Panel Colors:**
+- Total Sales: #BBDCFC (light blue)
+- Hours Logged: #8FC6FA (medium blue)
+- Commission: #63B0F8 (darker blue)
+- Payroll Summary: #B6D2B7 (light green)
+- Commission Tracker: #9AC19B (medium green)
+- All other panels: White
 
 **Functional Colors:**
 - Primary Brand: `210 85% 55%` (Professional blue for CTAs)

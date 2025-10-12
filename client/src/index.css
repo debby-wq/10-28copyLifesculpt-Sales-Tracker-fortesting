@@ -414,4 +414,30 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Custom panel colors */
+  .panel-total-sales {
+    background-color: #BBDCFC;
+    color: #0a2540;
+  }
+
+  .panel-hours-logged {
+    background-color: #8FC6FA;
+    color: #0a2540;
+  }
+
+  .panel-commission {
+    background-color: #63B0F8;
+    color: #0a2540;
+  }
+
+  .panel-payroll-summary {
+    background-color: #B6D2B7;
+    color: #1a3d1b;
+  }
+
+  .panel-commission-tracker {
+    background-color: #9AC19B;
+    color: #1a3d1b;
+  }
 }
