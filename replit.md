@@ -145,6 +145,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Bizzflo Reconciliation Matching Logic Update
+- Updated reconciliation logic to allow flexible matching:
+  - Status shows "Match" when: Invoice matches AND (Total OR Net Total matches)
+  - Status shows "Missing" for all other cases
+  - Matching tolerance: 0.01 for minor rounding differences
+- Updated badge labels: "In Sales" → "Match" for clearer status indication
+- E2E tested: Verified exact matches, partial matches (Net Total only), and non-matches all display correct status
+
 ### October 12, 2025 - Show/Hide Password Toggle on Login
 - Added password visibility toggle to login page
 - Eye icon button positioned on the right side of password field

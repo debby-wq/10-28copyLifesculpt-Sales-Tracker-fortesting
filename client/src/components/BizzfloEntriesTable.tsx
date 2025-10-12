@@ -62,7 +62,8 @@ export function BizzfloEntriesTable({
     return salesEntries.some(
       (sale) =>
         sale.invoice.toLowerCase() === bizzfloEntry.invoice.toLowerCase() &&
-        Math.abs(sale.netTotal - bizzfloEntry.netTotal) < 0.01 // Allow for small float differences
+        (Math.abs(sale.total - bizzfloEntry.total) < 0.01 || // Total matches OR
+         Math.abs(sale.netTotal - bizzfloEntry.netTotal) < 0.01) // Net Total matches
     );
   };
 
@@ -104,12 +105,12 @@ export function BizzfloEntriesTable({
                   {existsInSales ? (
                     <Tooltip>
                       <TooltipTrigger>
-                        <Badge variant="default" className="bg-chart-2" data-testid={`badge-exists-${entry.id}`}>
-                          In Sales
+                        <Badge variant="default" className="bg-chart-2" data-testid={`badge-match-${entry.id}`}>
+                          Match
                         </Badge>
                       </TooltipTrigger>
                       <TooltipContent>
-                        This entry exists in the Sales section
+                        Invoice and (Total or Net Total) match a Sales entry
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -120,7 +121,7 @@ export function BizzfloEntriesTable({
                         </Badge>
                       </TooltipTrigger>
                       <TooltipContent>
-                        This entry is not in the Sales section
+                        No matching Sales entry found
                       </TooltipContent>
                     </Tooltip>
                   )}
