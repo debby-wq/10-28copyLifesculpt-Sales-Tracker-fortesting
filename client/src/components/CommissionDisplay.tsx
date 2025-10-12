@@ -56,7 +56,7 @@ export function CommissionDisplay({
           )}
           
           {monthlySales >= threshold && (
-            <div className="text-sm text-chart-2 font-medium">
+            <div className="text-sm font-medium">
               ✓ {tierRate}% commission rate unlocked!
             </div>
           )}
@@ -65,7 +65,7 @@ export function CommissionDisplay({
         <div className="pt-4 border-t">
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">Estimated Commission</span>
-            <span className="text-2xl font-semibold font-mono text-chart-2" data-testid="text-commission-amount">
+            <span className="text-2xl font-semibold font-mono" data-testid="text-commission-amount">
               ${currentCommission.toFixed(2)}
             </span>
           </div>
