@@ -22,6 +22,7 @@ import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
 import { InsideSalesTable } from "@/components/InsideSalesTable";
 import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
+import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -530,11 +531,13 @@ export default function Dashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4 flex-wrap">
               <h1 className="text-2xl font-semibold">Commission Tracker</h1>
-              <StaffSelector 
-                staff={mockStaff}
-                selectedStaffId={selectedStaffId}
-                onSelectStaff={setSelectedStaffId}
-              />
+              {isAdmin && (
+                <StaffSelector 
+                  staff={mockStaff}
+                  selectedStaffId={selectedStaffId}
+                  onSelectStaff={setSelectedStaffId}
+                />
+              )}
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2 text-sm">
@@ -544,6 +547,7 @@ export default function Dashboard() {
               </div>
               <PayrollPeriodDisplay />
               {isAdmin && <AdminSettingsDialog />}
+              {user && <ChangePasswordDialog userId={user.id} />}
               <ThemeToggle />
               <Button
                 variant="outline"

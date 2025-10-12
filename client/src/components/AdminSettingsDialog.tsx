@@ -20,10 +20,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export function AdminSettingsDialog() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  const queryClient = useQueryClient();
+
+  // New user form state
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newStaffId, setNewStaffId] = useState("");
+  const [newIsAdmin, setNewIsAdmin] = useState(false);
+
+  // Fetch staff list for user creation
+  const { data: staffList } = useQuery<any[]>({
+    queryKey: ["/api/staff"],
+  });
+
+  // Create user mutation
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: { username: string; password: string; staffId?: string; isAdmin: boolean }) => {
+      return await apiRequest("POST", "/api/users", userData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "User Created",
+        description: "New user has been created successfully.",
+      });
+      // Reset form
+      setNewUsername("");
+      setNewPassword("");
+      setNewStaffId("");
+      setNewIsAdmin(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create user",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSaveStaffSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,6 +71,24 @@ export function AdminSettingsDialog() {
     toast({
       title: "Settings Saved",
       description: "Staff settings updated successfully.",
+    });
+  };
+
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUsername || !newPassword) {
+      toast({
+        title: "Validation Error",
+        description: "Username and password are required",
+        variant: "destructive",
+      });
+      return;
+    }
+    createUserMutation.mutate({
+      username: newUsername,
+      password: newPassword,
+      staffId: newStaffId || undefined,
+      isAdmin: newIsAdmin,
     });
   };
 
@@ -51,8 +109,9 @@ export function AdminSettingsDialog() {
         </DialogHeader>
 
         <Tabs defaultValue="staff" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="staff">Staff Settings</TabsTrigger>
+              <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
             </TabsList>
             
@@ -163,6 +222,78 @@ export function AdminSettingsDialog() {
 
                 <Button type="submit" className="w-full" data-testid="button-save-settings">
                   Save Settings
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="users" className="space-y-4">
+              <form onSubmit={handleCreateUser} className="space-y-4">
+                <h3 className="font-medium">Create New User</h3>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="new-username">Username</Label>
+                  <Input
+                    id="new-username"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    placeholder="Enter username"
+                    data-testid="input-new-username"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">Password</Label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter password (min 6 characters)"
+                    data-testid="input-new-password"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="new-user-staff">Link to Staff Member (Optional)</Label>
+                  <Select value={newStaffId} onValueChange={setNewStaffId}>
+                    <SelectTrigger id="new-user-staff" data-testid="select-new-user-staff">
+                      <SelectValue placeholder="Select staff member (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">None</SelectItem>
+                      {staffList?.map((staff: any) => (
+                        <SelectItem key={staff.id} value={staff.id}>
+                          {staff.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="new-user-admin"
+                    checked={newIsAdmin}
+                    onCheckedChange={(checked) => setNewIsAdmin(checked as boolean)}
+                    data-testid="checkbox-new-user-admin"
+                  />
+                  <Label
+                    htmlFor="new-user-admin"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Admin User
+                  </Label>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  data-testid="button-create-user"
+                  disabled={createUserMutation.isPending}
+                >
+                  {createUserMutation.isPending ? "Creating..." : "Create User"}
                 </Button>
               </form>
             </TabsContent>

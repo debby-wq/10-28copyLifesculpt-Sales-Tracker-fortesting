@@ -13,6 +13,7 @@ import {
   insertPayrollPeriodSchema,
 } from "@shared/schema";
 import { z } from "zod";
+import { hashPassword, comparePasswords } from "./auth";
 
 // Query parameter validation schema
 const dateRangeQuerySchema = z.object({
@@ -97,6 +98,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const { password, ...userWithoutPassword } = user;
     res.json({ user: userWithoutPassword });
   });
+
+  // ===== User Management Routes =====
+  // Create new user (admin only)
+  app.post("/api/users", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const createUserSchema = z.object({
+      username: z.string().min(1, "Username is required"),
+      password: z.string().min(6, "Password must be at least 6 characters"),
+      staffId: z.string().optional(),
+      isAdmin: z.boolean().default(false),
+    });
+
+    const validated = validateSchema(createUserSchema, req.body, res);
+    if (!validated) return;
+
+    // Check if username already exists
+    const existingUser = await storage.getUserByUsername(validated.username);
+    if (existingUser) {
+      res.status(400).json({ error: "Username already exists" });
+      return;
+    }
+
+    // Hash password
+    const hashedPassword = await hashPassword(validated.password);
+
+    // Create user
+    const newUser = await storage.createUser({
+      username: validated.username,
+      password: hashedPassword,
+      staffId: validated.staffId || null,
+      isAdmin: validated.isAdmin,
+    });
+
+    // Return user without password
+    const { password, ...userWithoutPassword } = newUser;
+    res.json(userWithoutPassword);
+  }));
+
+  // Change password
+  app.patch("/api/users/:id/password", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const userId = req.params.id;
+
+    // Users can only change their own password, unless they're admin
+    if (userId !== user.id && !user.isAdmin) {
+      res.status(403).json({ error: "You can only change your own password" });
+      return;
+    }
+
+    // If changing own password (not admin changing someone else's), require current password
+    const isChangingOwnPassword = userId === user.id;
+    
+    const changePasswordSchema = isChangingOwnPassword 
+      ? z.object({
+          currentPassword: z.string().min(1, "Current password is required"),
+          newPassword: z.string().min(6, "Password must be at least 6 characters"),
+        })
+      : z.object({
+          currentPassword: z.string().optional(),
+          newPassword: z.string().min(6, "Password must be at least 6 characters"),
+        });
+
+    const validated = validateSchema(changePasswordSchema, req.body, res);
+    if (!validated) return;
+
+    // Get the target user
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // If changing own password, verify current password (required now)
+    if (isChangingOwnPassword && validated.currentPassword) {
+      const isValid = await comparePasswords(validated.currentPassword, targetUser.password);
+      if (!isValid) {
+        res.status(401).json({ error: "Current password is incorrect" });
+        return;
+      }
+    }
+
+    // Hash new password
+    const hashedPassword = await hashPassword(validated.newPassword);
+
+    // Update password
+    await storage.updateUserPassword(userId, hashedPassword);
+
+    res.json({ success: true, message: "Password updated successfully" });
+  }));
 
   // ===== Staff Routes =====
   app.get("/api/staff", requireAuth, asyncHandler(async (req, res) => {
