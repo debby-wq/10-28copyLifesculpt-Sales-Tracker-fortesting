@@ -145,6 +145,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Bizzflo Import Column Mapping Fix
+- Fixed bug where $0 tax entries caused negative Net Totals
+- Issue: Bizzflo exports have an empty column between Item/Service and Total (10 columns total)
+- Previous logic assumed 8-column format, reading Total and Tax from wrong indices
+- Updated parseExcelData to detect empty column at index 6 before switching formats:
+  - 10-column format (with empty spacer): Total at parts[7], Tax at parts[8]
+  - 8-column format (no spacer): Total at parts[6], Tax at parts[7]
+- Logic verifies parts[6] is actually empty/blank before using 10-column indices
+- E2E tested with both formats - Net Totals now calculate correctly and remain positive
+
 ### October 12, 2025 - Create New Staff Member Feature
 - Added "Create New Staff Member" form to Admin Settings dialog (Staff Settings tab)
   - Form includes all required staff fields: name, pay type, pay rate, commission settings
