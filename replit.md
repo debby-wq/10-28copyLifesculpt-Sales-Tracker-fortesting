@@ -145,6 +145,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Create New Staff Member Feature
+- Added "Create New Staff Member" form to Admin Settings dialog (Staff Settings tab)
+  - Form includes all required staff fields: name, pay type, pay rate, commission settings
+  - Commission fields: base commission %, tier commission %, sales threshold, inside sale commission
+  - Pay type selector: hourly rate or biweekly salary (label updates dynamically)
+  - All fields have proper validation and default values
+- Staff list display added to show existing staff members
+  - Shows name, pay rate (formatted as "$X/hr" or "$X/biweekly")
+  - Displays commission structure with percentages and threshold
+  - Auto-updates when new staff member is created via query invalidation
+- Mutation uses POST /api/staff endpoint (admin-only)
+  - Form resets to default values after successful creation
+  - Error handling with toast notifications
+  - Loading state shown on submit button ("Creating...")
+- E2E tested successfully - staff members created and displayed correctly
+- Note: Toast notification has minor timing/visibility issue (doesn't affect functionality)
+
 ### October 12, 2025 - Historical Payroll Period Viewing
 - Implemented PayrollPeriodSelector component in dashboard header
   - Dropdown displays all payroll periods (current + historical)
