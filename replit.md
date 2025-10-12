@@ -145,6 +145,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - Users List Display in Admin Settings
+- Added GET /api/users endpoint (admin-only) to fetch all users
+- Implemented getAllUsers() method in storage interface and DbStorage class
+- Added "Existing Users" list display in Admin Settings → Users tab
+  - Shows username with admin badge (if admin)
+  - Displays staff linkage (if user is linked to a staff member)
+  - Auto-updates when new user is created via query invalidation
+  - Matches the design pattern of "Existing Staff Members" list
+- E2E tested successfully - users list displays and updates correctly
+
 ### October 12, 2025 - Bizzflo Import Column Mapping Fix
 - Fixed bug where $0 tax entries caused negative Net Totals
 - Issue: Bizzflo exports have an empty column between Item/Service and Total (10 columns total)
