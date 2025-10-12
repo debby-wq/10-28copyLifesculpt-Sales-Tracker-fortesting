@@ -145,6 +145,31 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 12, 2025 - User Management & Password Security Complete
+- Added POST /api/users endpoint for admin user creation with optional staff linking
+- Added PATCH /api/users/:id/password endpoint with security features:
+  - Current password verification required for self-service password changes
+  - Admins can reset other users' passwords without current password
+  - Zod schema validation adapts based on who is changing the password
+- Created AdminSettingsDialog "Users" tab with user creation form
+  - Username and password fields with validation
+  - Optional staff member linking via dropdown
+  - Admin role checkbox
+  - Fixed SelectItem empty value bug (must use non-empty values)
+- Created ChangePasswordDialog component accessible to all users
+  - Form with current password, new password, and confirm password fields
+  - Integrated into dashboard header for easy access
+  - Toast notifications for success/error feedback
+- Implemented role-based UI visibility:
+  - Staff selector hidden for non-admin users (admins only)
+  - Admin badge displayed only for admin users
+  - Password change available to all users
+- Security hardening:
+  - Current password mandatory for self-service password updates
+  - Backend enforces different validation schemas based on user context
+  - All password operations use scrypt hashing
+- E2E testing verified all user management flows work correctly
+
 ### October 11, 2025 - Backend API & Authentication Complete
 - Created PostgreSQL database schema with numeric(12,2) for all financial columns
 - Implemented complete REST API with CRUD operations for all data models
