@@ -693,10 +693,12 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
-              <Button variant="outline" onClick={handleExport} data-testid="button-export">
-                <Download className="h-4 w-4 mr-2" />
-                Export to Excel
-              </Button>
+              {isAdmin && (
+                <Button variant="outline" onClick={handleExport} data-testid="button-export">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export to Excel
+                </Button>
+              )}
             </div>
             <EntriesTable 
               entries={entries} 
