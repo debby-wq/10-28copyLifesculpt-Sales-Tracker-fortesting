@@ -415,34 +415,42 @@
     inset: -1px;
   }
 
-  /* Custom panel colors */
+  /* Custom panel colors - using muted grey like tab bar */
   .panel-total-sales {
-    background-color: #BBDCFC;
-    color: #0a2540;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
   }
 
   .panel-hours-logged {
-    background-color: #8FC6FA;
-    color: #0a2540;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
   }
 
   .panel-commission {
-    background-color: #63B0F8;
-    color: #0a2540;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
   }
 
   .panel-payroll-summary {
-    background-color: #B6D2B7;
-    color: #1a3d1b;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
   }
 
   .panel-commission-tracker {
-    background-color: #9AC19B;
-    color: #1a3d1b;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
   }
 
   .panel-payroll-status {
-    background-color: #7DB07F;
-    color: #1a3d1b;
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+  
+  /* Table headline bar styling - same grey as panels */
+  .table-headline-bar {
+    background-color: hsl(var(--muted));
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
   }
 }

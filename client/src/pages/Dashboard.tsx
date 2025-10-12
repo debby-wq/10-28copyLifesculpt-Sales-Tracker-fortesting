@@ -888,7 +888,7 @@ export default function Dashboard() {
         {/* Recent Entries */}
         <div className="space-y-8">
           <div className="space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-2 table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
               <div className="flex gap-2">
                 <Tooltip>
@@ -928,7 +928,7 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
             </div>
             <InsideSalesTable 
@@ -939,7 +939,7 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Additional Pay</h2>
             </div>
             <AdditionalPayTable 
@@ -950,7 +950,7 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Refunds</h2>
             </div>
             <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
