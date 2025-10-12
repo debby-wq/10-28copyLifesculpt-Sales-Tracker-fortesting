@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { isWithinInterval } from "date-fns";
 import type { PayrollPeriod } from "@shared/schema";
 import { StaffSelector } from "@/components/StaffSelector";
@@ -219,18 +220,14 @@ export default function Dashboard() {
   const { user, logout } = useAuth();
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
-  const [entries, setEntries] = useState<Entry[]>(mockEntries);
-  const [refunds, setRefunds] = useState(mockRefunds);
   const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
-  const [insideSalesEntries, setInsideSalesEntries] = useState(mockInsideSalesEntries);
-  const [additionalPayEntries, setAdditionalPayEntries] = useState(mockAdditionalPayEntries);
   const [customPayTypes, setCustomPayTypes] = useState<string[]>([]);
   
   // Edit dialog states
-  const [editingEntry, setEditingEntry] = useState<typeof mockEntries[0] | null>(null);
-  const [editingRefund, setEditingRefund] = useState<typeof mockRefunds[0] | null>(null);
-  const [editingInsideSale, setEditingInsideSale] = useState<typeof mockInsideSalesEntries[0] | null>(null);
-  const [editingAdditionalPay, setEditingAdditionalPay] = useState<typeof mockAdditionalPayEntries[0] | null>(null);
+  const [editingEntry, setEditingEntry] = useState<any | null>(null);
+  const [editingRefund, setEditingRefund] = useState<any | null>(null);
+  const [editingInsideSale, setEditingInsideSale] = useState<any | null>(null);
+  const [editingAdditionalPay, setEditingAdditionalPay] = useState<any | null>(null);
   const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
   const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
   const [showEditInsideSaleDialog, setShowEditInsideSaleDialog] = useState(false);
@@ -238,11 +235,7 @@ export default function Dashboard() {
   
   // Admin and payroll completion states - now from auth context
   const isAdmin = user?.isAdmin || false;
-  const [payrollComplete, setPayrollComplete] = useState<Record<string, boolean>>({
-    staff1: false,
-    staff2: false,
-    staff3: false,
-  });
+  const [payrollComplete, setPayrollComplete] = useState<Record<string, boolean>>({});
   
   const isPayrollCompleteForStaff = payrollComplete[selectedStaffId || ''] || false;
   const canEdit = isAdmin || !isPayrollCompleteForStaff;
@@ -280,6 +273,49 @@ export default function Dashboard() {
   // Determine if we're viewing a historical (past) period
   const isHistoricalView = selectedPeriodId !== null && selectedPeriodId !== currentPeriodInDb?.id;
 
+  // Get current period or selected period
+  const activePeriod = periods?.find(p => p.id === (selectedPeriodId || currentPeriodInDb?.id));
+  const periodStart = activePeriod?.startDate;
+  const periodEnd = activePeriod?.endDate;
+
+  // Build query params for API calls
+  const queryParams = new URLSearchParams();
+  if (selectedStaffId) queryParams.append('staffId', selectedStaffId);
+  if (periodStart) queryParams.append('startDate', periodStart);
+  if (periodEnd) queryParams.append('endDate', periodEnd);
+  const queryString = queryParams.toString();
+
+  // Fetch real data from API - filtered by staffId and period
+  const { data: entries = [] } = useQuery<any[]>({
+    queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
+    queryFn: () => fetch(`/api/sales-entries?${queryString}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
+  });
+
+  const { data: refunds = [] } = useQuery<any[]>({
+    queryKey: ['/api/refunds', selectedStaffId, periodStart, periodEnd],
+    queryFn: () => fetch(`/api/refunds?${queryString}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
+  });
+
+  const { data: insideSalesEntries = [] } = useQuery<any[]>({
+    queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd],
+    queryFn: () => fetch(`/api/inside-sales-entries?${queryString}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
+  });
+
+  const { data: additionalPayEntries = [] } = useQuery<any[]>({
+    queryKey: ['/api/additional-pay-entries', selectedStaffId, periodStart, periodEnd],
+    queryFn: () => fetch(`/api/additional-pay-entries?${queryString}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
+  });
+
+  const { data: hoursEntries = [] } = useQuery<any[]>({
+    queryKey: ['/api/hours-entries', selectedStaffId, periodStart, periodEnd],
+    queryFn: () => fetch(`/api/hours-entries?${queryString}`).then(res => res.json()),
+    enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
+  });
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -292,21 +328,34 @@ export default function Dashboard() {
     }
   };
 
-  const handleAddEntry = (entry: typeof mockEntries[0]) => {
-    setEntries([...entries, entry]);
+  // Sales Entry handlers with API mutations
+  const handleAddEntry = async (entry: any) => {
+    if (!selectedStaffId) return;
+    try {
+      const { id, ...entryData } = entry;
+      const response = await fetch('/api/sales-entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
+      });
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+      }
+    } catch (error) {
+      toast({ title: "Error adding entry", variant: "destructive" });
+    }
   };
 
-  const handleDeleteEntry = (id: string) => {
-    setEntries(entries.filter(entry => entry.id !== id));
-    console.log("Deleted entry:", id);
+  const handleDeleteEntry = async (id: string) => {
+    try {
+      await fetch(`/api/sales-entries/${id}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error deleting entry", variant: "destructive" });
+    }
   };
 
-  const handleDeleteRefund = (id: string) => {
-    setRefunds(refunds.filter(refund => refund.id !== id));
-    console.log("Deleted refund:", id);
-  };
-  
-  const handleEditEntry = (entry: typeof mockEntries[0]) => {
+  const handleEditEntry = (entry: any) => {
     if (!canEdit) {
       alert("Payroll is complete. Only admins can edit entries.");
       return;
@@ -314,8 +363,31 @@ export default function Dashboard() {
     setEditingEntry(entry);
     setShowEditSalesDialog(true);
   };
-  
-  const handleEditRefund = (refund: typeof mockRefunds[0]) => {
+
+  const handleSaveEntry = async (updatedEntry: any) => {
+    try {
+      await fetch(`/api/sales-entries/${updatedEntry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedEntry),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error updating entry", variant: "destructive" });
+    }
+  };
+
+  // Refund handlers
+  const handleDeleteRefund = async (id: string) => {
+    try {
+      await fetch(`/api/refunds/${id}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['/api/refunds'] });
+    } catch (error) {
+      toast({ title: "Error deleting refund", variant: "destructive" });
+    }
+  };
+
+  const handleEditRefund = (refund: any) => {
     if (!canEdit) {
       alert("Payroll is complete. Only admins can edit refunds.");
       return;
@@ -323,52 +395,37 @@ export default function Dashboard() {
     setEditingRefund(refund);
     setShowEditRefundDialog(true);
   };
-  
-  const handleTogglePayrollComplete = (complete: boolean) => {
+
+  const handleSaveRefund = async (updatedRefund: any) => {
+    try {
+      await fetch(`/api/refunds/${updatedRefund.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedRefund),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/refunds'] });
+    } catch (error) {
+      toast({ title: "Error updating refund", variant: "destructive" });
+    }
+  };
+
+  // Inside Sales handlers
+  const handleAddInsideSale = async (entry: any) => {
     if (!selectedStaffId) return;
-    setPayrollComplete({
-      ...payrollComplete,
-      [selectedStaffId]: complete,
-    });
+    try {
+      const { id, ...entryData } = entry;
+      await fetch('/api/inside-sales-entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error adding inside sale", variant: "destructive" });
+    }
   };
-  
-  const handleSaveEntry = (updatedEntry: typeof mockEntries[0]) => {
-    setEntries(entries.map(entry => 
-      entry.id === updatedEntry.id ? updatedEntry : entry
-    ));
-  };
-  
-  const handleSaveRefund = (updatedRefund: typeof mockRefunds[0]) => {
-    setRefunds(refunds.map(refund => 
-      refund.id === updatedRefund.id ? updatedRefund : refund
-    ));
-  };
-  
-  const handleBizzfloEntriesParsed = (parsedEntries: typeof mockEntries) => {
-    // Admins see all imported entries (no filtering)
-    // This is for review/reconciliation purposes
-    setBizzfloEntries([...bizzfloEntries, ...parsedEntries]);
-  };
-  
-  const handleCopyToSales = (bizzfloEntry: typeof mockEntries[0]) => {
-    const newEntry = {
-      ...bizzfloEntry,
-      id: `copied-${Date.now()}`,
-      note: "Copied from Bizzflo",
-    };
-    setEntries([...entries, newEntry]);
-    console.log("Copied to sales:", newEntry);
-  };
-  
-  const handleDeleteBizzfloEntry = (id: string) => {
-    setBizzfloEntries(bizzfloEntries.filter(entry => entry.id !== id));
-  };
-  
-  const handleAddInsideSale = (entry: typeof mockInsideSalesEntries[0]) => {
-    setInsideSalesEntries([...insideSalesEntries, entry]);
-  };
-  
-  const handleEditInsideSale = (entry: typeof mockInsideSalesEntries[0]) => {
+
+  const handleEditInsideSale = (entry: any) => {
     if (!canEdit) {
       alert("Payroll is complete. Only admins can edit entries.");
       return;
@@ -376,22 +433,46 @@ export default function Dashboard() {
     setEditingInsideSale(entry);
     setShowEditInsideSaleDialog(true);
   };
-  
-  const handleSaveInsideSale = (updatedEntry: typeof mockInsideSalesEntries[0]) => {
-    setInsideSalesEntries(insideSalesEntries.map(entry => 
-      entry.id === updatedEntry.id ? updatedEntry : entry
-    ));
+
+  const handleSaveInsideSale = async (updatedEntry: any) => {
+    try {
+      await fetch(`/api/inside-sales-entries/${updatedEntry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedEntry),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error updating inside sale", variant: "destructive" });
+    }
   };
-  
-  const handleDeleteInsideSale = (id: string) => {
-    setInsideSalesEntries(insideSalesEntries.filter(entry => entry.id !== id));
+
+  const handleDeleteInsideSale = async (id: string) => {
+    try {
+      await fetch(`/api/inside-sales-entries/${id}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['/api/inside-sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error deleting inside sale", variant: "destructive" });
+    }
   };
-  
-  const handleAddAdditionalPay = (entry: typeof mockAdditionalPayEntries[0]) => {
-    setAdditionalPayEntries([...additionalPayEntries, entry]);
+
+  // Additional Pay handlers
+  const handleAddAdditionalPay = async (entry: any) => {
+    if (!selectedStaffId) return;
+    try {
+      const { id, ...entryData } = entry;
+      await fetch('/api/additional-pay-entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...entryData, staffId: selectedStaffId }),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+    } catch (error) {
+      toast({ title: "Error adding additional pay", variant: "destructive" });
+    }
   };
-  
-  const handleEditAdditionalPay = (entry: typeof mockAdditionalPayEntries[0]) => {
+
+  const handleEditAdditionalPay = (entry: any) => {
     if (!canEdit) {
       alert("Payroll is complete. Only admins can edit entries.");
       return;
@@ -399,15 +480,58 @@ export default function Dashboard() {
     setEditingAdditionalPay(entry);
     setShowEditAdditionalPayDialog(true);
   };
-  
-  const handleSaveAdditionalPay = (updatedEntry: typeof mockAdditionalPayEntries[0]) => {
-    setAdditionalPayEntries(additionalPayEntries.map(entry => 
-      entry.id === updatedEntry.id ? updatedEntry : entry
-    ));
+
+  const handleSaveAdditionalPay = async (updatedEntry: any) => {
+    try {
+      await fetch(`/api/additional-pay-entries/${updatedEntry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedEntry),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+    } catch (error) {
+      toast({ title: "Error updating additional pay", variant: "destructive" });
+    }
   };
-  
-  const handleDeleteAdditionalPay = (id: string) => {
-    setAdditionalPayEntries(additionalPayEntries.filter(entry => entry.id !== id));
+
+  const handleDeleteAdditionalPay = async (id: string) => {
+    try {
+      await fetch(`/api/additional-pay-entries/${id}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries'] });
+    } catch (error) {
+      toast({ title: "Error deleting additional pay", variant: "destructive" });
+    }
+  };
+
+  const handleTogglePayrollComplete = (complete: boolean) => {
+    if (!selectedStaffId) return;
+    setPayrollComplete({
+      ...payrollComplete,
+      [selectedStaffId]: complete,
+    });
+  };
+
+  const handleBizzfloEntriesParsed = (parsedEntries: any) => {
+    setBizzfloEntries([...bizzfloEntries, ...parsedEntries]);
+  };
+
+  const handleCopyToSales = async (bizzfloEntry: any) => {
+    if (!selectedStaffId) return;
+    try {
+      const { id, ...entryData } = bizzfloEntry;
+      await fetch('/api/sales-entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...entryData, staffId: selectedStaffId, note: "Copied from Bizzflo" }),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries'] });
+    } catch (error) {
+      toast({ title: "Error copying to sales", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteBizzfloEntry = (id: string) => {
+    setBizzfloEntries(bizzfloEntries.filter(entry => entry.id !== id));
   };
   
   const handleAddCustomPayType = (type: string) => {
@@ -437,7 +561,7 @@ export default function Dashboard() {
         const staffInsideSales = staff.id === selectedStaffId ? insideSalesEntries : [];
         const staffAdditionalPay = staff.id === selectedStaffId ? additionalPayEntries : [];
         const staffRefunds = staff.id === selectedStaffId ? refunds : [];
-        const staffHours = staff.id === selectedStaffId ? mockHoursData : { regular: 0, pto: 0, wfh: 0, event: 0, other: 0 };
+        const staffHours = staff.id === selectedStaffId ? hoursData : { regular: 0, pto: 0, wfh: 0, event: 0, other: 0 };
         
         // Calculate totals for this staff member
         const totalSales = staffEntries.reduce((sum, entry) => sum + entry.netTotal, 0);
@@ -720,14 +844,21 @@ export default function Dashboard() {
   // Calculate totals for payroll summary
   // IMPORTANT: Only 'entries' (Sales section) affects pay calculations
   // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
-  const totalSales = entries.reduce((sum, entry) => sum + entry.netTotal, 0);
-  const totalTips = entries.reduce((sum, entry) => sum + (entry.tips || 0), 0);
-  const refundBalance = refunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
-  const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
-  const totalAdditionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const totalSales = entries.reduce((sum, entry) => sum + Number(entry.netTotal || 0), 0);
+  const totalTips = entries.reduce((sum, entry) => sum + Number(entry.tips || 0), 0);
+  const refundBalance = refunds.reduce((sum, refund) => sum + (Number(refund.amountOwed || 0) - Number(refund.amountPaidBack || 0)), 0);
+  const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+  const totalAdditionalPay = additionalPayEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
   
-  // Calculate total hours
-  const totalHours = mockHoursData.regular + mockHoursData.pto + mockHoursData.wfh + mockHoursData.event + mockHoursData.other;
+  // Calculate hours from real API data
+  const hoursData = {
+    regular: hoursEntries.reduce((sum, entry) => sum + Number(entry.regularHours || 0), 0),
+    pto: hoursEntries.reduce((sum, entry) => sum + Number(entry.ptoHours || 0), 0),
+    wfh: hoursEntries.reduce((sum, entry) => sum + Number(entry.wfhHours || 0), 0),
+    event: hoursEntries.reduce((sum, entry) => sum + Number(entry.eventHours || 0), 0),
+    other: hoursEntries.reduce((sum, entry) => sum + Number(entry.otherHours || 0), 0),
+  };
+  const totalHours = hoursData.regular + hoursData.pto + hoursData.wfh + hoursData.event + hoursData.other;
   
   // Calculate commission
   const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
@@ -808,11 +939,11 @@ export default function Dashboard() {
         {/* Payroll Summary and Commission Progress */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <PayrollSummary
-            regularHours={mockHoursData.regular}
-            ptoHours={mockHoursData.pto}
-            wfhHours={mockHoursData.wfh}
-            eventHours={mockHoursData.event}
-            otherHours={mockHoursData.other}
+            regularHours={hoursData.regular}
+            ptoHours={hoursData.pto}
+            wfhHours={hoursData.wfh}
+            eventHours={hoursData.event}
+            otherHours={hoursData.other}
             totalSales={totalSales}
             insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
