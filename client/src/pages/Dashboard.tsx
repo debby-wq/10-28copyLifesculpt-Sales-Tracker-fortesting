@@ -28,7 +28,7 @@ import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { DollarSign, Clock, TrendingUp, Download, LogOut, ArrowUpDown } from "lucide-react";
+import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -312,12 +312,6 @@ export default function Dashboard() {
   const handleReorderEntries = (reorderedEntries: any[]) => {
     setManuallySortedEntries(reorderedEntries);
     setIsManualSort(true);
-  };
-
-  // Reset to chronological order
-  const handleResetOrder = () => {
-    setIsManualSort(false);
-    setManuallySortedEntries([]);
   };
 
   // Reset manual sort when raw data changes (new entry added, deleted, or period changed)
@@ -1120,16 +1114,6 @@ export default function Dashboard() {
             <div className="flex items-center justify-between flex-wrap gap-2 table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
               <div className="flex gap-2 flex-wrap">
-                {isManualSort && (
-                  <Button 
-                    variant="outline" 
-                    onClick={handleResetOrder}
-                    data-testid="button-reset-sort"
-                  >
-                    <ArrowUpDown className="h-4 w-4 mr-2" />
-                    Reset to Chronological
-                  </Button>
-                )}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div>
