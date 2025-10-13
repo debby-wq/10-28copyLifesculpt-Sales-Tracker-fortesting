@@ -40,6 +40,21 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 
 ## Recent Changes
 
+### October 13, 2025 - Default Location Auto-fill Feature
+- **Default Location Field**: Added nullable `defaultLocation` field to staff table for persistent location preference
+- **Admin Settings**: Updated AdminSettingsDialog to include default location selection in staff create/edit forms
+- **Auto-fill Mechanism**: All entry forms (Sales, Hours, Inside Sales, Refunds, Additional Pay) now auto-fill location from staff's default location
+- **Form Reset Behavior**: Fixed all forms to reset location to defaultLocation after submission (not empty string)
+  - Ensures consistent auto-fill across multiple consecutive entries
+  - Location persists until manually changed or staff member is switched
+- **Staff Switching**: Fixed edge case where switching from staff WITH default location to staff WITHOUT would keep old location
+  - All forms now use `setLocation(defaultLocation ?? "")` to properly clear location when switching to staff without default
+- **Entry Sorting**: Implemented chronological sorting of sales entries by date (ascending) then invoice (ascending)
+  - Ensures running total commission calculations are accurate
+  - Uses useMemo for efficient re-rendering
+- **Business Logic**: Default location streamlines data entry workflow, reducing clicks and errors for staff working primarily at one location
+- **Testing**: Architect-reviewed and confirmed production-ready across all edge cases
+
 ### October 12, 2025 - Payroll Period Sequence Correction
 - **CRITICAL FIX**: Corrected payroll period start date from 09/26 to 09/27/2025 (Saturday)
 - **Period Structure**: All periods now follow strict Saturday-Friday pattern (exactly 14 days each)
