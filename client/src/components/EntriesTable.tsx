@@ -13,8 +13,25 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil, GripVertical } from "lucide-react";
 import { format } from "date-fns";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Entry {
   id: string;
@@ -36,123 +53,207 @@ interface EntriesTableProps {
   onDelete: (id: string) => void;
   onEdit: (entry: Entry) => void;
   commissionRate: number; // percentage
+  onReorder?: (entries: Entry[]) => void;
 }
 
-export function EntriesTable({ entries, onDelete, onEdit, commissionRate }: EntriesTableProps) {
+interface SortableRowProps {
+  entry: Entry;
+  runningTotal: number;
+  commissionRate: number;
+  onDelete: (id: string) => void;
+  onEdit: (entry: Entry) => void;
+}
+
+function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: SortableRowProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: entry.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const entryCommission = Number(entry.netTotal) * (commissionRate / 100);
+
+  return (
+    <TableRow
+      ref={setNodeRef}
+      style={style}
+      key={entry.id}
+      data-testid={`row-entry-${entry.id}`}
+    >
+      <TableCell>
+        <div
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing p-1 hover-elevate rounded"
+          data-testid={`drag-handle-${entry.id}`}
+        >
+          <GripVertical className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </TableCell>
+      <TableCell className="text-sm" data-testid={`text-location-${entry.id}`}>
+        {entry.location}
+      </TableCell>
+      <TableCell className="font-mono text-sm" data-testid={`text-invoice-${entry.id}`}>
+        {entry.invoice}
+      </TableCell>
+      <TableCell className="font-mono text-sm">
+        {format(entry.date, 'MMM d, yyyy')}
+      </TableCell>
+      <TableCell>{entry.customer}</TableCell>
+      <TableCell>{entry.salesClerk}</TableCell>
+      <TableCell className="max-w-[200px] truncate">{entry.itemService}</TableCell>
+      <TableCell className="max-w-[150px]">
+        {entry.note ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="truncate cursor-help text-muted-foreground">
+                {entry.note}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm">
+              <p>{entry.note}</p>
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+      </TableCell>
+      <TableCell className="text-right font-mono">
+        ${Number(entry.total).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right font-mono">
+        ${Number(entry.tax).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right font-mono font-medium">
+        ${Number(entry.netTotal).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right font-mono" data-testid={`text-tips-${entry.id}`}>
+        {entry.tips && Number(entry.tips) > 0 ? `$${Number(entry.tips).toFixed(2)}` : '-'}
+      </TableCell>
+      <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
+        {commissionRate}%
+      </TableCell>
+      <TableCell className="text-right font-mono font-medium text-chart-2" data-testid={`text-commission-amount-${entry.id}`}>
+        ${entryCommission.toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right font-mono font-semibold text-primary">
+        ${runningTotal.toFixed(2)}
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onEdit(entry)}
+            data-testid={`button-edit-${entry.id}`}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onDelete(entry.id)}
+            data-testid={`button-delete-${entry.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReorder }: EntriesTableProps) {
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = entries.findIndex((entry) => entry.id === active.id);
+      const newIndex = entries.findIndex((entry) => entry.id === over.id);
+      
+      const reorderedEntries = arrayMove(entries, oldIndex, newIndex);
+      onReorder?.(reorderedEntries);
+    }
+  };
+
   let runningTotal = 0;
 
   return (
     <TooltipProvider>
-      <div className="border rounded-lg overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Location</TableHead>
-              <TableHead>Invoice</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Sales Clerk</TableHead>
-              <TableHead>Item/Service</TableHead>
-              <TableHead>Note</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">Tax</TableHead>
-              <TableHead className="text-right">Net Total</TableHead>
-              <TableHead className="text-right">Tips</TableHead>
-              <TableHead className="text-right">Commission Rate</TableHead>
-              <TableHead className="text-right">Commission</TableHead>
-              <TableHead className="text-right">Running Total</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-        <TableBody>
-          {entries.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={15} className="text-center text-muted-foreground h-24">
-                No entries yet. Start tracking above!
-              </TableCell>
-            </TableRow>
-          ) : (
-            entries.map((entry) => {
-              runningTotal += Number(entry.netTotal);
-              const entryCommission = Number(entry.netTotal) * (commissionRate / 100);
-              return (
-                <TableRow key={entry.id} data-testid={`row-entry-${entry.id}`}>
-                  <TableCell className="text-sm" data-testid={`text-location-${entry.id}`}>
-                    {entry.location}
-                  </TableCell>
-                  <TableCell className="font-mono text-sm" data-testid={`text-invoice-${entry.id}`}>
-                    {entry.invoice}
-                  </TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {format(entry.date, 'MMM d, yyyy')}
-                  </TableCell>
-                  <TableCell>{entry.customer}</TableCell>
-                  <TableCell>{entry.salesClerk}</TableCell>
-                  <TableCell className="max-w-[200px] truncate">{entry.itemService}</TableCell>
-                  <TableCell className="max-w-[150px]">
-                    {entry.note ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="truncate cursor-help text-muted-foreground">
-                            {entry.note}
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-sm">
-                          <p>{entry.note}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    ${Number(entry.total).toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    ${Number(entry.tax).toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-medium">
-                    ${Number(entry.netTotal).toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono" data-testid={`text-tips-${entry.id}`}>
-                    {entry.tips && Number(entry.tips) > 0 ? `$${Number(entry.tips).toFixed(2)}` : '-'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
-                    {commissionRate}%
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-medium text-chart-2" data-testid={`text-commission-amount-${entry.id}`}>
-                    ${entryCommission.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-semibold text-primary">
-                    ${runningTotal.toFixed(2)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onEdit(entry)}
-                        data-testid={`button-edit-${entry.id}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onDelete(entry.id)}
-                        data-testid={`button-delete-${entry.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-      </div>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="border rounded-lg overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px]"></TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Sales Clerk</TableHead>
+                <TableHead>Item/Service</TableHead>
+                <TableHead>Note</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-right">Tax</TableHead>
+                <TableHead className="text-right">Net Total</TableHead>
+                <TableHead className="text-right">Tips</TableHead>
+                <TableHead className="text-right">Commission Rate</TableHead>
+                <TableHead className="text-right">Commission</TableHead>
+                <TableHead className="text-right">Running Total</TableHead>
+                <TableHead className="w-[100px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <SortableContext
+              items={entries.map((e) => e.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <TableBody>
+                {entries.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={16} className="text-center text-muted-foreground h-24">
+                      No entries yet. Start tracking above!
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  entries.map((entry) => {
+                    runningTotal += Number(entry.netTotal);
+                    return (
+                      <SortableRow
+                        key={entry.id}
+                        entry={entry}
+                        runningTotal={runningTotal}
+                        commissionRate={commissionRate}
+                        onDelete={onDelete}
+                        onEdit={onEdit}
+                      />
+                    );
+                  })
+                )}
+              </TableBody>
+            </SortableContext>
+          </Table>
+        </div>
+      </DndContext>
     </TooltipProvider>
   );
 }
