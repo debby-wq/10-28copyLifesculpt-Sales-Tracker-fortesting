@@ -27,6 +27,7 @@ interface BizzfloEntry {
   total: number;
   tax: number;
   netTotal: number;
+  note?: string;
 }
 
 interface SalesEntry {

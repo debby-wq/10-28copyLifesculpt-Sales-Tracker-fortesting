@@ -600,7 +600,7 @@ export default function Dashboard() {
         ...entryData,
         date: entryData.date instanceof Date ? entryData.date.toISOString() : entryData.date,
         staffId: selectedStaffId,
-        note: "Copied from Bizzflo"
+        note: entryData.note || "Copied from Bizzflo"
       };
 
       const response = await fetch('/api/sales-entries', {
