@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings, Pencil, Trash2 } from "lucide-react";
+import { Settings, Pencil, Trash2, KeyRound, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -84,6 +84,11 @@ export function AdminSettingsDialog() {
 
   // Edit location form state
   const [editLocationName, setEditLocationName] = useState("");
+
+  // Reset password dialog state
+  const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
+  const [resetPasswordData, setResetPasswordData] = useState<{ username: string; password: string } | null>(null);
+  const [passwordCopied, setPasswordCopied] = useState(false);
 
   // Fetch data
   const { data: staffList } = useQuery<any[]>({
@@ -199,6 +204,22 @@ export function AdminSettingsDialog() {
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to delete user", variant: "destructive" });
+    },
+  });
+
+  // Reset password mutation
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("POST", `/api/users/${id}/reset-password`);
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      setResetPasswordData({ username: data.username, password: data.newPassword });
+      setResetPasswordDialogOpen(true);
+      setPasswordCopied(false);
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to reset password", variant: "destructive" });
     },
   });
 
@@ -351,6 +372,22 @@ export function AdminSettingsDialog() {
         name: editLocationName,
       },
     });
+  };
+
+  const handleResetPassword = (userId: string) => {
+    resetPasswordMutation.mutate(userId);
+  };
+
+  const handleCopyPassword = async () => {
+    if (!resetPasswordData) return;
+    try {
+      await navigator.clipboard.writeText(resetPasswordData.password);
+      setPasswordCopied(true);
+      toast({ title: "Copied!", description: "Password copied to clipboard" });
+      setTimeout(() => setPasswordCopied(false), 2000);
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to copy password", variant: "destructive" });
+    }
   };
 
   const handleDelete = (type: string, id: string, name: string) => {
@@ -768,6 +805,15 @@ export function AdminSettingsDialog() {
                               <Button size="icon" variant="ghost" onClick={() => handleEditUser(user)} data-testid={`button-edit-user-${user.id}`}>
                                 <Pencil className="h-4 w-4" />
                               </Button>
+                              <Button 
+                                size="icon" 
+                                variant="ghost" 
+                                onClick={() => handleResetPassword(user.id)} 
+                                data-testid={`button-reset-password-${user.id}`}
+                                disabled={resetPasswordMutation.isPending}
+                              >
+                                <KeyRound className="h-4 w-4" />
+                              </Button>
                               <Button size="icon" variant="ghost" onClick={() => handleDelete("user", user.id, user.username)} data-testid={`button-delete-user-${user.id}`}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -858,6 +904,39 @@ export function AdminSettingsDialog() {
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} data-testid="button-confirm-delete">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={resetPasswordDialogOpen} onOpenChange={setResetPasswordDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Password Reset Successful</AlertDialogTitle>
+            <AlertDialogDescription>
+              A new temporary password has been generated for user "{resetPasswordData?.username}". 
+              Copy this password and share it with the user. They can change it after logging in.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="my-4 p-4 bg-muted rounded-lg">
+            <Label className="text-sm text-muted-foreground">Temporary Password</Label>
+            <div className="flex items-center gap-2 mt-2">
+              <code className="flex-1 text-lg font-mono bg-background px-3 py-2 rounded border" data-testid="text-reset-password">
+                {resetPasswordData?.password}
+              </code>
+              <Button 
+                size="icon" 
+                variant="outline" 
+                onClick={handleCopyPassword}
+                data-testid="button-copy-password"
+              >
+                {passwordCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setResetPasswordDialogOpen(false)} data-testid="button-close-reset-password">
+              Close
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

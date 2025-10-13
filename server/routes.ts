@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { hashPassword, comparePasswords } from "./auth";
+import { randomBytes } from "crypto";
 
 // Query parameter validation schema
 const dateRangeQuerySchema = z.object({
@@ -214,6 +215,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     await storage.updateUserPassword(userId, hashedPassword);
 
     res.json({ success: true, message: "Password updated successfully" });
+  }));
+
+  // Reset password (admin only) - generates a new random password
+  app.post("/api/users/:id/reset-password", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const userId = req.params.id;
+
+    // Get the target user
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // Generate a cryptographically secure random password
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%';
+    const passwordLength = 12;
+    const randomBuffer = randomBytes(passwordLength);
+    const newPassword = Array.from(randomBuffer)
+      .map(byte => chars[byte % chars.length])
+      .join('');
+
+    // Hash the new password
+    const hashedPassword = await hashPassword(newPassword);
+
+    // Update password
+    await storage.updateUserPassword(userId, hashedPassword);
+
+    // Return the plaintext password to the admin (only time it's visible)
+    res.json({ 
+      success: true, 
+      message: "Password reset successfully",
+      newPassword: newPassword,
+      username: targetUser.username
+    });
   }));
 
   // Update user (admin only)
