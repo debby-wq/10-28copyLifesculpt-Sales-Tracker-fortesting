@@ -37,3 +37,55 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 -   **Utility Libraries:** date-fns, class-variance-authority (CVA), clsx, tailwind-merge, Zod, @dnd-kit/core.
 -   **Database:** PostgreSQL (via @neondatabase/serverless), Drizzle ORM.
 -   **Authentication:** Passport.js, connect-pg-simple.
+
+## Recent Changes
+
+### October 13, 2025 - Bizzflo "Copy to Sales" Fix
+- **Problem**: Copy to sales function was failing silently with no error feedback
+- **Root Cause**: Function didn't check response status or show success/error toasts
+- **Fixed Issues**:
+  - Added proper Date object to ISO string conversion for API compatibility
+  - Added response status validation with detailed error handling
+  - Added success toast with invoice number confirmation
+  - Added error logging and user-friendly error messages
+  - Now properly surfaces failures instead of silent errors
+- **User Experience**: Clear feedback when copying succeeds or fails
+- **Testing**: E2E test confirmed copy button works, creates sales entry with "Copied from Bizzflo" note, shows success toast, and hides copy button after successful copy
+- **Architect Review**: Approved - date normalization prevents serialization issues, response validation eliminates silent failures, success path invalidates cache and provides user feedback
+
+### October 13, 2025 - Order-Based Commission Calculation (CRITICAL BUSINESS LOGIC FIX)
+- **Problem Solved**: Commission was previously calculated by applying ONE rate to ALL sales, causing incorrect calculations when sales were entered out of order
+- **Root Cause**: If staff added sales late or in wrong sequence, the system didn't know when threshold was actually crossed chronologically
+- **New Logic**: Commission now calculated by processing entries IN SEQUENCE, applying correct rate based on running total:
+  - Before $30K threshold: 5% commission rate
+  - Sale that crosses threshold: SPLIT calculation (portion before threshold gets 5%, portion after gets 10%)
+  - After threshold: 10% commission rate
+- **Implementation**: 
+  - CommissionDisplay.tsx: Processes salesEntries array sequentially, tracking running total to determine when threshold is crossed
+  - PayrollSummary.tsx: Same order-based calculation ensures payroll accuracy
+  - Dashboard.tsx: Passes ordered entries (respects manual drag-and-drop sort) to both components
+- **Example Scenario**: 
+  - Staff at $25K adds sales: $2K, $500, $1K, $700, $1K (crosses $30K at last sale)
+  - Next sales: $50, $150, $500 (all get 10% since after threshold)
+  - If these 3 sales were entered late but occurred BEFORE the $1K sale, dragging them above it recalculates: they get 5% instead of 10%
+- **Integration with Drag-and-Drop**: When entries are manually reordered, commission automatically recalculates based on new sequence
+- **Edge Case Handling**: Safely handles empty arrays, undefined values, threshold-crossing sales
+- **Testing**: E2E test confirmed commission recalculates correctly when entries are reordered across threshold
+- **Architect Review**: Approved - logic correctly handles threshold crossing mid-sale, integrates cleanly with dashboard state
+
+### October 13, 2025 - Manual Drag-and-Drop Sales Entry Sorting
+- **Drag-and-Drop Interface**: Added manual sorting capability to sales entries table with visual drag handles (GripVertical icon)
+- **Dynamic Running Totals**: Running total column automatically recalculates based on user's custom sort order
+- **State Management**: Implemented `isManualSort` flag and `manuallySortedEntries` state to track custom ordering
+- **Auto-Reset Logic**: Manual sort state automatically resets to chronological (oldest first) when:
+  - Staff member is changed
+  - Payroll period is switched
+  - Entries are added, edited, or deleted
+- **Technical Implementation**: 
+  - Uses @dnd-kit/core with MouseSensor, TouchSensor, and KeyboardSensor for broad device compatibility
+  - 8px activation distance prevents accidental drags
+  - Drag handle in first table column with data-testid for testing
+- **Use Cases**: Allows users to organize entries by location, customer, or any custom criteria while maintaining accurate running commission totals
+- **User Preference**: Reset button removed per user request - manual sort auto-resets on data/context changes
+- **Testing**: E2E test confirmed drag-and-drop works correctly, running totals recalculate properly
+- **Architect Review**: Approved - implementation follows React best practices, handles edge cases, and integrates cleanly with existing code
