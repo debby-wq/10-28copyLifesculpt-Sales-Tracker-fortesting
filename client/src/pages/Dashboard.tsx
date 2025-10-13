@@ -28,7 +28,7 @@ import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
+import { DollarSign, Clock, TrendingUp, Download, LogOut, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -285,8 +285,12 @@ export default function Dashboard() {
     enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
   });
 
-  // Sort entries by date (ascending) then invoice (ascending)
-  const entries = useMemo(() => {
+  // State for manual sorting
+  const [manuallySortedEntries, setManuallySortedEntries] = useState<any[]>([]);
+  const [isManualSort, setIsManualSort] = useState(false);
+
+  // Sort entries by date (ascending) then invoice (ascending) - chronological order
+  const chronologicalEntries = useMemo(() => {
     return [...entriesRaw].sort((a, b) => {
       const dateA = new Date(a.date).getTime();
       const dateB = new Date(b.date).getTime();
@@ -300,6 +304,27 @@ export default function Dashboard() {
       return a.invoice.localeCompare(b.invoice);
     });
   }, [entriesRaw]);
+
+  // Use manually sorted entries if available, otherwise use chronological
+  const entries = isManualSort ? manuallySortedEntries : chronologicalEntries;
+
+  // Handler for reordering entries
+  const handleReorderEntries = (reorderedEntries: any[]) => {
+    setManuallySortedEntries(reorderedEntries);
+    setIsManualSort(true);
+  };
+
+  // Reset to chronological order
+  const handleResetOrder = () => {
+    setIsManualSort(false);
+    setManuallySortedEntries([]);
+  };
+
+  // Reset manual sort when raw data changes (new entry added, deleted, or period changed)
+  useEffect(() => {
+    setIsManualSort(false);
+    setManuallySortedEntries([]);
+  }, [entriesRaw, selectedStaffId, selectedPeriodId]);
 
   const { data: refunds = [] } = useQuery<any[]>({
     queryKey: ['/api/refunds', selectedStaffId, periodStart, periodEnd],
@@ -1094,7 +1119,17 @@ export default function Dashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2 table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Sales Entries</h2>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
+                {isManualSort && (
+                  <Button 
+                    variant="outline" 
+                    onClick={handleResetOrder}
+                    data-testid="button-reset-sort"
+                  >
+                    <ArrowUpDown className="h-4 w-4 mr-2" />
+                    Reset to Chronological
+                  </Button>
+                )}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div>
@@ -1128,6 +1163,7 @@ export default function Dashboard() {
               onDelete={handleDeleteEntry} 
               onEdit={handleEditEntry}
               commissionRate={salesCommissionRate}
+              onReorder={handleReorderEntries}
             />
           </div>
 
