@@ -30,6 +30,10 @@ interface InsideSaleEntry {
   description?: string;
 }
 
+interface SalesEntry {
+  netTotal: number | string;
+}
+
 interface PayrollSummaryProps {
   // Hours data
   regularHours: number;
@@ -40,6 +44,7 @@ interface PayrollSummaryProps {
   
   // Sales data
   totalSales: number;
+  salesEntries: SalesEntry[]; // For order-based commission calculation
   
   // Inside sales entries (for commission count)
   insideSalesEntries: InsideSaleEntry[];
@@ -66,6 +71,7 @@ export function PayrollSummary({
   eventHours,
   otherHours,
   totalSales,
+  salesEntries = [],
   insideSalesEntries,
   additionalPayEntries,
   refundBalance,
@@ -84,11 +90,35 @@ export function PayrollSummary({
     basePay = settings.payRate;
   }
   
-  // Calculate sales commission (staggered)
-  const salesCommissionRate = totalSales >= settings.threshold 
+  // Calculate sales commission by processing entries in order (order-based tiered commission)
+  let runningTotal = 0;
+  let salesCommission = 0;
+  
+  (salesEntries || []).forEach(entry => {
+    const saleAmount = Number(entry.netTotal || 0);
+    const previousTotal = runningTotal;
+    runningTotal += saleAmount;
+    
+    // Determine commission for this entry based on threshold
+    if (previousTotal >= settings.threshold) {
+      // Already past threshold - full tier rate
+      salesCommission += saleAmount * (settings.tierCommission / 100);
+    } else if (runningTotal > settings.threshold) {
+      // This sale crosses the threshold - split calculation
+      const amountBeforeThreshold = settings.threshold - previousTotal;
+      const amountAfterThreshold = saleAmount - amountBeforeThreshold;
+      salesCommission += amountBeforeThreshold * (settings.baseCommission / 100);
+      salesCommission += amountAfterThreshold * (settings.tierCommission / 100);
+    } else {
+      // Before threshold - base rate
+      salesCommission += saleAmount * (settings.baseCommission / 100);
+    }
+  });
+  
+  // Determine the display rate (what rate would apply to the next sale)
+  const salesCommissionRate = runningTotal >= settings.threshold 
     ? settings.tierCommission 
     : settings.baseCommission;
-  const salesCommission = totalSales * (salesCommissionRate / 100);
   
   // Calculate inside sales commission (sum of actual commission amounts)
   const insideSalesCount = insideSalesEntries.length;

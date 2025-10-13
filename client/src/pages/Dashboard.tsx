@@ -1020,6 +1020,7 @@ export default function Dashboard() {
             eventHours={hoursData.event}
             otherHours={hoursData.other}
             totalSales={totalSales}
+            salesEntries={entries}
             insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
@@ -1029,7 +1030,7 @@ export default function Dashboard() {
           />
           
           <CommissionDisplay
-            monthlySales={totalSales}
+            salesEntries={entries}
             baseRate={mockStaffSettings.baseCommission}
             tierRate={mockStaffSettings.tierCommission}
             threshold={mockStaffSettings.threshold}
