@@ -595,14 +595,37 @@ export default function Dashboard() {
     if (!selectedStaffId) return;
     try {
       const { id, ...entryData } = bizzfloEntry;
-      await fetch('/api/sales-entries', {
+      
+      const salesData = {
+        ...entryData,
+        date: entryData.date instanceof Date ? entryData.date.toISOString() : entryData.date,
+        staffId: selectedStaffId,
+        note: "Copied from Bizzflo"
+      };
+
+      const response = await fetch('/api/sales-entries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...entryData, staffId: selectedStaffId, note: "Copied from Bizzflo" }),
+        body: JSON.stringify(salesData),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to copy to sales');
+      }
+
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+      toast({ 
+        title: "Copied to Sales", 
+        description: `Invoice ${entryData.invoice} added to sales log`,
+      });
     } catch (error) {
-      toast({ title: "Error copying to sales", variant: "destructive" });
+      console.error('Error copying to sales:', error);
+      toast({ 
+        title: "Error copying to sales", 
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive" 
+      });
     }
   };
 
