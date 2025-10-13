@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +18,7 @@ interface BizzfloEntry {
   total: number;
   tax: number;
   netTotal: number;
+  note?: string;
 }
 
 interface BizzfloPasteFormProps {
@@ -27,6 +29,7 @@ interface BizzfloPasteFormProps {
 export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormProps) {
   const { toast } = useToast();
   const [pasteData, setPasteData] = useState("");
+  const [customNote, setCustomNote] = useState("");
 
   const parseExcelData = (data: string): BizzfloEntry[] => {
     const lines = data.trim().split('\n');
@@ -101,6 +104,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
           total,
           tax,
           netTotal: total - tax,
+          note: customNote.trim() || undefined,
         });
       } catch (err) {
         console.error(`Error parsing line ${i + 1}:`, err);
@@ -138,6 +142,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
         description: `Successfully imported ${parsedEntries.length} entries from Bizzflo.`,
       });
       setPasteData("");
+      setCustomNote("");
     } catch (err) {
       toast({
         title: "Parse Error",
@@ -176,6 +181,21 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
+          <Label htmlFor="custom-note">Custom Note (Optional)</Label>
+          <Input
+            id="custom-note"
+            value={customNote}
+            onChange={(e) => setCustomNote(e.target.value)}
+            placeholder="e.g., Week 1 October Import, Q4 Reconciliation, etc."
+            data-testid="input-custom-note"
+            maxLength={200}
+          />
+          <p className="text-xs text-muted-foreground">
+            This note will be added to all entries when copied to Sales
+          </p>
+        </div>
+
+        <div className="space-y-2">
           <Label htmlFor="excel-paste">Excel Data</Label>
           <Textarea
             id="excel-paste"
@@ -192,7 +212,10 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
           <Button
             type="button"
             variant="outline"
-            onClick={() => setPasteData("")}
+            onClick={() => {
+              setPasteData("");
+              setCustomNote("");
+            }}
             data-testid="button-clear-paste"
           >
             Clear
