@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,15 +25,21 @@ const HOUR_TYPES = [
 
 interface HoursEntryFormProps {
   disabled?: boolean;
+  defaultLocation?: string;
 }
 
-export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
+export function HoursEntryForm({ disabled = false, defaultLocation }: HoursEntryFormProps) {
   const { toast } = useToast();
   const [hours, setHours] = useState("");
   const [hourType, setHourType] = useState("");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState("");
+
+  // Update location when defaultLocation changes
+  useEffect(() => {
+    setLocation(defaultLocation ?? "");
+  }, [defaultLocation]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +48,7 @@ export function HoursEntryForm({ disabled = false }: HoursEntryFormProps) {
       title: "Hours Logged",
       description: `${hours} hours recorded successfully at ${location}.`,
     });
-    setLocation("");
+    setLocation(defaultLocation || "");
     setHours("");
     setHourType("");
     setDate(new Date().toISOString().split('T')[0]);

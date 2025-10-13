@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,15 +44,21 @@ interface AdditionalPayFormProps {
   customPayTypes: string[];
   onAddCustomType: (type: string) => void;
   disabled?: boolean;
+  defaultLocation?: string;
 }
 
-export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType, disabled = false }: AdditionalPayFormProps) {
+export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType, disabled = false, defaultLocation }: AdditionalPayFormProps) {
   const { toast } = useToast();
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [payType, setPayType] = useState("");
   const [description, setDescription] = useState("");
+
+  // Update location when defaultLocation changes
+  useEffect(() => {
+    setLocation(defaultLocation ?? "");
+  }, [defaultLocation]);
   
   // Add custom type dialog state
   const [showAddTypeDialog, setShowAddTypeDialog] = useState(false);
@@ -98,7 +104,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
       description: `$${amount} ${selectedType?.label || payType} recorded at ${location}.`,
     });
     
-    setLocation("");
+    setLocation(defaultLocation || "");
     setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
     setPayType("");

@@ -14,6 +14,7 @@ export const users = pgTable("users", {
 export const staff = pgTable("staff", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
+  defaultLocation: text("default_location"),
   payType: text("pay_type").notNull(), // 'hourly' or 'salary'
   payRate: numeric("pay_rate", { precision: 12, scale: 2 }).notNull(), // hourly rate or biweekly salary
   baseCommission: numeric("base_commission", { precision: 5, scale: 2 }).notNull(), // percentage

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -279,11 +279,27 @@ export default function Dashboard() {
   const queryString = queryParams.toString();
 
   // Fetch real data from API - filtered by staffId and period
-  const { data: entries = [] } = useQuery<any[]>({
+  const { data: entriesRaw = [] } = useQuery<any[]>({
     queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
     queryFn: () => fetch(`/api/sales-entries?${queryString}`).then(res => res.json()),
     enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
   });
+
+  // Sort entries by date (ascending) then invoice (ascending)
+  const entries = useMemo(() => {
+    return [...entriesRaw].sort((a, b) => {
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      
+      // First sort by date
+      if (dateA !== dateB) {
+        return dateA - dateB;
+      }
+      
+      // Then sort by invoice if dates are the same
+      return a.invoice.localeCompare(b.invoice);
+    });
+  }, [entriesRaw]);
 
   const { data: refunds = [] } = useQuery<any[]>({
     queryKey: ['/api/refunds', selectedStaffId, periodStart, periodEnd],
@@ -1029,19 +1045,30 @@ export default function Dashboard() {
               disabled={!canEdit}
               periodStart={periodStart}
               periodEnd={periodEnd}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
             />
           </TabsContent>
 
           <TabsContent value="hours">
-            <HoursEntryForm disabled={!canEdit} />
+            <HoursEntryForm 
+              disabled={!canEdit}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+            />
           </TabsContent>
 
           <TabsContent value="inside">
-            <InsideSalesForm onAddEntry={handleAddInsideSale} disabled={!canEdit} />
+            <InsideSalesForm 
+              onAddEntry={handleAddInsideSale} 
+              disabled={!canEdit}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+            />
           </TabsContent>
 
           <TabsContent value="refunds">
-            <RefundsForm disabled={!canEdit} />
+            <RefundsForm 
+              disabled={!canEdit}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+            />
           </TabsContent>
 
           <TabsContent value="additional">
@@ -1050,6 +1077,7 @@ export default function Dashboard() {
               customPayTypes={customPayTypes}
               onAddCustomType={handleAddCustomPayType}
               disabled={!canEdit}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
             />
           </TabsContent>
 

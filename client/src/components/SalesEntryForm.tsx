@@ -44,15 +44,15 @@ interface SalesEntryFormProps {
   disabled?: boolean;
   periodStart?: string;
   periodEnd?: string;
+  defaultLocation?: string;
 }
 
-export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd }: SalesEntryFormProps) {
+export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd, defaultLocation }: SalesEntryFormProps) {
   const { toast } = useToast();
   // Mock staff member - in real app this would come from auth
   const staffMemberName = "John Smith";
-  const defaultLocation = "Naperville, IL"; // This would come from staff settings
   
-  const [location, setLocation] = useState(defaultLocation);
+  const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [customer, setCustomer] = useState("");
@@ -70,6 +70,11 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   useEffect(() => {
     setSalesClerk(staffMemberName);
   }, []);
+
+  // Update location when defaultLocation changes (e.g., when switching staff members)
+  useEffect(() => {
+    setLocation(defaultLocation ?? "");
+  }, [defaultLocation]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

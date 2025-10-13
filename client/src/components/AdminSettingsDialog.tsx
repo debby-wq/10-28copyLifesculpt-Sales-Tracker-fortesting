@@ -56,6 +56,7 @@ export function AdminSettingsDialog() {
 
   // New staff form state
   const [newStaffName, setNewStaffName] = useState("");
+  const [newStaffDefaultLocation, setNewStaffDefaultLocation] = useState("");
   const [newStaffPayType, setNewStaffPayType] = useState("");
   const [newStaffPayRate, setNewStaffPayRate] = useState("");
   const [newStaffBaseCommission, setNewStaffBaseCommission] = useState("5");
@@ -65,6 +66,7 @@ export function AdminSettingsDialog() {
 
   // Edit staff form state
   const [editStaffName, setEditStaffName] = useState("");
+  const [editStaffDefaultLocation, setEditStaffDefaultLocation] = useState("");
   const [editStaffPayType, setEditStaffPayType] = useState("");
   const [editStaffPayRate, setEditStaffPayRate] = useState("");
   const [editStaffBaseCommission, setEditStaffBaseCommission] = useState("");
@@ -104,6 +106,7 @@ export function AdminSettingsDialog() {
     },
     onSuccess: () => {
       setNewStaffName("");
+      setNewStaffDefaultLocation("");
       setNewStaffPayType("");
       setNewStaffPayRate("");
       setNewStaffBaseCommission("5");
@@ -254,6 +257,7 @@ export function AdminSettingsDialog() {
     }
     createStaffMutation.mutate({
       name: newStaffName,
+      defaultLocation: newStaffDefaultLocation,
       payType: newStaffPayType,
       payRate: newStaffPayRate,
       baseCommission: newStaffBaseCommission,
@@ -292,6 +296,7 @@ export function AdminSettingsDialog() {
   const handleEditStaff = (staff: any) => {
     setEditStaffId(staff.id);
     setEditStaffName(staff.name);
+    setEditStaffDefaultLocation(staff.defaultLocation || "");
     setEditStaffPayType(staff.payType);
     setEditStaffPayRate(staff.payRate);
     setEditStaffBaseCommission(staff.baseCommission);
@@ -305,6 +310,7 @@ export function AdminSettingsDialog() {
       id,
       data: {
         name: editStaffName,
+        defaultLocation: editStaffDefaultLocation,
         payType: editStaffPayType,
         payRate: editStaffPayRate,
         baseCommission: editStaffBaseCommission,
@@ -405,6 +411,22 @@ export function AdminSettingsDialog() {
                     data-testid="input-new-staff-name"
                     required
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="new-staff-default-location">Default Location</Label>
+                  <Select value={newStaffDefaultLocation} onValueChange={setNewStaffDefaultLocation}>
+                    <SelectTrigger id="new-staff-default-location" data-testid="select-new-staff-default-location">
+                      <SelectValue placeholder="Select default location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {locationsList?.map((loc: any) => (
+                        <SelectItem key={loc.id} value={loc.name}>
+                          {loc.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -521,6 +543,21 @@ export function AdminSettingsDialog() {
                               <Label>Name</Label>
                               <Input value={editStaffName} onChange={(e) => setEditStaffName(e.target.value)} data-testid={`input-edit-staff-name-${staff.id}`} />
                             </div>
+                            <div className="space-y-2">
+                              <Label>Default Location</Label>
+                              <Select value={editStaffDefaultLocation} onValueChange={setEditStaffDefaultLocation}>
+                                <SelectTrigger data-testid={`select-edit-staff-default-location-${staff.id}`}>
+                                  <SelectValue placeholder="Select default location" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {locationsList?.map((loc: any) => (
+                                    <SelectItem key={loc.id} value={loc.name}>
+                                      {loc.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
                             <div className="grid grid-cols-2 gap-2">
                               <div className="space-y-2">
                                 <Label>Pay Type</Label>
@@ -569,7 +606,7 @@ export function AdminSettingsDialog() {
                             <div>
                               <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>{staff.name}</p>
                               <p className="text-sm text-muted-foreground">
-                                {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
+                                {staff.defaultLocation || "No default location"} • {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
                                 Commission: {staff.baseCommission}% base, {staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})

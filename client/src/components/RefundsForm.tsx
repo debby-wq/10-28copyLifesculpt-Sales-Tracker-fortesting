@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,17 +17,23 @@ import { LOCATIONS } from "@shared/constants";
 
 interface RefundsFormProps {
   disabled?: boolean;
+  defaultLocation?: string;
 }
 
-export function RefundsForm({ disabled = false }: RefundsFormProps) {
+export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormProps) {
   const { toast } = useToast();
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [customer, setCustomer] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
   const [amountPaidBack, setAmountPaidBack] = useState("");
+
+  // Update location when defaultLocation changes
+  useEffect(() => {
+    setLocation(defaultLocation ?? "");
+  }, [defaultLocation]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +55,7 @@ export function RefundsForm({ disabled = false }: RefundsFormProps) {
       description: `Refund for ${invoice} recorded at ${location}. Owed: $${owed.toFixed(2)}, Paid back: $${paidBack.toFixed(2)}`,
     });
     
-    setLocation("");
+    setLocation(defaultLocation || "");
     setInvoice("");
     setCustomer("");
     setSalesClerk("");

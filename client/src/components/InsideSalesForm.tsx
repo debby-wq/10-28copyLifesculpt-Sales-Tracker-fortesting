@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,15 +27,21 @@ interface InsideSaleEntry {
 interface InsideSalesFormProps {
   onAddEntry: (entry: InsideSaleEntry) => void;
   disabled?: boolean;
+  defaultLocation?: string;
 }
 
-export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFormProps) {
+export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation }: InsideSalesFormProps) {
   const { toast } = useToast();
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState("");
   const [commission, setCommission] = useState("30");
   const [description, setDescription] = useState("");
+
+  // Update location when defaultLocation changes
+  useEffect(() => {
+    setLocation(defaultLocation ?? "");
+  }, [defaultLocation]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +64,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false }: InsideSalesFor
       description: `$${amount} inside sale recorded at ${location}. Commission: $${commissionAmount.toFixed(2)}`,
     });
     
-    setLocation("");
+    setLocation(defaultLocation || "");
     setDate(new Date().toISOString().split('T')[0]);
     setAmount("");
     setCommission("30");
