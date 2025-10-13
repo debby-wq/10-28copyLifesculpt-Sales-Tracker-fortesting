@@ -89,3 +89,27 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **User Preference**: Reset button removed per user request - manual sort auto-resets on data/context changes
 - **Testing**: E2E test confirmed drag-and-drop works correctly, running totals recalculate properly
 - **Architect Review**: Approved - implementation follows React best practices, handles edge cases, and integrates cleanly with existing code
+
+### October 13, 2025 - Password Reset Feature (Admin)
+- **Feature**: Admin users can now reset any user's password with a single click
+- **Backend Implementation**:
+  - POST /api/users/:id/reset-password route (admin only)
+  - Cryptographically secure password generation using crypto.randomBytes (12 characters)
+  - Character set includes uppercase, lowercase, numbers, and special characters (!@#$%)
+  - Password is hashed using scrypt before storage
+  - Returns plaintext password to admin (only time it's visible)
+- **Frontend Implementation**:
+  - KeyRound icon button in admin settings user list (between Edit and Delete)
+  - Password Reset dialog displays:
+    - Target username
+    - Temporary password in code block
+    - Copy to clipboard button with visual feedback (checkmark on success)
+  - Toast notifications for success/error states
+- **Security**:
+  - Admin-only access enforced on backend route
+  - Uses crypto.randomBytes instead of Math.random for secure password generation
+  - Password only visible once to admin in dialog
+  - Admin manually shares password with user via preferred communication method
+- **Workflow**: Admin clicks reset → system generates secure password → admin copies password → admin shares with user → user logs in with temporary password
+- **Testing**: E2E test verified complete flow including password generation, database update, clipboard copy, and successful login with new password
+- **Architect Review**: Approved - cryptographic security properly implemented, admin gating correct, UX intuitive
