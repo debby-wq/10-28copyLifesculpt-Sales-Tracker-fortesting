@@ -40,6 +40,23 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 
 ## Recent Changes
 
+### October 13, 2025 - Manual Drag-and-Drop Sales Entry Sorting
+- **Drag-and-Drop Interface**: Added manual sorting capability to sales entries table with visual drag handles (GripVertical icon)
+- **Dynamic Running Totals**: Running total column automatically recalculates based on user's custom sort order
+- **State Management**: Implemented `isManualSort` flag and `manuallySortedEntries` state to track custom ordering
+- **Reset Functionality**: "Reset to Chronological" button appears when entries are manually sorted, restoring date-then-invoice order
+- **Smart Reset Logic**: Manual sort state automatically resets when:
+  - Staff member is changed
+  - Payroll period is switched
+  - Entries are added, edited, or deleted
+- **Technical Implementation**: 
+  - Uses @dnd-kit/core with MouseSensor, TouchSensor, and KeyboardSensor for broad device compatibility
+  - 8px activation distance prevents accidental drags
+  - Drag handle in first table column with data-testid for testing
+- **Use Cases**: Allows users to organize entries by location, customer, or any custom criteria while maintaining accurate running commission totals
+- **Testing**: E2E test confirmed drag-and-drop works correctly, running totals recalculate properly, and reset button functions as expected
+- **Architect Review**: Approved - implementation follows React best practices, handles edge cases, and integrates cleanly with existing code
+
 ### October 13, 2025 - Default Location Auto-fill Feature
 - **Default Location Field**: Added nullable `defaultLocation` field to staff table for persistent location preference
 - **Admin Settings**: Updated AdminSettingsDialog to include default location selection in staff create/edit forms
