@@ -812,6 +812,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Verify password
+    const { password } = req.body;
+    if (!password) {
+      res.status(400).json({ error: "Password is required to archive a payroll period" });
+      return;
+    }
+
+    // Get current user's full record to verify password
+    const currentUser = await storage.getUser(user.id);
+    if (!currentUser) {
+      res.status(401).json({ error: "User not found" });
+      return;
+    }
+
+    // Verify password
+    const isPasswordValid = await comparePasswords(password, currentUser.password);
+    if (!isPasswordValid) {
+      res.status(401).json({ error: "Incorrect password" });
+      return;
+    }
+
     await storage.archivePayrollPeriod(req.params.id);
     res.json({ success: true });
   }));

@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings, Pencil, Trash2, KeyRound, Copy, Check, Eye, EyeOff } from "lucide-react";
+import { Settings, Pencil, Trash2, KeyRound, Copy, Check, Eye, EyeOff, Archive, ArchiveRestore } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -31,8 +31,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 
 export function AdminSettingsDialog() {
   const { toast } = useToast();
@@ -97,6 +99,11 @@ export function AdminSettingsDialog() {
   const [newPeriodStartDate, setNewPeriodStartDate] = useState("");
   const [newPeriodEndDate, setNewPeriodEndDate] = useState("");
   const [newPeriodPayDate, setNewPeriodPayDate] = useState("");
+  const [showArchivedPeriods, setShowArchivedPeriods] = useState(false);
+
+  // Password confirmation state for archiving
+  const [passwordConfirmOpen, setPasswordConfirmOpen] = useState(false);
+  const [pendingArchiveAction, setPendingArchiveAction] = useState<{ id: string; isArchived: boolean } | null>(null);
 
   // Fetch data
   const { data: staffList } = useQuery<any[]>({
@@ -112,7 +119,14 @@ export function AdminSettingsDialog() {
   });
 
   const { data: payrollPeriodsList } = useQuery<any[]>({
-    queryKey: ["/api/payroll-periods"],
+    queryKey: ["/api/payroll-periods", showArchivedPeriods],
+    queryFn: async () => {
+      const response = await fetch(`/api/payroll-periods?includeArchived=${showArchivedPeriods}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch payroll periods');
+      return response.json();
+    },
   });
 
   // Create staff mutation
@@ -300,18 +314,33 @@ export function AdminSettingsDialog() {
     },
   });
 
-  // Delete payroll period mutation
-  const deletePayrollPeriodMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await apiRequest("DELETE", `/api/payroll-periods/${id}`);
+  // Archive payroll period mutation
+  const archivePayrollPeriodMutation = useMutation({
+    mutationFn: async ({ id, password }: { id: string; password: string }) => {
+      const res = await apiRequest("PATCH", `/api/payroll-periods/${id}/archive`, { password });
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payroll-periods"] });
-      toast({ title: "Payroll Period Deleted", description: "Payroll period has been deleted successfully." });
+      toast({ title: "Payroll Period Archived", description: "Payroll period has been archived successfully." });
     },
     onError: (error: any) => {
-      toast({ title: "Error", description: error.message || "Failed to delete payroll period", variant: "destructive" });
+      toast({ title: "Error", description: error.message || "Failed to archive payroll period", variant: "destructive" });
+    },
+  });
+
+  // Unarchive payroll period mutation
+  const unarchivePayrollPeriodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/payroll-periods/${id}/unarchive`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payroll-periods"] });
+      toast({ title: "Payroll Period Restored", description: "Payroll period has been restored successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to restore payroll period", variant: "destructive" });
     },
   });
 
@@ -453,6 +482,26 @@ export function AdminSettingsDialog() {
     setDeleteDialogOpen(true);
   };
 
+  const handleArchivePeriod = (id: string) => {
+    setPendingArchiveAction({ id, isArchived: false });
+    setPasswordConfirmOpen(true);
+  };
+
+  const handleUnarchivePeriod = (id: string) => {
+    unarchivePayrollPeriodMutation.mutate(id);
+  };
+
+  const handlePasswordConfirm = (password: string) => {
+    if (pendingArchiveAction) {
+      archivePayrollPeriodMutation.mutate({ 
+        id: pendingArchiveAction.id, 
+        password 
+      });
+      setPendingArchiveAction(null);
+    }
+    setPasswordConfirmOpen(false);
+  };
+
   const confirmDelete = () => {
     if (!deleteTarget) return;
     
@@ -462,8 +511,6 @@ export function AdminSettingsDialog() {
       deleteUserMutation.mutate(deleteTarget.id);
     } else if (deleteTarget.type === "location") {
       deleteLocationMutation.mutate(deleteTarget.id);
-    } else if (deleteTarget.type === "period") {
-      deletePayrollPeriodMutation.mutate(deleteTarget.id);
     }
     
     setDeleteDialogOpen(false);
@@ -1018,7 +1065,20 @@ export function AdminSettingsDialog() {
               </form>
 
               <div className="space-y-2">
-                <h3 className="font-medium">Existing Payroll Periods</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">Existing Payroll Periods</h3>
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="show-archived" className="text-sm cursor-pointer">
+                      Show Archived
+                    </Label>
+                    <Switch
+                      id="show-archived"
+                      checked={showArchivedPeriods}
+                      onCheckedChange={setShowArchivedPeriods}
+                      data-testid="switch-show-archived"
+                    />
+                  </div>
+                </div>
                 {payrollPeriodsList && payrollPeriodsList.length > 0 ? (
                   <div className="space-y-2">
                     {payrollPeriodsList.map((period: any) => {
@@ -1026,31 +1086,52 @@ export function AdminSettingsDialog() {
                       const endDate = new Date(period.endDate);
                       const payDate = new Date(period.payDate);
                       const periodLabel = `${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`;
+                      const isArchived = period.isArchived;
                       
                       return (
                         <div
                           key={period.id}
-                          className="p-3 border rounded-lg bg-card"
+                          className={`p-3 border rounded-lg ${isArchived ? 'bg-muted/50 opacity-75' : 'bg-card'}`}
                           data-testid={`period-item-${period.id}`}
                         >
                           <div className="flex justify-between items-start">
                             <div>
-                              <p className="font-medium" data-testid={`text-period-range-${period.id}`}>
-                                {periodLabel}
-                              </p>
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium" data-testid={`text-period-range-${period.id}`}>
+                                  {periodLabel}
+                                </p>
+                                {isArchived && (
+                                  <span className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+                                    Archived
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-sm text-muted-foreground">
                                 Pay Date: {payDate.toLocaleDateString()}
                               </p>
                             </div>
                             <div className="flex gap-1">
-                              <Button 
-                                size="icon" 
-                                variant="ghost" 
-                                onClick={() => handleDelete("period", period.id, periodLabel)} 
-                                data-testid={`button-delete-period-${period.id}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              {isArchived ? (
+                                <Button 
+                                  size="icon" 
+                                  variant="ghost" 
+                                  onClick={() => handleUnarchivePeriod(period.id)} 
+                                  data-testid={`button-unarchive-period-${period.id}`}
+                                  title="Restore period"
+                                >
+                                  <ArchiveRestore className="h-4 w-4" />
+                                </Button>
+                              ) : (
+                                <Button 
+                                  size="icon" 
+                                  variant="ghost" 
+                                  onClick={() => handleArchivePeriod(period.id)} 
+                                  data-testid={`button-archive-period-${period.id}`}
+                                  title="Archive period"
+                                >
+                                  <Archive className="h-4 w-4" />
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -1058,7 +1139,9 @@ export function AdminSettingsDialog() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">No payroll periods yet. Create one above.</p>
+                  <p className="text-sm text-muted-foreground">
+                    {showArchivedPeriods ? "No payroll periods (including archived)." : "No active payroll periods. Create one above or enable 'Show Archived' to see archived periods."}
+                  </p>
                 )}
               </div>
             </TabsContent>
@@ -1113,6 +1196,14 @@ export function AdminSettingsDialog() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <PasswordConfirmDialog
+        open={passwordConfirmOpen}
+        onOpenChange={setPasswordConfirmOpen}
+        onConfirm={handlePasswordConfirm}
+        title="Archive Payroll Period"
+        description="This will archive the payroll period, hiding it from normal views while preserving all data. Enter your password to confirm."
+      />
     </>
   );
 }
