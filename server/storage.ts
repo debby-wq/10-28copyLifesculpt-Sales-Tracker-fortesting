@@ -84,6 +84,7 @@ export interface IStorage {
   getPayrollPeriods(): Promise<PayrollPeriod[]>;
   getCurrentPayrollPeriod(): Promise<PayrollPeriod | undefined>;
   createPayrollPeriod(period: InsertPayrollPeriod): Promise<PayrollPeriod>;
+  deletePayrollPeriod(id: string): Promise<void>;
   
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
@@ -324,6 +325,10 @@ export class DbStorage implements IStorage {
   async createPayrollPeriod(period: InsertPayrollPeriod): Promise<PayrollPeriod> {
     const result = await db.insert(payrollPeriods).values(period).returning();
     return result[0];
+  }
+
+  async deletePayrollPeriod(id: string): Promise<void> {
+    await db.delete(payrollPeriods).where(eq(payrollPeriods.id, id));
   }
 
   // Payroll completion methods

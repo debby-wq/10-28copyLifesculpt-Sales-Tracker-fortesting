@@ -804,6 +804,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(period);
   }));
 
+  app.delete("/api/payroll-periods/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    await storage.deletePayrollPeriod(req.params.id);
+    res.json({ success: true });
+  }));
+
   // ===== Payroll Completion Routes =====
   app.get("/api/payroll-completion/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
