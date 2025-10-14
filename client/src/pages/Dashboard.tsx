@@ -1243,6 +1243,7 @@ export default function Dashboard() {
         open={showEditSalesDialog}
         onOpenChange={setShowEditSalesDialog}
         onSave={handleSaveEntry}
+        staffId={selectedStaffId || undefined}
       />
       
       <EditRefundDialog
@@ -1250,6 +1251,7 @@ export default function Dashboard() {
         open={showEditRefundDialog}
         onOpenChange={setShowEditRefundDialog}
         onSave={handleSaveRefund}
+        staffId={selectedStaffId || undefined}
       />
       
       <EditInsideSaleDialog
@@ -1257,6 +1259,7 @@ export default function Dashboard() {
         open={showEditInsideSaleDialog}
         onOpenChange={setShowEditInsideSaleDialog}
         onSave={handleSaveInsideSale}
+        staffId={selectedStaffId || undefined}
       />
       
       <EditAdditionalPayDialog
@@ -1264,6 +1267,7 @@ export default function Dashboard() {
         open={showEditAdditionalPayDialog}
         onOpenChange={setShowEditAdditionalPayDialog}
         onSave={handleSaveAdditionalPay}
+        staffId={selectedStaffId || undefined}
       />
     </div>
   );

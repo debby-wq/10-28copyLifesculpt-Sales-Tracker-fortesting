@@ -10,8 +10,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, isWithinInterval } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import type { PayrollPeriod } from "@shared/schema";
 
 interface Refund {
   id: string;
@@ -29,9 +40,10 @@ interface EditRefundDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (refund: Refund) => void;
+  staffId?: string;
 }
 
-export function EditRefundDialog({ refund, open, onOpenChange, onSave }: EditRefundDialogProps) {
+export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }: EditRefundDialogProps) {
   const { toast } = useToast();
   const [invoice, setInvoice] = useState("");
   const [refundDate, setRefundDate] = useState("");
@@ -40,6 +52,14 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave }: EditRef
   const [note, setNote] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
   const [amountPaidBack, setAmountPaidBack] = useState("");
+  
+  const [alertMessage, setAlertMessage] = useState("");
+  const [showAlert, setShowAlert] = useState(false);
+
+  // Fetch payroll periods to check which period the date falls into
+  const { data: payrollPeriods = [], isLoading: periodsLoading } = useQuery<PayrollPeriod[]>({
+    queryKey: ["/api/payroll-periods"],
+  });
 
   useEffect(() => {
     if (refund) {
@@ -53,15 +73,56 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave }: EditRef
     }
   }, [refund]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!refund) return;
     
+    if (!staffId) {
+      setAlertMessage("Unable to determine staff member. Please try again.");
+      setShowAlert(true);
+      return;
+    }
+    
+    const entryDate = new Date(refundDate);
+    
+    // Only validate if payroll periods have loaded
+    if (!periodsLoading && payrollPeriods.length > 0) {
+      // Find which payroll period this date falls into
+      const periodForDate = payrollPeriods.find(period => 
+        isWithinInterval(entryDate, {
+          start: new Date(period.startDate),
+          end: new Date(period.endDate),
+        })
+      );
+      
+      // If we found a period, check if it's complete
+      if (periodForDate) {
+        try {
+          const completionResponse = await fetch(`/api/payroll-completion/${staffId}/${periodForDate.id}`);
+          if (completionResponse.ok) {
+            const completionData = await completionResponse.json();
+            
+            if (completionData?.isComplete) {
+              setAlertMessage(`Cannot edit - payroll for period ${format(new Date(periodForDate.startDate), 'MM/dd/yyyy')} - ${format(new Date(periodForDate.endDate), 'MM/dd/yyyy')} is marked as complete`);
+              setShowAlert(true);
+              return;
+            }
+          }
+          // If response not OK, fail open (allow edit)
+        } catch (error) {
+          // If we can't check completion status, allow the edit (fail open)
+          console.error("Failed to check payroll completion status:", error);
+        }
+      }
+      // If no period found, allow the edit (fail open - maybe new period not created yet)
+    }
+    // If periods still loading, allow the edit (fail open)
+    
     const updatedRefund: Refund = {
       ...refund,
       invoice,
-      refundDate: new Date(refundDate),
+      refundDate: entryDate,
       customer,
       salesClerk,
       note,
@@ -79,120 +140,134 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave }: EditRef
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit Refund</DialogTitle>
-          <DialogDescription>
-            Update the details of this refund
-          </DialogDescription>
-        </DialogHeader>
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-refund-invoice">Invoice #</Label>
-              <Input
-                id="edit-refund-invoice"
-                value={invoice}
-                onChange={(e) => setInvoice(e.target.value)}
-                placeholder="INV-####"
-                data-testid="input-edit-refund-invoice"
-                required
-              />
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Refund</DialogTitle>
+            <DialogDescription>
+              Update the details of this refund
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-refund-invoice">Invoice #</Label>
+                <Input
+                  id="edit-refund-invoice"
+                  value={invoice}
+                  onChange={(e) => setInvoice(e.target.value)}
+                  placeholder="INV-####"
+                  data-testid="input-edit-refund-invoice"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-refund-date">Refund Date</Label>
+                <Input
+                  id="edit-refund-date"
+                  type="date"
+                  value={refundDate}
+                  onChange={(e) => setRefundDate(e.target.value)}
+                  data-testid="input-edit-refund-date"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-refund-customer">Customer</Label>
+                <Input
+                  id="edit-refund-customer"
+                  value={customer}
+                  onChange={(e) => setCustomer(e.target.value)}
+                  placeholder="Customer name"
+                  data-testid="input-edit-refund-customer"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-refund-clerk">Sales Clerk</Label>
+                <Input
+                  id="edit-refund-clerk"
+                  value={salesClerk}
+                  onChange={(e) => setSalesClerk(e.target.value)}
+                  placeholder="Clerk name"
+                  data-testid="input-edit-refund-clerk"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-amount-owed">Amount Owed</Label>
+                <Input
+                  id="edit-amount-owed"
+                  type="number"
+                  step="0.01"
+                  value={amountOwed}
+                  onChange={(e) => setAmountOwed(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-edit-amount-owed"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-amount-paid">Amount Paid Back</Label>
+                <Input
+                  id="edit-amount-paid"
+                  type="number"
+                  step="0.01"
+                  value={amountPaidBack}
+                  onChange={(e) => setAmountPaidBack(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-edit-amount-paid"
+                  required
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-refund-date">Refund Date</Label>
-              <Input
-                id="edit-refund-date"
-                type="date"
-                value={refundDate}
-                onChange={(e) => setRefundDate(e.target.value)}
-                data-testid="input-edit-refund-date"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-refund-customer">Customer</Label>
-              <Input
-                id="edit-refund-customer"
-                value={customer}
-                onChange={(e) => setCustomer(e.target.value)}
-                placeholder="Customer name"
-                data-testid="input-edit-refund-customer"
-                required
+              <Label htmlFor="edit-refund-note">Note</Label>
+              <Textarea
+                id="edit-refund-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Reason for refund..."
+                data-testid="input-edit-refund-note"
+                rows={2}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-refund-clerk">Sales Clerk</Label>
-              <Input
-                id="edit-refund-clerk"
-                value={salesClerk}
-                onChange={(e) => setSalesClerk(e.target.value)}
-                placeholder="Clerk name"
-                data-testid="input-edit-refund-clerk"
-                required
-              />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-edit-refund">
+                Cancel
+              </Button>
+              <Button type="submit" data-testid="button-save-edit-refund">
+                Save Changes
+              </Button>
             </div>
-          </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-amount-owed">Amount Owed</Label>
-              <Input
-                id="edit-amount-owed"
-                type="number"
-                step="0.01"
-                value={amountOwed}
-                onChange={(e) => setAmountOwed(e.target.value)}
-                placeholder="0.00"
-                data-testid="input-edit-amount-owed"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-amount-paid">Amount Paid Back</Label>
-              <Input
-                id="edit-amount-paid"
-                type="number"
-                step="0.01"
-                value={amountPaidBack}
-                onChange={(e) => setAmountPaidBack(e.target.value)}
-                placeholder="0.00"
-                data-testid="input-edit-amount-paid"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="edit-refund-note">Note</Label>
-            <Textarea
-              id="edit-refund-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Reason for refund..."
-              data-testid="input-edit-refund-note"
-              rows={2}
-            />
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-edit-refund">
-              Cancel
-            </Button>
-            <Button type="submit" data-testid="button-save-edit-refund">
-              Save Changes
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <AlertDialog open={showAlert} onOpenChange={setShowAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Invalid Entry</AlertDialogTitle>
+            <AlertDialogDescription>{alertMessage}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction data-testid="button-alert-ok">OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

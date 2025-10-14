@@ -27,8 +27,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
 import { format, isWithinInterval } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import type { PayrollPeriod } from "@shared/schema";
 
 const LOCATIONS = [
   "Naperville, IL",
@@ -58,9 +59,10 @@ interface EditSalesDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (entry: Entry) => void;
+  staffId?: string;
 }
 
-export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSalesDialogProps) {
+export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: EditSalesDialogProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState("");
   const [invoice, setInvoice] = useState("");
@@ -75,6 +77,11 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
   
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
+
+  // Fetch payroll periods to check which period the date falls into
+  const { data: payrollPeriods = [], isLoading: periodsLoading } = useQuery<PayrollPeriod[]>({
+    queryKey: ["/api/payroll-periods"],
+  });
 
   useEffect(() => {
     if (entry) {
@@ -91,10 +98,16 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
     }
   }, [entry]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!entry) return;
+    
+    if (!staffId) {
+      setAlertMessage("Unable to determine staff member. Please try again.");
+      setShowAlert(true);
+      return;
+    }
     
     if (!invoice.trim()) {
       setAlertMessage("Enter Bizzflo Invoice# or identify source");
@@ -102,18 +115,40 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave }: EditSales
       return;
     }
     
-    const period = getCurrentPayrollPeriod();
     const entryDate = new Date(date);
-    const isValidDate = isWithinInterval(entryDate, {
-      start: period.start,
-      end: period.end,
-    });
     
-    if (!isValidDate) {
-      setAlertMessage("Date cannot be outside of current payroll period");
-      setShowAlert(true);
-      return;
+    // Only validate if payroll periods have loaded
+    if (!periodsLoading && payrollPeriods.length > 0) {
+      // Find which payroll period this date falls into
+      const periodForDate = payrollPeriods.find(period => 
+        isWithinInterval(entryDate, {
+          start: new Date(period.startDate),
+          end: new Date(period.endDate),
+        })
+      );
+      
+      // If we found a period, check if it's complete
+      if (periodForDate) {
+        try {
+          const completionResponse = await fetch(`/api/payroll-completion/${staffId}/${periodForDate.id}`);
+          if (completionResponse.ok) {
+            const completionData = await completionResponse.json();
+            
+            if (completionData?.isComplete) {
+              setAlertMessage(`Cannot edit - payroll for period ${format(new Date(periodForDate.startDate), 'MM/dd/yyyy')} - ${format(new Date(periodForDate.endDate), 'MM/dd/yyyy')} is marked as complete`);
+              setShowAlert(true);
+              return;
+            }
+          }
+          // If response not OK, fail open (allow edit)
+        } catch (error) {
+          // If we can't check completion status, allow the edit (fail open)
+          console.error("Failed to check payroll completion status:", error);
+        }
+      }
+      // If no period found, allow the edit (fail open - maybe new period not created yet)
     }
+    // If periods still loading, allow the edit (fail open)
     
     const totalAmount = parseFloat(total) || 0;
     const taxAmount = parseFloat(tax) || 0;
