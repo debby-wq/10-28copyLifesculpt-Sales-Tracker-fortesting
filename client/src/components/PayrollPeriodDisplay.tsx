@@ -62,6 +62,21 @@ export function PayrollPeriodSelector({ selectedPeriodId, onPeriodChange }: Payr
     ? periods?.find(p => p.id === selectedPeriodId)
     : currentPeriodInDb;
 
+  // Determine the status of the selected/displayed period
+  let triggerColorClass = '';
+  if (displayPeriod) {
+    const isCurrentPeriod = displayPeriod.id === currentPeriodInDb?.id;
+    const endDate = new Date(displayPeriod.endDate);
+    
+    if (isCurrentPeriod) {
+      triggerColorClass = 'text-green-600 dark:text-green-400 font-medium';
+    } else if (endDate < today) {
+      triggerColorClass = 'text-red-600 dark:text-red-400';
+    } else {
+      triggerColorClass = 'text-yellow-600 dark:text-yellow-500';
+    }
+  }
+
   if (isLoading || !periods) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="payroll-period">
@@ -80,7 +95,7 @@ export function PayrollPeriodSelector({ selectedPeriodId, onPeriodChange }: Payr
           value={selectedPeriodId || currentPeriodInDb?.id || ""} 
           onValueChange={onPeriodChange}
         >
-          <SelectTrigger className="h-8 w-[280px]" data-testid="select-payroll-period">
+          <SelectTrigger className={`h-8 w-[280px] ${triggerColorClass}`} data-testid="select-payroll-period">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
