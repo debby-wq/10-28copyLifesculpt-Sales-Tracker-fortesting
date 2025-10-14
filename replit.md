@@ -129,3 +129,18 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **Bug Fix**: Initially, the note was saving correctly but not appearing in the Edit Sales Dialog due to schema validation issue. Fixed by explicitly defining note field in insertSalesEntrySchema.
 - **Testing**: E2E test verified complete flow: custom note input → Bizzflo import → copy to sales → note appears in sales table → note appears in edit dialog
 - **UX**: Clear helper text explains that the note will be added to all entries when copied to Sales
+
+### October 14, 2025 - Bizzflo Parser Multi-Format Support
+- **Problem Solved**: System would get stuck when importing Bizzflo data from certain sources due to format differences
+- **Root Cause**: Parser only supported full dates (YYYY-MM-DD) and couldn't handle short date formats (M/DD), dollar signs, or commas in numbers
+- **Fixed Issues**:
+  - **Short date format**: Now handles M/DD and MM/DD formats by defaulting to current year when year is missing
+  - **Currency symbols**: Dollar signs ($) already stripped by existing regex, confirmed working
+  - **Thousand separators**: Commas in numbers (e.g., $1,824.00) already stripped by existing regex, confirmed working
+  - **Empty item/service fields**: Now defaults to "-" instead of empty string for better visibility
+- **Supported Formats**:
+  - Format 1: `2025-09-29` dates, plain numbers, item descriptions
+  - Format 2: `9/29` dates, `$1,824.00` with commas/symbols, empty item fields
+- **Implementation**: Enhanced date parsing logic to detect and handle multiple date formats intelligently
+- **Testing**: E2E test confirmed both formats import successfully without system hang
+- **User Impact**: Can now import Bizzflo data from multiple export sources without compatibility issues

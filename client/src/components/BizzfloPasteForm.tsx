@@ -61,7 +61,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
         const dateStr = parts[2]?.trim() || "";
         const customer = parts[3]?.trim() || "";
         const salesClerk = parts[4]?.trim() || "";
-        const itemService = parts[5]?.trim() || "";
+        const itemService = parts[5]?.trim() || "-";
         
         // Bizzflo exports have different formats:
         // 8 columns: Location, Invoice, Date, Customer, Clerk, Item, Total, Tax
@@ -82,11 +82,27 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
           tax = parseFloat(parts[7]?.replace(/[^0-9.-]/g, '') || "0");
         }
 
-        // Parse date (supports MM/DD/YYYY, YYYY-MM-DD, etc.)
+        // Parse date (supports MM/DD/YYYY, M/DD, YYYY-MM-DD, etc.)
         let date: Date;
         if (dateStr.includes('/')) {
-          const [month, day, year] = dateStr.split('/');
-          date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+          const parts = dateStr.split('/');
+          let month: number, day: number, year: number;
+          
+          if (parts.length === 2) {
+            // Format: M/DD or MM/DD (no year - use current year)
+            month = parseInt(parts[0]);
+            day = parseInt(parts[1]);
+            year = new Date().getFullYear();
+          } else if (parts.length === 3) {
+            // Format: MM/DD/YYYY
+            month = parseInt(parts[0]);
+            day = parseInt(parts[1]);
+            year = parseInt(parts[2]);
+          } else {
+            throw new Error(`Invalid date format: ${dateStr}`);
+          }
+          
+          date = new Date(year, month - 1, day);
         } else if (dateStr.includes('-')) {
           date = new Date(dateStr);
         } else {
