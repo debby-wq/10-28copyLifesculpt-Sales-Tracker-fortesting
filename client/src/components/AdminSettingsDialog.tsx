@@ -93,6 +93,11 @@ export function AdminSettingsDialog() {
   // Password visibility state
   const [showNewPassword, setShowNewPassword] = useState(false);
 
+  // Payroll period form state
+  const [newPeriodStartDate, setNewPeriodStartDate] = useState("");
+  const [newPeriodEndDate, setNewPeriodEndDate] = useState("");
+  const [newPeriodPayDate, setNewPeriodPayDate] = useState("");
+
   // Fetch data
   const { data: staffList } = useQuery<any[]>({
     queryKey: ["/api/staff"],
@@ -104,6 +109,10 @@ export function AdminSettingsDialog() {
 
   const { data: locationsList } = useQuery<any[]>({
     queryKey: ["/api/locations"],
+  });
+
+  const { data: payrollPeriodsList } = useQuery<any[]>({
+    queryKey: ["/api/payroll-periods"],
   });
 
   // Create staff mutation
@@ -273,6 +282,39 @@ export function AdminSettingsDialog() {
     },
   });
 
+  // Create payroll period mutation
+  const createPayrollPeriodMutation = useMutation({
+    mutationFn: async (periodData: any) => {
+      const res = await apiRequest("POST", "/api/payroll-periods", periodData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      setNewPeriodStartDate("");
+      setNewPeriodEndDate("");
+      setNewPeriodPayDate("");
+      queryClient.invalidateQueries({ queryKey: ["/api/payroll-periods"] });
+      toast({ title: "Payroll Period Created", description: "New payroll period has been created successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to create payroll period", variant: "destructive" });
+    },
+  });
+
+  // Delete payroll period mutation
+  const deletePayrollPeriodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/payroll-periods/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payroll-periods"] });
+      toast({ title: "Payroll Period Deleted", description: "Payroll period has been deleted successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete payroll period", variant: "destructive" });
+    },
+  });
+
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStaffName || !newStaffPayType || !newStaffPayRate) {
@@ -314,6 +356,19 @@ export function AdminSettingsDialog() {
     createLocationMutation.mutate({
       name: newLocationName,
       displayOrder: (locationsList?.length || 0) + 1,
+    });
+  };
+
+  const handleCreatePayrollPeriod = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPeriodStartDate || !newPeriodEndDate || !newPeriodPayDate) {
+      toast({ title: "Validation Error", description: "All dates are required", variant: "destructive" });
+      return;
+    }
+    createPayrollPeriodMutation.mutate({
+      startDate: newPeriodStartDate,
+      endDate: newPeriodEndDate,
+      payDate: newPeriodPayDate,
     });
   };
 
@@ -407,6 +462,8 @@ export function AdminSettingsDialog() {
       deleteUserMutation.mutate(deleteTarget.id);
     } else if (deleteTarget.type === "location") {
       deleteLocationMutation.mutate(deleteTarget.id);
+    } else if (deleteTarget.type === "period") {
+      deletePayrollPeriodMutation.mutate(deleteTarget.id);
     }
     
     setDeleteDialogOpen(false);
@@ -426,15 +483,16 @@ export function AdminSettingsDialog() {
           <DialogHeader>
             <DialogTitle>Admin Settings</DialogTitle>
             <DialogDescription>
-              Manage staff configurations, users, and locations.
+              Manage staff configurations, users, locations, and payroll periods.
             </DialogDescription>
           </DialogHeader>
 
           <Tabs defaultValue="staff" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="staff">Staff Settings</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
+              <TabsTrigger value="periods">Payroll Periods</TabsTrigger>
             </TabsList>
 
             <TabsContent value="staff" className="space-y-4">
@@ -905,6 +963,102 @@ export function AdminSettingsDialog() {
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">No locations yet. Create one above.</p>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="periods" className="space-y-4">
+              <form onSubmit={handleCreatePayrollPeriod} className="space-y-4 p-4 border rounded-lg bg-muted/30">
+                <h3 className="font-medium">Create New Payroll Period</h3>
+                
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="period-start-date">Start Date (Saturday)</Label>
+                    <Input
+                      id="period-start-date"
+                      type="date"
+                      value={newPeriodStartDate}
+                      onChange={(e) => setNewPeriodStartDate(e.target.value)}
+                      data-testid="input-period-start-date"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="period-end-date">End Date (Friday, +13 days)</Label>
+                    <Input
+                      id="period-end-date"
+                      type="date"
+                      value={newPeriodEndDate}
+                      onChange={(e) => setNewPeriodEndDate(e.target.value)}
+                      data-testid="input-period-end-date"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="period-pay-date">Pay Date (Friday, +7 days)</Label>
+                    <Input
+                      id="period-pay-date"
+                      type="date"
+                      value={newPeriodPayDate}
+                      onChange={(e) => setNewPeriodPayDate(e.target.value)}
+                      data-testid="input-period-pay-date"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  data-testid="button-create-period"
+                  disabled={createPayrollPeriodMutation.isPending}
+                >
+                  {createPayrollPeriodMutation.isPending ? "Creating..." : "Create Payroll Period"}
+                </Button>
+              </form>
+
+              <div className="space-y-2">
+                <h3 className="font-medium">Existing Payroll Periods</h3>
+                {payrollPeriodsList && payrollPeriodsList.length > 0 ? (
+                  <div className="space-y-2">
+                    {payrollPeriodsList.map((period: any) => {
+                      const startDate = new Date(period.startDate);
+                      const endDate = new Date(period.endDate);
+                      const payDate = new Date(period.payDate);
+                      const periodLabel = `${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`;
+                      
+                      return (
+                        <div
+                          key={period.id}
+                          className="p-3 border rounded-lg bg-card"
+                          data-testid={`period-item-${period.id}`}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium" data-testid={`text-period-range-${period.id}`}>
+                                {periodLabel}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                Pay Date: {payDate.toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button 
+                                size="icon" 
+                                variant="ghost" 
+                                onClick={() => handleDelete("period", period.id, periodLabel)} 
+                                data-testid={`button-delete-period-${period.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No payroll periods yet. Create one above.</p>
                 )}
               </div>
             </TabsContent>

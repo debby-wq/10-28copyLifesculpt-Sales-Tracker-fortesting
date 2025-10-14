@@ -139,7 +139,11 @@ export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id
   eventHours: z.union([z.string(), z.number()]).transform(val => String(val)),
   otherHours: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
-export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true });
+export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true }).extend({
+  startDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  endDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  payDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+});
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 
