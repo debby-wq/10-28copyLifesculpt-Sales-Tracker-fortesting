@@ -81,10 +81,11 @@ export interface IStorage {
   deleteHoursEntry(id: string): Promise<void>;
   
   // Payroll period methods
-  getPayrollPeriods(): Promise<PayrollPeriod[]>;
+  getPayrollPeriods(includeArchived?: boolean): Promise<PayrollPeriod[]>;
   getCurrentPayrollPeriod(): Promise<PayrollPeriod | undefined>;
   createPayrollPeriod(period: InsertPayrollPeriod): Promise<PayrollPeriod>;
-  deletePayrollPeriod(id: string): Promise<void>;
+  archivePayrollPeriod(id: string): Promise<void>;
+  unarchivePayrollPeriod(id: string): Promise<void>;
   
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
@@ -306,8 +307,14 @@ export class DbStorage implements IStorage {
   }
 
   // Payroll period methods
-  async getPayrollPeriods(): Promise<PayrollPeriod[]> {
-    return await db.select().from(payrollPeriods).orderBy(payrollPeriods.startDate);
+  async getPayrollPeriods(includeArchived: boolean = false): Promise<PayrollPeriod[]> {
+    let query = db.select().from(payrollPeriods);
+    
+    if (!includeArchived) {
+      query = query.where(eq(payrollPeriods.isArchived, false)) as any;
+    }
+    
+    return await query.orderBy(payrollPeriods.startDate);
   }
 
   async getCurrentPayrollPeriod(): Promise<PayrollPeriod | undefined> {
@@ -316,7 +323,8 @@ export class DbStorage implements IStorage {
       .from(payrollPeriods)
       .where(and(
         lte(payrollPeriods.startDate, now),
-        gte(payrollPeriods.endDate, now)
+        gte(payrollPeriods.endDate, now),
+        eq(payrollPeriods.isArchived, false)
       ))
       .limit(1);
     return result[0];
@@ -327,8 +335,12 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  async deletePayrollPeriod(id: string): Promise<void> {
-    await db.delete(payrollPeriods).where(eq(payrollPeriods.id, id));
+  async archivePayrollPeriod(id: string): Promise<void> {
+    await db.update(payrollPeriods).set({ isArchived: true }).where(eq(payrollPeriods.id, id));
+  }
+
+  async unarchivePayrollPeriod(id: string): Promise<void> {
+    await db.update(payrollPeriods).set({ isArchived: false }).where(eq(payrollPeriods.id, id));
   }
 
   // Payroll completion methods
