@@ -89,6 +89,7 @@ export const payrollPeriods = pgTable("payroll_periods", {
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
   payDate: date("pay_date").notNull(),
+  isArchived: boolean("is_archived").notNull().default(false),
 });
 
 export const payrollCompletion = pgTable("payroll_completion", {
