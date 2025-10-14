@@ -113,3 +113,19 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **Workflow**: Admin clicks reset → system generates secure password → admin copies password → admin shares with user → user logs in with temporary password
 - **Testing**: E2E test verified complete flow including password generation, database update, clipboard copy, and successful login with new password
 - **Architect Review**: Approved - cryptographic security properly implemented, admin gating correct, UX intuitive
+
+### October 14, 2025 - Bizzflo Import Custom Note Feature
+- **Feature**: Admins can now add a custom note when importing Bizzflo data, which is applied to all entries from that import batch
+- **User Benefit**: Allows tracking and identifying groups of imported sales by reconciliation period, source, or any custom identifier (e.g., "Q4 Week 1 Import", "October Reconciliation")
+- **Implementation**:
+  - Added optional "Custom Note" input field in Bizzflo Import form (max 200 characters)
+  - Custom note is stored with all Bizzflo entries from that import batch
+  - When copying an entry to Sales, the custom note (if provided) is used instead of default "Copied from Bizzflo"
+  - If no custom note was entered, falls back to "Copied from Bizzflo"
+  - Note field properly persists to database and displays in edit dialog
+- **Schema Updates**:
+  - Explicitly added `note: z.string().optional()` to insertSalesEntrySchema for proper validation
+  - BizzfloEntry interface updated to include optional note field
+- **Bug Fix**: Initially, the note was saving correctly but not appearing in the Edit Sales Dialog due to schema validation issue. Fixed by explicitly defining note field in insertSalesEntrySchema.
+- **Testing**: E2E test verified complete flow: custom note input → Bizzflo import → copy to sales → note appears in sales table → note appears in edit dialog
+- **UX**: Clear helper text explains that the note will be added to all entries when copied to Sales
