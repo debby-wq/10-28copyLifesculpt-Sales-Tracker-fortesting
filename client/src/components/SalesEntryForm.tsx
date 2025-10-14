@@ -80,7 +80,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     
     // Validate invoice field
     if (!invoice.trim()) {
-      setAlertMessage("Enter Bizzflo Invoice# or identify source");
+      setAlertMessage("Enter Invoice# or identify source");
       setShowAlert(true);
       return;
     }
@@ -171,7 +171,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
                 <Label htmlFor="invoice">Invoice #</Label>
                 <Input
                   id="invoice"
-                  placeholder="Bizzflo Invoice# or source"
+                  placeholder="Invoice# or source"
                   value={invoice}
                   onChange={(e) => setInvoice(e.target.value)}
                   data-testid="input-invoice"

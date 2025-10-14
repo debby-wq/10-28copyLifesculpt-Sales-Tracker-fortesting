@@ -110,7 +110,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
     }
     
     if (!invoice.trim()) {
-      setAlertMessage("Enter Bizzflo Invoice# or identify source");
+      setAlertMessage("Enter Invoice# or identify source");
       setShowAlert(true);
       return;
     }

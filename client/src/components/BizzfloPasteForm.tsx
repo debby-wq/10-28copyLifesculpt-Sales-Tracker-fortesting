@@ -63,7 +63,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
         const salesClerk = parts[4]?.trim() || "";
         const itemService = parts[5]?.trim() || "-";
         
-        // Bizzflo exports have different formats:
+        // Excel exports have different formats:
         // 8 columns: Location, Invoice, Date, Customer, Clerk, Item, Total, Tax
         // 10 columns: Location, Invoice, Date, Customer, Clerk, Item, [Empty], Total, Tax, NetTotal
         let total: number;
@@ -155,7 +155,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
       onEntriesParsed(parsedEntries);
       toast({
         title: "Data Imported",
-        description: `Successfully imported ${parsedEntries.length} entries from Bizzflo.`,
+        description: `Successfully imported ${parsedEntries.length} entries from Excel.`,
       });
       setPasteData("");
       setCustomNote("");
@@ -174,7 +174,7 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
         <CardContent className="pt-6">
           <div className="flex items-center gap-2 text-muted-foreground">
             <AlertCircle className="h-4 w-4" />
-            <p className="text-sm">Admin access required to import Bizzflo data</p>
+            <p className="text-sm">Admin access required to import Excel data</p>
           </div>
         </CardContent>
       </Card>
@@ -186,10 +186,10 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Upload className="h-5 w-5" />
-          Import from Bizzflo
+          Import from Excel
         </CardTitle>
         <CardDescription className="space-y-2">
-          <p>Paste Excel data from Bizzflo export. Expected format: Location, Invoice, Date, Customer, Sales Clerk, Item/Service, Total, Tax (tab or comma separated)</p>
+          <p>Paste Excel data. Expected format: Location, Invoice, Date, Customer, Sales Clerk, Item/Service, Total, Tax (tab or comma separated)</p>
           <p className="text-xs font-medium text-yellow-600 dark:text-yellow-500">
             ⚠️ Note: Imported entries do NOT affect pay calculations until copied to Sales section
           </p>

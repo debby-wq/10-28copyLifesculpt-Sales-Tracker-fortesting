@@ -71,8 +71,8 @@ export function BizzfloEntriesTable({
   if (entries.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
-        <p>No Bizzflo entries imported yet.</p>
-        <p className="text-sm mt-1">Use the import form above to paste data from Bizzflo.</p>
+        <p>No Excel entries imported yet.</p>
+        <p className="text-sm mt-1">Use the import form above to paste data from Excel.</p>
       </div>
     );
   }
@@ -177,7 +177,7 @@ export function BizzfloEntriesTable({
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          Delete from Bizzflo list
+                          Delete from Excel list
                         </TooltipContent>
                       </Tooltip>
                     </div>

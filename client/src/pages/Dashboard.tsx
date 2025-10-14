@@ -600,7 +600,7 @@ export default function Dashboard() {
         ...entryData,
         date: entryData.date instanceof Date ? entryData.date.toISOString() : entryData.date,
         staffId: selectedStaffId,
-        note: entryData.note || "Copied from Bizzflo"
+        note: entryData.note || "Copied from Excel import"
       };
 
       const response = await fetch('/api/sales-entries', {
@@ -1078,7 +1078,7 @@ export default function Dashboard() {
               <TabsTrigger value="inside">Inside Sales</TabsTrigger>
               <TabsTrigger value="refunds">Refunds</TabsTrigger>
               <TabsTrigger value="additional">Additional Pay</TabsTrigger>
-              <TabsTrigger value="bizzflo">Bizzflo Copy and Paste</TabsTrigger>
+              <TabsTrigger value="bizzflo">Excel Copy and Paste</TabsTrigger>
             </TabsList>
           </div>
 
@@ -1210,7 +1210,7 @@ export default function Dashboard() {
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-4 flex-wrap">
-                  <h2 className="text-xl font-semibold">Bizzflo Entries (Review Only)</h2>
+                  <h2 className="text-xl font-semibold">Excel Entries (Review Only)</h2>
                   <Badge variant="outline" className="text-base" data-testid="badge-bizzflo-total">
                     Total: ${bizzfloEntries.reduce((sum, entry) => sum + entry.netTotal, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Badge>
