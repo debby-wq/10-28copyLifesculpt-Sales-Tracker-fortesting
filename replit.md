@@ -144,3 +144,20 @@ Authentication is handled by Passport.js with a local strategy and scrypt passwo
 - **Implementation**: Enhanced date parsing logic to detect and handle multiple date formats intelligently
 - **Testing**: E2E test confirmed both formats import successfully without system hang
 - **User Impact**: Can now import Bizzflo data from multiple export sources without compatibility issues
+
+### October 14, 2025 - Sales Clerk Auto-Fill Fix & TypeScript Type Safety Improvements
+- **Problem Solved**: Sales Clerk field in "Log Sale" form showed hardcoded "John Smith" for all staff members instead of the selected staff member's name
+- **Root Cause**: SalesEntryForm component had a hardcoded mock value and wasn't receiving the selected staff member's name as a prop
+- **Fixed Issues**:
+  - Sales Clerk field now auto-fills with the selected staff member's actual name (e.g., "Sarah Johnson", "Mike Williams")
+  - Field updates automatically when switching between staff members
+  - Manual override still works - users can type a different name if needed
+  - Fixed TypeScript type errors by using proper `Staff` type from schema instead of mock type
+- **Implementation**:
+  - Added `staffMemberName` prop to SalesEntryForm component
+  - Dashboard imports and uses `Staff` type from `@shared/schema` for proper type safety
+  - Dashboard passes selected staff member's name: `staffList?.find(s => s.id === selectedStaffId)?.name`
+  - useEffect hook updates the Sales Clerk field whenever the staff member changes
+  - Converted `null` to `undefined` for defaultLocation prop compatibility (using `?? undefined`)
+- **Testing**: E2E test verified field shows correct staff name (not "John Smith") and manual override works
+- **User Impact**: Sales Clerk field now accurately reflects the selected staff member, improving data accuracy and reducing manual corrections. Type safety improvements prevent future bugs.

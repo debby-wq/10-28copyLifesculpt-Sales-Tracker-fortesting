@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { isWithinInterval } from "date-fns";
-import type { PayrollPeriod } from "@shared/schema";
+import type { PayrollPeriod, Staff } from "@shared/schema";
 import { StaffSelector } from "@/components/StaffSelector";
 import { PayrollPeriodSelector, getCurrentPayrollPeriod } from "@/components/PayrollPeriodDisplay";
 import { QuickStatsCard } from "@/components/QuickStatsCard";
@@ -242,7 +242,7 @@ export default function Dashboard() {
   });
 
   // Fetch real staff list from API
-  const { data: staffList } = useQuery<typeof mockStaff>({
+  const { data: staffList } = useQuery<Staff[]>({
     queryKey: ["/api/staff"],
   });
 
@@ -1088,14 +1088,15 @@ export default function Dashboard() {
               disabled={!canEdit}
               periodStart={periodStart}
               periodEnd={periodEnd}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
+              staffMemberName={staffList?.find(s => s.id === selectedStaffId)?.name}
             />
           </TabsContent>
 
           <TabsContent value="hours">
             <HoursEntryForm 
               disabled={!canEdit}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
             />
           </TabsContent>
 
@@ -1103,14 +1104,14 @@ export default function Dashboard() {
             <InsideSalesForm 
               onAddEntry={handleAddInsideSale} 
               disabled={!canEdit}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
             />
           </TabsContent>
 
           <TabsContent value="refunds">
             <RefundsForm 
               disabled={!canEdit}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
             />
           </TabsContent>
 
@@ -1120,7 +1121,7 @@ export default function Dashboard() {
               customPayTypes={customPayTypes}
               onAddCustomType={handleAddCustomPayType}
               disabled={!canEdit}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation}
+              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
             />
           </TabsContent>
 

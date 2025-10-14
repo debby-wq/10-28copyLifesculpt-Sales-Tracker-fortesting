@@ -45,18 +45,17 @@ interface SalesEntryFormProps {
   periodStart?: string;
   periodEnd?: string;
   defaultLocation?: string;
+  staffMemberName?: string;
 }
 
-export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd, defaultLocation }: SalesEntryFormProps) {
+export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd, defaultLocation, staffMemberName }: SalesEntryFormProps) {
   const { toast } = useToast();
-  // Mock staff member - in real app this would come from auth
-  const staffMemberName = "John Smith";
   
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [customer, setCustomer] = useState("");
-  const [salesClerk, setSalesClerk] = useState(staffMemberName);
+  const [salesClerk, setSalesClerk] = useState(staffMemberName || "");
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
   const [tax, setTax] = useState("");
@@ -66,10 +65,10 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
 
-  // Auto-fill sales clerk with staff member name on mount
+  // Auto-fill sales clerk when staff member name changes
   useEffect(() => {
-    setSalesClerk(staffMemberName);
-  }, []);
+    setSalesClerk(staffMemberName || "");
+  }, [staffMemberName]);
 
   // Update location when defaultLocation changes (e.g., when switching staff members)
   useEffect(() => {
