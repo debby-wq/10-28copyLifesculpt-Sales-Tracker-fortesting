@@ -90,8 +90,29 @@ export function PayrollPeriodSelector({ selectedPeriodId, onPeriodChange }: Payr
               const endDate = new Date(period.endDate);
               const payDate = new Date(period.payDate);
               
+              // Determine period status
+              let periodStatus: 'current' | 'past' | 'future';
+              if (isCurrentPeriod) {
+                periodStatus = 'current';
+              } else if (endDate < today) {
+                periodStatus = 'past';
+              } else {
+                periodStatus = 'future';
+              }
+              
+              // Color classes based on status
+              const colorClasses = {
+                current: 'text-green-600 dark:text-green-400 font-medium',
+                past: 'text-red-600 dark:text-red-400',
+                future: 'text-yellow-600 dark:text-yellow-500',
+              };
+              
               return (
-                <SelectItem key={period.id} value={period.id}>
+                <SelectItem 
+                  key={period.id} 
+                  value={period.id}
+                  className={colorClasses[periodStatus]}
+                >
                   {format(startDate, 'M/d')} - {format(endDate, 'M/d')} • Paydate: {format(payDate, 'M/d/yy')}
                   {isCurrentPeriod && ' (Current)'}
                 </SelectItem>
