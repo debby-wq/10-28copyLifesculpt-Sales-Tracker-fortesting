@@ -782,7 +782,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== Payroll Period Routes =====
   app.get("/api/payroll-periods", requireAuth, asyncHandler(async (req, res) => {
-    const periods = await storage.getPayrollPeriods();
+    const includeArchived = req.query.includeArchived === 'true';
+    const periods = await storage.getPayrollPeriods(includeArchived);
     res.json(periods);
   }));
 
@@ -804,14 +805,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(period);
   }));
 
-  app.delete("/api/payroll-periods/:id", requireAuth, asyncHandler(async (req, res) => {
+  app.patch("/api/payroll-periods/:id/archive", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
     if (!user?.isAdmin) {
       res.status(403).json({ error: "Admin access required" });
       return;
     }
 
-    await storage.deletePayrollPeriod(req.params.id);
+    await storage.archivePayrollPeriod(req.params.id);
+    res.json({ success: true });
+  }));
+
+  app.patch("/api/payroll-periods/:id/unarchive", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    await storage.unarchivePayrollPeriod(req.params.id);
     res.json({ success: true });
   }));
 
