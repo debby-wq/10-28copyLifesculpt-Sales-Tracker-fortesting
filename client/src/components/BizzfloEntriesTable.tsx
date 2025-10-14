@@ -59,13 +59,25 @@ export function BizzfloEntriesTable({
   onDelete,
   isAdmin,
 }: BizzfloEntriesTableProps) {
-  const isEntryInSales = (bizzfloEntry: BizzfloEntry): boolean => {
-    return salesEntries.some(
-      (sale) =>
-        sale.invoice.toLowerCase() === bizzfloEntry.invoice.toLowerCase() &&
-        (Math.abs(sale.total - bizzfloEntry.total) < 0.01 || // Total matches OR
-         Math.abs(sale.netTotal - bizzfloEntry.netTotal) < 0.01) // Net Total matches
+  // Check match status: "matched", "partial", or "missing"
+  const getMatchStatus = (bizzfloEntry: BizzfloEntry): "matched" | "partial" | "missing" => {
+    const matchingSale = salesEntries.find(
+      (sale) => sale.invoice.toLowerCase() === bizzfloEntry.invoice.toLowerCase()
     );
+    
+    if (!matchingSale) {
+      return "missing";
+    }
+    
+    // Check if both total and netTotal match
+    const totalMatches = Math.abs(matchingSale.total - bizzfloEntry.total) < 0.01;
+    const netTotalMatches = Math.abs(matchingSale.netTotal - bizzfloEntry.netTotal) < 0.01;
+    
+    if (totalMatches && netTotalMatches) {
+      return "matched";
+    }
+    
+    return "partial"; // Invoice matches but amounts differ
   };
 
   if (entries.length === 0) {
@@ -97,21 +109,36 @@ export function BizzfloEntriesTable({
         </TableHeader>
         <TableBody>
           {entries.map((entry) => {
-            const existsInSales = isEntryInSales(entry);
-            const rowClassName = existsInSales ? "" : "bg-yellow-50 dark:bg-yellow-950/20";
+            const matchStatus = getMatchStatus(entry);
+            const rowClassName = matchStatus === "matched" 
+              ? "" 
+              : matchStatus === "partial"
+              ? "bg-orange-50 dark:bg-orange-950/20"
+              : "bg-yellow-50 dark:bg-yellow-950/20";
             
             return (
               <TableRow key={entry.id} className={rowClassName} data-testid={`row-bizzflo-${entry.id}`}>
                 <TableCell>
-                  {existsInSales ? (
+                  {matchStatus === "matched" ? (
                     <Tooltip>
                       <TooltipTrigger>
                         <Badge variant="default" className="bg-chart-2" data-testid={`badge-match-${entry.id}`}>
-                          Match
+                          Matched
                         </Badge>
                       </TooltipTrigger>
                       <TooltipContent>
-                        Invoice and (Total or Net Total) match a Sales entry
+                        Invoice, Total, and Net Total all match a Sales entry
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : matchStatus === "partial" ? (
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Badge variant="default" className="bg-orange-600" data-testid={`badge-partial-${entry.id}`}>
+                          Mismatch
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Invoice found but amounts differ
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -148,7 +175,7 @@ export function BizzfloEntriesTable({
                 {isAdmin && (
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      {!existsInSales && (
+                      {matchStatus !== "matched" && (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button

@@ -1217,6 +1217,14 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                   <div className="flex items-center gap-2">
+                    <Badge variant="default" className="bg-chart-2">Matched</Badge>
+                    <span>= Invoice + amounts match</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" className="bg-orange-600">Mismatch</Badge>
+                    <span>= Invoice found, amounts differ</span>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Badge variant="default" className="bg-yellow-600">Missing</Badge>
                     <span>= Not in Sales section</span>
                   </div>
