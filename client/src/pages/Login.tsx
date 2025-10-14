@@ -105,9 +105,9 @@ export default function Login() {
               {isLoading ? "Signing in..." : "Sign in"}
             </Button>
             <div className="text-sm text-muted-foreground mt-4 space-y-1">
-              <p>Demo accounts:</p>
-              <p>• Staff: john / password123</p>
-              <p>• Admin: admin / password123</p>
+              <p>Demo accounts available:</p>
+              <p>• Staff user: <span className="font-medium text-foreground">john</span></p>
+              <p>• Admin user: <span className="font-medium text-foreground">admin</span></p>
             </div>
           </form>
         </CardContent>
