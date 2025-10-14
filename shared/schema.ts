@@ -115,6 +115,7 @@ export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id
   tax: z.union([z.string(), z.number()]).transform(val => String(val)),
   netTotal: z.union([z.string(), z.number()]).transform(val => String(val)),
   tips: z.union([z.string(), z.number(), z.undefined()]).transform(val => val === undefined ? undefined : String(val)).optional(),
+  note: z.string().optional(),
 });
 export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
