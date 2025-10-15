@@ -653,7 +653,7 @@ export default function Dashboard() {
       const period = getCurrentPayrollPeriod();
       
       // Create payroll summary data for all staff members
-      const payrollData = mockStaff.map(staff => {
+      const payrollData = (staffList || []).map(staff => {
         // In a real app, this would fetch data for each staff member
         // For now, using current data as example
         const staffEntries = staff.id === selectedStaffId ? entries : [];
@@ -670,18 +670,27 @@ export default function Dashboard() {
         const insideSalesCommission = staffInsideSales.reduce((sum, entry) => sum + entry.commission, 0);
         const additionalPay = staffAdditionalPay.reduce((sum, entry) => sum + entry.amount, 0);
         
+        // Get staff settings for this specific staff member
+        const staffSettings = {
+          payType: staff.payType as "hourly" | "salary",
+          payRate: Number(staff.payRate),
+          baseCommission: Number(staff.baseCommission),
+          tierCommission: Number(staff.tierCommission),
+          threshold: Number(staff.threshold),
+        };
+        
         // Calculate base pay
         let basePay = 0;
-        if (mockStaffSettings.payType === "hourly") {
-          basePay = totalHours * mockStaffSettings.payRate;
+        if (staffSettings.payType === "hourly") {
+          basePay = totalHours * staffSettings.payRate;
         } else {
-          basePay = mockStaffSettings.payRate;
+          basePay = staffSettings.payRate;
         }
         
         // Calculate sales commission
-        const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
-          ? mockStaffSettings.tierCommission 
-          : mockStaffSettings.baseCommission;
+        const salesCommissionRate = totalSales >= staffSettings.threshold 
+          ? staffSettings.tierCommission 
+          : staffSettings.baseCommission;
         const salesCommission = totalSales * (salesCommissionRate / 100);
         
         // Calculate total pay
@@ -689,8 +698,8 @@ export default function Dashboard() {
         
         return {
           'Staff Member': staff.name,
-          'Pay Type': mockStaffSettings.payType === 'hourly' ? 'Hourly' : 'Salary',
-          'Rate': `$${mockStaffSettings.payRate.toFixed(2)}${mockStaffSettings.payType === 'hourly' ? '/hr' : ''}`,
+          'Pay Type': staffSettings.payType === 'hourly' ? 'Hourly' : 'Salary',
+          'Rate': `$${staffSettings.payRate.toFixed(2)}${staffSettings.payType === 'hourly' ? '/hr' : ''}`,
           'Total Hours': totalHours.toFixed(2),
           'Regular Hours': staffHours.regular,
           'PTO Hours': staffHours.pto,
@@ -958,10 +967,21 @@ export default function Dashboard() {
   };
   const totalHours = hoursData.regular + hoursData.pto + hoursData.wfh + hoursData.event + hoursData.other;
   
+  // Get actual staff member settings from database (not mock data!)
+  const selectedStaff = staffList?.find(s => s.id === selectedStaffId);
+  const actualStaffSettings = selectedStaff ? {
+    payType: selectedStaff.payType as "hourly" | "salary",
+    payRate: Number(selectedStaff.payRate),
+    baseCommission: Number(selectedStaff.baseCommission),
+    tierCommission: Number(selectedStaff.tierCommission),
+    threshold: Number(selectedStaff.threshold),
+    insideSaleCommission: Number(selectedStaff.insideSaleCommission),
+  } : mockStaffSettings; // Fallback to mock only if no staff selected
+  
   // Calculate commission
-  const salesCommissionRate = totalSales >= mockStaffSettings.threshold 
-    ? mockStaffSettings.tierCommission 
-    : mockStaffSettings.baseCommission;
+  const salesCommissionRate = totalSales >= actualStaffSettings.threshold 
+    ? actualStaffSettings.tierCommission 
+    : actualStaffSettings.baseCommission;
   const totalCommission = (totalSales + totalInsideSales) * (salesCommissionRate / 100);
 
   return (
@@ -1048,15 +1068,15 @@ export default function Dashboard() {
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
             tips={totalTips}
-            settings={mockStaffSettings}
+            settings={actualStaffSettings}
             className="panel-payroll-summary"
           />
           
           <CommissionDisplay
             salesEntries={entries}
-            baseRate={mockStaffSettings.baseCommission}
-            tierRate={mockStaffSettings.tierCommission}
-            threshold={mockStaffSettings.threshold}
+            baseRate={actualStaffSettings.baseCommission}
+            tierRate={actualStaffSettings.tierCommission}
+            threshold={actualStaffSettings.threshold}
             className="panel-commission-tracker"
           />
           

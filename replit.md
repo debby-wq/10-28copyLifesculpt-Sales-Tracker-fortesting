@@ -26,6 +26,8 @@ The system supports biweekly payroll periods with configurable start dates. It i
 
 **Excel Import Matching:** The Excel import feature now uses a three-state matching system: "Matched" (green) when invoice number, total, and net total all match a sales entry; "Mismatch" (orange) when invoice is found but amounts differ; "Missing" (yellow) when invoice is not in sales. Only matched entries are excluded from the copy-to-sales option.
 
+**Staff Settings Integration:** The payroll summary, commission display, and Excel export now correctly use each staff member's actual pay rate, commission tiers, and threshold settings from the database (previously used hardcoded mock values).
+
 Payroll calculations combine all components, accounting for refund balances. All calculations (commission tracker, running totals, total sales) use net totals rather than gross totals. Historical payroll viewing is supported, with past periods editable by admins. Default location auto-fill streamlines data entry. Admins can reset user passwords securely. Custom notes can be added to Excel imports, and the Excel parser supports multiple date and number formats. Payroll periods can be archived (soft delete) with password confirmation to preserve data while hiding periods from normal views; archived periods are accessible via a toggle in Admin Settings and can be restored. Deployment resilience includes robust database initialization with timeouts, error handling for PostgreSQL session store, and lazy-loading in production.
 
 ### System Design Choices
