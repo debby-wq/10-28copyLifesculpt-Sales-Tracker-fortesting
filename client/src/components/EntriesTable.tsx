@@ -7,6 +7,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
@@ -47,6 +49,7 @@ interface Entry {
   netTotal: number;
   tips?: number;
   note?: string;
+  isInsideSale?: boolean;
 }
 
 interface EntriesTableProps {
@@ -55,6 +58,8 @@ interface EntriesTableProps {
   onEdit: (entry: Entry) => void;
   commissionRate: number; // percentage
   onReorder?: (entries: Entry[]) => void;
+  insideSaleCommission?: number; // fixed commission for inside sales
+  onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
 }
 
 interface SortableRowProps {
@@ -63,9 +68,11 @@ interface SortableRowProps {
   commissionRate: number;
   onDelete: (id: string) => void;
   onEdit: (entry: Entry) => void;
+  insideSaleCommission?: number;
+  onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
 }
 
-function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: SortableRowProps) {
+function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, insideSaleCommission, onToggleInsideSale }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -81,7 +88,10 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: 
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const entryCommission = Number(entry.netTotal) * (commissionRate / 100);
+  // Calculate commission: fixed for inside sales, percentage for regular sales
+  const entryCommission = entry.isInsideSale 
+    ? (insideSaleCommission || 30) 
+    : Number(entry.netTotal) * (commissionRate / 100);
 
   return (
     <TableRow
@@ -105,6 +115,31 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: 
       </TableCell>
       <TableCell className="font-mono text-sm" data-testid={`text-invoice-${entry.id}`}>
         {entry.invoice}
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          {entry.isInsideSale && (
+            <Badge variant="secondary" className="text-xs whitespace-nowrap" data-testid={`badge-inside-sale-${entry.id}`}>
+              Inside Sale
+            </Badge>
+          )}
+          {onToggleInsideSale && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center">
+                  <Checkbox
+                    checked={entry.isInsideSale || false}
+                    onCheckedChange={(checked) => onToggleInsideSale(entry.id, checked === true)}
+                    data-testid={`checkbox-toggle-inside-sale-${entry.id}`}
+                  />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Toggle Inside Sale</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
       </TableCell>
       <TableCell className="font-mono text-sm">
         {format(entry.date, 'MMM d, yyyy')}
@@ -141,7 +176,7 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: 
         {entry.tips && Number(entry.tips) > 0 ? `$${Number(entry.tips).toFixed(2)}` : '-'}
       </TableCell>
       <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
-        {commissionRate}%
+        {entry.isInsideSale ? 'Fixed' : `${commissionRate}%`}
       </TableCell>
       <TableCell className="text-right font-mono font-medium text-chart-2" data-testid={`text-commission-amount-${entry.id}`}>
         ${entryCommission.toFixed(2)}
@@ -173,7 +208,7 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit }: 
   );
 }
 
-export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReorder }: EntriesTableProps) {
+export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReorder, insideSaleCommission, onToggleInsideSale }: EntriesTableProps) {
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: {
@@ -219,6 +254,7 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReor
                 <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Invoice</TableHead>
+                <TableHead>Inside Sale</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Sales Clerk</TableHead>
@@ -241,7 +277,7 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReor
               <TableBody>
                 {entries.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={16} className="text-center text-muted-foreground h-24">
+                    <TableCell colSpan={17} className="text-center text-muted-foreground h-24">
                       No entries yet. Start tracking above!
                     </TableCell>
                   </TableRow>
@@ -256,6 +292,8 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReor
                         commissionRate={commissionRate}
                         onDelete={onDelete}
                         onEdit={onEdit}
+                        insideSaleCommission={insideSaleCommission}
+                        onToggleInsideSale={onToggleInsideSale}
                       />
                     );
                   })

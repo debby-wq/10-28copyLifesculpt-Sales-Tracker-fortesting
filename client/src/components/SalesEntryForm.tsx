@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -40,6 +41,7 @@ interface SalesEntryFormProps {
     netTotal: number;
     tips?: number;
     note?: string;
+    isInsideSale?: boolean;
   }) => void;
   disabled?: boolean;
   periodStart?: string;
@@ -61,6 +63,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   const [tax, setTax] = useState("");
   const [tips, setTips] = useState("");
   const [note, setNote] = useState("");
+  const [isInsideSale, setIsInsideSale] = useState(false);
   
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
@@ -119,6 +122,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       netTotal,
       tips: tipsAmount > 0 ? tipsAmount : undefined,
       note: note || undefined,
+      isInsideSale,
     };
     
     onAddEntry(newEntry);
@@ -132,6 +136,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     setTax("");
     setTips("");
     setNote("");
+    setIsInsideSale(false);
   };
 
   return (
@@ -298,6 +303,19 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
                 rows={2}
                 disabled={disabled}
               />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="inside-sale"
+                checked={isInsideSale}
+                onCheckedChange={(checked) => setIsInsideSale(checked === true)}
+                data-testid="checkbox-inside-sale"
+                disabled={disabled}
+              />
+              <Label htmlFor="inside-sale" className="text-sm font-normal cursor-pointer">
+                Mark as Inside Sale (fixed commission)
+              </Label>
             </div>
 
             <Button type="submit" className="w-full" data-testid="button-add-sale" disabled={disabled}>

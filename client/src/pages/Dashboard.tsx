@@ -438,6 +438,31 @@ export default function Dashboard() {
     }
   };
 
+  const handleToggleInsideSale = async (id: string, isInsideSale: boolean) => {
+    if (!canEdit) {
+      toast({
+        title: "Cannot Edit",
+        description: "Payroll is complete. Only admins can edit entries.",
+        variant: "destructive"
+      });
+      return;
+    }
+    try {
+      await fetch(`/api/sales-entries/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isInsideSale }),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+      toast({ 
+        title: isInsideSale ? "Marked as Inside Sale" : "Unmarked as Inside Sale",
+        description: "Entry updated successfully"
+      });
+    } catch (error) {
+      toast({ title: "Error toggling inside sale flag", variant: "destructive" });
+    }
+  };
+
   // Refund handlers
   const handleDeleteRefund = async (id: string) => {
     try {
@@ -631,6 +656,12 @@ export default function Dashboard() {
 
   const handleDeleteBizzfloEntry = (id: string) => {
     setBizzfloEntries(bizzfloEntries.filter(entry => entry.id !== id));
+  };
+
+  const handleToggleBizzfloInsideSale = (id: string, isInsideSale: boolean) => {
+    setBizzfloEntries(bizzfloEntries.map(entry => 
+      entry.id === id ? { ...entry, isInsideSale } : entry
+    ));
   };
   
   const handleAddCustomPayType = (type: string) => {
@@ -1095,7 +1126,6 @@ export default function Dashboard() {
             <TabsList>
               <TabsTrigger value="sales">Sales</TabsTrigger>
               <TabsTrigger value="hours">Hours</TabsTrigger>
-              <TabsTrigger value="inside">Inside Sales</TabsTrigger>
               <TabsTrigger value="refunds">Refunds</TabsTrigger>
               <TabsTrigger value="additional">Additional Pay</TabsTrigger>
               <TabsTrigger value="bizzflo">Excel Copy and Paste</TabsTrigger>
@@ -1118,14 +1148,6 @@ export default function Dashboard() {
               disabled={!canEdit}
               defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
               staffId={selectedStaffId || undefined}
-            />
-          </TabsContent>
-
-          <TabsContent value="inside">
-            <InsideSalesForm 
-              onAddEntry={handleAddInsideSale} 
-              disabled={!canEdit}
-              defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
             />
           </TabsContent>
 
@@ -1194,17 +1216,8 @@ export default function Dashboard() {
               onEdit={handleEditEntry}
               commissionRate={salesCommissionRate}
               onReorder={handleReorderEntries}
-            />
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between table-headline-bar">
-              <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
-            </div>
-            <InsideSalesTable 
-              entries={insideSalesEntries} 
-              onEdit={handleEditInsideSale}
-              onDelete={handleDeleteInsideSale}
+              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+              onToggleInsideSale={handleToggleInsideSale}
             />
           </div>
 
@@ -1260,6 +1273,7 @@ export default function Dashboard() {
                 onCopyToSales={handleCopyToSales}
                 onDelete={handleDeleteBizzfloEntry}
                 isAdmin={isAdmin}
+                onToggleInsideSale={handleToggleBizzfloInsideSale}
               />
             </div>
           )}

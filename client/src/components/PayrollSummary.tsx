@@ -32,6 +32,7 @@ interface InsideSaleEntry {
 
 interface SalesEntry {
   netTotal: number | string;
+  isInsideSale?: boolean;
 }
 
 interface PayrollSummaryProps {
@@ -91,39 +92,61 @@ export function PayrollSummary({
   }
   
   // Calculate sales commission by processing entries in order (order-based tiered commission)
+  // Inside sales count towards running total but use fixed commission
   let runningTotal = 0;
-  let salesCommission = 0;
+  let regularSalesCommission = 0;
+  let insideSalesCommissionFromEntries = 0;
+  let insideSalesCount = 0;
+  let insideSalesTotalAmount = 0;
   
   (salesEntries || []).forEach(entry => {
     const saleAmount = Number(entry.netTotal || 0);
-    const previousTotal = runningTotal;
-    runningTotal += saleAmount;
     
-    // Determine commission for this entry based on threshold
-    if (previousTotal >= settings.threshold) {
-      // Already past threshold - full tier rate
-      salesCommission += saleAmount * (settings.tierCommission / 100);
-    } else if (runningTotal > settings.threshold) {
-      // This sale crosses the threshold - split calculation
-      const amountBeforeThreshold = settings.threshold - previousTotal;
-      const amountAfterThreshold = saleAmount - amountBeforeThreshold;
-      salesCommission += amountBeforeThreshold * (settings.baseCommission / 100);
-      salesCommission += amountAfterThreshold * (settings.tierCommission / 100);
+    if (entry.isInsideSale) {
+      // Inside sale: fixed commission, but counts towards running total
+      insideSalesCommissionFromEntries += settings.insideSaleCommission;
+      insideSalesCount++;
+      insideSalesTotalAmount += saleAmount;
+      runningTotal += saleAmount;
     } else {
-      // Before threshold - base rate
-      salesCommission += saleAmount * (settings.baseCommission / 100);
+      // Regular sale: tiered commission based on running total
+      const previousTotal = runningTotal;
+      runningTotal += saleAmount;
+      
+      // Determine commission for this entry based on threshold
+      if (previousTotal >= settings.threshold) {
+        // Already past threshold - full tier rate
+        regularSalesCommission += saleAmount * (settings.tierCommission / 100);
+      } else if (runningTotal > settings.threshold) {
+        // This sale crosses the threshold - split calculation
+        const amountBeforeThreshold = settings.threshold - previousTotal;
+        const amountAfterThreshold = saleAmount - amountBeforeThreshold;
+        regularSalesCommission += amountBeforeThreshold * (settings.baseCommission / 100);
+        regularSalesCommission += amountAfterThreshold * (settings.tierCommission / 100);
+      } else {
+        // Before threshold - base rate
+        regularSalesCommission += saleAmount * (settings.baseCommission / 100);
+      }
     }
   });
   
-  // Determine the display rate (what rate would apply to the next sale)
+  // Calculate commission from old inside sales entries (for backwards compatibility)
+  const oldInsideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + entry.commission, 0);
+  const oldInsideSalesCount = insideSalesEntries.length;
+  const oldInsideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  
+  // Total inside sales commission (new + old)
+  const insideSalesCommission = insideSalesCommissionFromEntries + oldInsideSalesCommission;
+  const totalInsideSalesCount = insideSalesCount + oldInsideSalesCount;
+  const totalInsideSalesAmount = insideSalesTotalAmount + oldInsideSalesTotalAmount;
+  
+  // Total sales commission
+  const salesCommission = regularSalesCommission;
+  
+  // Determine the display rate (what rate would apply to the next regular sale)
   const salesCommissionRate = runningTotal >= settings.threshold 
     ? settings.tierCommission 
     : settings.baseCommission;
-  
-  // Calculate inside sales commission (sum of actual commission amounts)
-  const insideSalesCount = insideSalesEntries.length;
-  const insideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + entry.commission, 0);
-  const insideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
   
   // Calculate additional pay total and breakdown by category
   const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
@@ -236,7 +259,7 @@ export function PayrollSummary({
             <Separator />
             
             {/* Inside Sales Commission */}
-            {insideSalesCount > 0 && (
+            {totalInsideSalesCount > 0 && (
               <>
                 <div>
                   <div className="flex justify-between items-center mb-2">
@@ -247,8 +270,8 @@ export function PayrollSummary({
                   </div>
                   <div className="text-xs text-muted-foreground">
                     <div className="flex justify-between">
-                      <span>{insideSalesCount} inside sale{insideSalesCount !== 1 ? 's' : ''} (${insideSalesTotalAmount.toLocaleString()} total)</span>
-                      <span>@ ${settings.insideSaleCommission} each</span>
+                      <span>{totalInsideSalesCount} inside sale{totalInsideSalesCount !== 1 ? 's' : ''} (${totalInsideSalesAmount.toLocaleString()} total)</span>
+                      <span>@ ${settings.insideSaleCommission.toFixed(2)} each</span>
                     </div>
                   </div>
                 </div>

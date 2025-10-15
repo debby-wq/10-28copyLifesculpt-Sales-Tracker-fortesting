@@ -28,6 +28,8 @@ The system supports biweekly payroll periods with configurable start dates. It i
 
 **Staff Settings Integration:** The payroll summary, commission display, and Excel export now correctly use each staff member's actual pay rate, commission tiers, and threshold settings from the database (previously used hardcoded mock values).
 
+**Inside Sales Consolidation:** Inside sales have been integrated into the regular sales log with a flagging system. Sales can be marked as "inside sales" either during manual entry or after import from Excel. Inside sales receive a fixed commission (configurable per staff member) but still count towards the running total for tier commission calculation. The payroll summary maintains a separate breakdown showing regular vs inside sales commission. The separate "Inside Sales" tab has been removed.
+
 Payroll calculations combine all components, accounting for refund balances. All calculations (commission tracker, running totals, total sales) use net totals rather than gross totals. Historical payroll viewing is supported, with past periods editable by admins. Default location auto-fill streamlines data entry. Admins can reset user passwords securely. Custom notes can be added to Excel imports, and the Excel parser supports multiple date and number formats. Payroll periods can be archived (soft delete) with password confirmation to preserve data while hiding periods from normal views; archived periods are accessible via a toggle in Admin Settings and can be restored. Deployment resilience includes robust database initialization with timeouts, error handling for PostgreSQL session store, and lazy-loading in production.
 
 ### System Design Choices

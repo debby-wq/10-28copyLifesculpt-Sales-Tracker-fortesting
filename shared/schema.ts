@@ -37,6 +37,7 @@ export const salesEntries = pgTable("sales_entries", {
   netTotal: numeric("net_total", { precision: 12, scale: 2 }).notNull(),
   tips: numeric("tips", { precision: 12, scale: 2 }),
   note: text("note"),
+  isInsideSale: boolean("is_inside_sale").notNull().default(false),
 });
 
 export const insideSalesEntries = pgTable("inside_sales_entries", {
@@ -117,6 +118,7 @@ export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id
   netTotal: z.union([z.string(), z.number()]).transform(val => String(val)),
   tips: z.union([z.string(), z.number(), z.undefined()]).transform(val => val === undefined ? undefined : String(val)).optional(),
   note: z.string().optional(),
+  isInsideSale: z.boolean().optional(),
 });
 export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),

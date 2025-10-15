@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -28,6 +29,7 @@ interface BizzfloEntry {
   tax: number;
   netTotal: number;
   note?: string;
+  isInsideSale?: boolean;
 }
 
 interface SalesEntry {
@@ -50,6 +52,7 @@ interface BizzfloEntriesTableProps {
   onCopyToSales: (entry: BizzfloEntry) => void;
   onDelete: (id: string) => void;
   isAdmin: boolean;
+  onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
 }
 
 export function BizzfloEntriesTable({
@@ -58,6 +61,7 @@ export function BizzfloEntriesTable({
   onCopyToSales,
   onDelete,
   isAdmin,
+  onToggleInsideSale,
 }: BizzfloEntriesTableProps) {
   // Check match status: "matched", "partial", or "missing"
   const getMatchStatus = (bizzfloEntry: BizzfloEntry): "matched" | "partial" | "missing" => {
@@ -95,6 +99,7 @@ export function BizzfloEntriesTable({
         <TableHeader>
           <TableRow>
             <TableHead>Status</TableHead>
+            <TableHead>Inside Sale</TableHead>
             <TableHead>Location</TableHead>
             <TableHead>Invoice</TableHead>
             <TableHead>Date</TableHead>
@@ -153,6 +158,31 @@ export function BizzfloEntriesTable({
                       </TooltipContent>
                     </Tooltip>
                   )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    {entry.isInsideSale && (
+                      <Badge variant="secondary" className="text-xs whitespace-nowrap">
+                        Inside Sale
+                      </Badge>
+                    )}
+                    {onToggleInsideSale && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="flex items-center">
+                            <Checkbox
+                              checked={entry.isInsideSale || false}
+                              onCheckedChange={(checked) => onToggleInsideSale(entry.id, checked === true)}
+                              data-testid={`checkbox-inside-sale-bizzflo-${entry.id}`}
+                            />
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Mark as Inside Sale</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell>{entry.location}</TableCell>
                 <TableCell className="font-medium">{entry.invoice}</TableCell>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -52,6 +53,7 @@ interface Entry {
   netTotal: number;
   tips?: number;
   note?: string;
+  isInsideSale?: boolean;
 }
 
 interface EditSalesDialogProps {
@@ -74,6 +76,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
   const [tax, setTax] = useState("");
   const [tips, setTips] = useState("");
   const [note, setNote] = useState("");
+  const [isInsideSale, setIsInsideSale] = useState(false);
   
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
@@ -95,6 +98,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       setTax(entry.tax.toString());
       setTips(entry.tips?.toString() || "");
       setNote(entry.note || "");
+      setIsInsideSale(entry.isInsideSale || false);
     }
   }, [entry]);
 
@@ -168,6 +172,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       netTotal,
       tips: tipsAmount > 0 ? tipsAmount : undefined,
       note,
+      isInsideSale,
     };
     
     onSave(updatedEntry);
@@ -312,6 +317,18 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
                 placeholder="0.00"
                 data-testid="input-edit-tips"
               />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="edit-inside-sale"
+                checked={isInsideSale}
+                onCheckedChange={(checked) => setIsInsideSale(checked === true)}
+                data-testid="checkbox-edit-inside-sale"
+              />
+              <Label htmlFor="edit-inside-sale" className="cursor-pointer">
+                This is an inside sale (fixed commission)
+              </Label>
             </div>
 
             <div className="space-y-2">
