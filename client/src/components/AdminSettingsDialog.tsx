@@ -1082,10 +1082,9 @@ export function AdminSettingsDialog() {
                 {payrollPeriodsList && payrollPeriodsList.length > 0 ? (
                   <div className="space-y-2">
                     {payrollPeriodsList.map((period: any) => {
-                      const startDate = new Date(period.startDate);
-                      const endDate = new Date(period.endDate);
-                      const payDate = new Date(period.payDate);
-                      const periodLabel = `${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`;
+                      // Parse dates as UTC to avoid timezone shifting
+                      const periodLabel = `${format(parseISO(period.startDate), 'MM/dd/yyyy')} - ${format(parseISO(period.endDate), 'MM/dd/yyyy')}`;
+                      const payDateFormatted = format(parseISO(period.payDate), 'MM/dd/yyyy');
                       const isArchived = period.isArchived;
                       
                       return (
@@ -1107,7 +1106,7 @@ export function AdminSettingsDialog() {
                                 )}
                               </div>
                               <p className="text-sm text-muted-foreground">
-                                Pay Date: {payDate.toLocaleDateString()}
+                                Pay Date: {payDateFormatted}
                               </p>
                             </div>
                             <div className="flex gap-1">
