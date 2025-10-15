@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -14,45 +13,84 @@ import {
 import { Clock, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LOCATIONS } from "@shared/constants";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const HOUR_TYPES = [
   { value: "regular", label: "Regular" },
   { value: "pto", label: "PTO" },
   { value: "wfh", label: "Work From Home" },
-  { value: "events", label: "Events" },
+  { value: "event", label: "Events" },
   { value: "other", label: "Other" },
 ];
 
 interface HoursEntryFormProps {
   disabled?: boolean;
   defaultLocation?: string;
+  staffId?: string;
 }
 
-export function HoursEntryForm({ disabled = false, defaultLocation }: HoursEntryFormProps) {
+export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: HoursEntryFormProps) {
   const { toast } = useToast();
   const [hours, setHours] = useState("");
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [notes, setNotes] = useState("");
 
   // Update location when defaultLocation changes
   useEffect(() => {
     setLocation(defaultLocation ?? "");
   }, [defaultLocation]);
 
+  const createHoursMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", "/api/hours-entries", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/hours-entries"] });
+      toast({
+        title: "Hours Logged",
+        description: `${hours} hours recorded successfully at ${location}.`,
+      });
+      setLocation(defaultLocation || "");
+      setHours("");
+      setHourType("");
+      setDate(new Date().toISOString().split('T')[0]);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log hours",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Hours entry:", { hours, hourType, location, date, notes });
-    toast({
-      title: "Hours Logged",
-      description: `${hours} hours recorded successfully at ${location}.`,
-    });
-    setLocation(defaultLocation || "");
-    setHours("");
-    setHourType("");
-    setDate(new Date().toISOString().split('T')[0]);
-    setNotes("");
+    
+    if (!staffId) {
+      toast({
+        title: "Error",
+        description: "No staff member selected",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Transform single hours/hourType into the schema format
+    const hoursData = {
+      staffId,
+      date,
+      location,
+      regularHours: hourType === "regular" ? hours : "0",
+      ptoHours: hourType === "pto" ? hours : "0",
+      wfhHours: hourType === "wfh" ? hours : "0",
+      eventHours: hourType === "event" ? hours : "0",
+      otherHours: hourType === "other" ? hours : "0",
+    };
+
+    createHoursMutation.mutate(hoursData);
   };
 
   return (
@@ -130,21 +168,14 @@ export function HoursEntryForm({ disabled = false, defaultLocation }: HoursEntry
               </Select>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="hours-notes">Notes</Label>
-            <Textarea
-              id="hours-notes"
-              placeholder="Add any notes..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              data-testid="input-hours-notes"
-              disabled={disabled}
-            />
-          </div>
-          <Button type="submit" className="w-full" data-testid="button-add-hours" disabled={disabled}>
+          <Button 
+            type="submit" 
+            className="w-full" 
+            data-testid="button-add-hours" 
+            disabled={disabled || createHoursMutation.isPending}
+          >
             <Plus className="h-4 w-4 mr-2" />
-            Add Hours
+            {createHoursMutation.isPending ? "Adding..." : "Add Hours"}
           </Button>
         </form>
       </CardContent>

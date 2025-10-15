@@ -1097,6 +1097,7 @@ export default function Dashboard() {
             <HoursEntryForm 
               disabled={!canEdit}
               defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
+              staffId={selectedStaffId || undefined}
             />
           </TabsContent>
 
