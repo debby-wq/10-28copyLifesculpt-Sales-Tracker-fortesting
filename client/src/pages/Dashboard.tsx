@@ -219,7 +219,7 @@ const mockStaffSettings = {
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { user, logout } = useAuth();
+  const { user, accessibleStaff, logout } = useAuth();
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
@@ -239,6 +239,7 @@ export default function Dashboard() {
   
   // Admin and payroll completion states - now from auth context
   const isAdmin = user?.isAdmin || false;
+  const isManager = user?.role === 'manager';
 
   // Fetch all periods to determine if viewing historical data
   const { data: periods } = useQuery<PayrollPeriod[]>({
@@ -252,15 +253,17 @@ export default function Dashboard() {
 
   // Sync selectedStaffId with user's staffId when user data loads
   // For admins without a staffId, auto-select the first staff member
+  // For managers, don't auto-select - wait for them to choose
   useEffect(() => {
-    if (user?.staffId) {
-      // Non-admin or admin with linked staffId: use their linked staff
+    if (user?.staffId && !isManager) {
+      // Regular staff user: use their linked staff
       setSelectedStaffId(user.staffId);
-    } else if (user?.isAdmin && staffList && staffList.length > 0 && selectedStaffId === null) {
+    } else if (user?.isAdmin && !isManager && staffList && staffList.length > 0 && selectedStaffId === null) {
       // Admin without linked staffId: auto-select first staff member from real staff list
       setSelectedStaffId(staffList[0].id);
     }
-  }, [user?.staffId, user?.isAdmin, selectedStaffId, staffList]);
+    // Managers must manually select from their accessible staff - no auto-select
+  }, [user?.staffId, user?.isAdmin, isManager, selectedStaffId, staffList]);
 
   const today = new Date();
   const currentPeriodInDb = periods?.find(period => 
@@ -1105,6 +1108,25 @@ export default function Dashboard() {
     : actualStaffSettings.baseCommission;
   const totalCommission = (totalSales + totalInsideSales) * (salesCommissionRate / 100);
 
+  // Show staff selector screen for managers who haven't selected
+  if (isManager && !selectedStaffId && accessibleStaff.length > 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-4">
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-semibold">Select Staff Member</h1>
+            <p className="text-muted-foreground">Choose which staff member's data you want to view</p>
+          </div>
+          <StaffSelector 
+            staff={accessibleStaff}
+            selectedStaffId={selectedStaffId || ""}
+            onSelectStaff={setSelectedStaffId}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -1113,9 +1135,9 @@ export default function Dashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4 flex-wrap">
               <h1 className="text-2xl font-semibold">Commission Tracker</h1>
-              {isAdmin && staffList && selectedStaffId && (
+              {(isAdmin || isManager) && selectedStaffId && (
                 <StaffSelector 
-                  staff={staffList}
+                  staff={isManager ? accessibleStaff : (staffList || [])}
                   selectedStaffId={selectedStaffId}
                   onSelectStaff={setSelectedStaffId}
                 />

@@ -1,16 +1,19 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Staff } from "@shared/schema";
 
 interface User {
   id: string;
   username: string;
   staffId: string | null;
   isAdmin: boolean;
+  role: string; // 'staff', 'manager', or 'admin'
 }
 
 interface AuthContextType {
   user: User | null;
+  accessibleStaff: Staff[];
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -20,9 +23,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [accessibleStaff, setAccessibleStaff] = useState<Staff[]>([]);
 
   // Check if user is already logged in
-  const { data, isLoading } = useQuery<{ user: User }>({
+  const { data, isLoading } = useQuery<{ user: User; accessibleStaff: Staff[] }>({
     queryKey: ["/api/auth/me"],
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -31,8 +35,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (data?.user) {
       setUser(data.user);
+      setAccessibleStaff(data.accessibleStaff || []);
     } else {
       setUser(null);
+      setAccessibleStaff([]);
     }
   }, [data]);
 
@@ -41,8 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiRequest("POST", "/api/auth/login", { username, password });
       return response.json();
     },
-    onSuccess: (data: { user: User }) => {
+    onSuccess: (data: { user: User; accessibleStaff?: Staff[] }) => {
       setUser(data.user);
+      setAccessibleStaff(data.accessibleStaff || []);
     },
   });
 
@@ -52,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       setUser(null);
+      setAccessibleStaff([]);
       queryClient.clear();
     },
   });
@@ -65,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, accessibleStaff, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

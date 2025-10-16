@@ -32,6 +32,7 @@ import {
   payrollCompletion,
   monthlyCommissionSummaries,
   locations,
+  userStaffAccess,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, lte, desc, inArray } from "drizzle-orm";
@@ -45,6 +46,12 @@ export interface IStorage {
   updateUser(id: string, user: Partial<Omit<InsertUser, 'password'>>): Promise<User>;
   updateUserPassword(id: string, hashedPassword: string): Promise<void>;
   deleteUser(id: string): Promise<void>;
+  
+  // User-Staff Access methods (for managers)
+  getUserAccessibleStaff(userId: string): Promise<Staff[]>;
+  addUserStaffAccess(userId: string, staffId: string): Promise<void>;
+  removeUserStaffAccess(userId: string, staffId: string): Promise<void>;
+  setUserStaffAccess(userId: string, staffIds: string[]): Promise<void>;
   
   // Staff methods
   getStaff(id: string): Promise<Staff | undefined>;
@@ -137,6 +144,41 @@ export class DbStorage implements IStorage {
 
   async deleteUser(id: string): Promise<void> {
     await db.delete(users).where(eq(users.id, id));
+  }
+
+  // User-Staff Access methods (for managers)
+  async getUserAccessibleStaff(userId: string): Promise<Staff[]> {
+    const accessRecords = await db
+      .select({ staff })
+      .from(userStaffAccess)
+      .innerJoin(staff, eq(userStaffAccess.staffId, staff.id))
+      .where(eq(userStaffAccess.userId, userId));
+    
+    return accessRecords.map(record => record.staff);
+  }
+
+  async addUserStaffAccess(userId: string, staffId: string): Promise<void> {
+    await db.insert(userStaffAccess).values({ userId, staffId }).onConflictDoNothing();
+  }
+
+  async removeUserStaffAccess(userId: string, staffId: string): Promise<void> {
+    await db.delete(userStaffAccess)
+      .where(and(
+        eq(userStaffAccess.userId, userId),
+        eq(userStaffAccess.staffId, staffId)
+      ));
+  }
+
+  async setUserStaffAccess(userId: string, staffIds: string[]): Promise<void> {
+    // Remove all existing access for this user
+    await db.delete(userStaffAccess).where(eq(userStaffAccess.userId, userId));
+    
+    // Add new access records
+    if (staffIds.length > 0) {
+      await db.insert(userStaffAccess).values(
+        staffIds.map(staffId => ({ userId, staffId }))
+      );
+    }
   }
 
   // Staff methods

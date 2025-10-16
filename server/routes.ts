@@ -89,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  app.get("/api/auth/me", (req, res) => {
+  app.get("/api/auth/me", asyncHandler(async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.status(401).json({ error: "Not authenticated" });
     }
@@ -97,10 +97,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!user) {
       return res.status(401).json({ error: "Not authenticated" });
     }
+    
+    // For managers, get their accessible staff members
+    let accessibleStaff = [];
+    if (user.role === 'manager') {
+      accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+    }
+    
     // Return user without password
     const { password, ...userWithoutPassword } = user;
-    res.json({ user: userWithoutPassword });
-  });
+    res.json({ user: userWithoutPassword, accessibleStaff });
+  }));
 
   // ===== User Management Routes =====
   // Get all users (admin only)

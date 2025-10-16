@@ -9,7 +9,17 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   staffId: varchar("staff_id").references(() => staff.id),
   isAdmin: boolean("is_admin").notNull().default(false),
+  role: text("role").notNull().default('staff'), // 'staff', 'manager', or 'admin'
 });
+
+// Junction table for manager-staff relationships
+export const userStaffAccess = pgTable("user_staff_access", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+}, (table) => ({
+  uniqueUserStaff: uniqueIndex("user_staff_access_unique").on(table.userId, table.staffId),
+}));
 
 export const staff = pgTable("staff", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -171,6 +181,7 @@ export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSu
   currentRate: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
+export const insertUserStaffAccessSchema = createInsertSchema(userStaffAccess).omit({ id: true });
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -195,3 +206,5 @@ export type InsertMonthlySummary = z.infer<typeof insertMonthlySummarySchema>;
 export type MonthlySummary = typeof monthlyCommissionSummaries.$inferSelect;
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type Location = typeof locations.$inferSelect;
+export type InsertUserStaffAccess = z.infer<typeof insertUserStaffAccessSchema>;
+export type UserStaffAccess = typeof userStaffAccess.$inferSelect;
