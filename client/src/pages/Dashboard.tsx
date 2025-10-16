@@ -16,10 +16,12 @@ import { CommissionDisplay } from "@/components/CommissionDisplay";
 import { PayrollSummary } from "@/components/PayrollSummary";
 import { EntriesTable } from "@/components/EntriesTable";
 import { RefundsTable } from "@/components/RefundsTable";
+import { HoursTable } from "@/components/HoursTable";
 import { EditSalesDialog } from "@/components/EditSalesDialog";
 import { EditRefundDialog } from "@/components/EditRefundDialog";
 import { EditInsideSaleDialog } from "@/components/EditInsideSaleDialog";
 import { EditAdditionalPayDialog } from "@/components/EditAdditionalPayDialog";
+import { EditHoursDialog } from "@/components/EditHoursDialog";
 import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
 import { BizzfloPasteForm } from "@/components/BizzfloPasteForm";
 import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
@@ -228,10 +230,12 @@ export default function Dashboard() {
   const [editingRefund, setEditingRefund] = useState<any | null>(null);
   const [editingInsideSale, setEditingInsideSale] = useState<any | null>(null);
   const [editingAdditionalPay, setEditingAdditionalPay] = useState<any | null>(null);
+  const [editingHours, setEditingHours] = useState<any | null>(null);
   const [showEditSalesDialog, setShowEditSalesDialog] = useState(false);
   const [showEditRefundDialog, setShowEditRefundDialog] = useState(false);
   const [showEditInsideSaleDialog, setShowEditInsideSaleDialog] = useState(false);
   const [showEditAdditionalPayDialog, setShowEditAdditionalPayDialog] = useState(false);
+  const [showEditHoursDialog, setShowEditHoursDialog] = useState(false);
   
   // Admin and payroll completion states - now from auth context
   const isAdmin = user?.isAdmin || false;
@@ -629,6 +633,43 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: ['/api/additional-pay-entries', selectedStaffId, periodStart, periodEnd] });
     } catch (error) {
       toast({ title: "Error deleting additional pay", variant: "destructive" });
+    }
+  };
+
+  const handleEditHours = (entry: any) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can edit entries.");
+      return;
+    }
+    setEditingHours(entry);
+    setShowEditHoursDialog(true);
+  };
+
+  const handleSaveHours = async (updatedEntry: any) => {
+    try {
+      await fetch(`/api/hours-entries/${updatedEntry.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedEntry),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/hours-entries', selectedStaffId, periodStart, periodEnd] });
+      toast({ title: "Hours updated successfully" });
+    } catch (error) {
+      toast({ title: "Error updating hours", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteHours = async (id: string) => {
+    if (!canEdit) {
+      alert("Payroll is complete. Only admins can delete entries.");
+      return;
+    }
+    try {
+      await fetch(`/api/hours-entries/${id}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['/api/hours-entries', selectedStaffId, periodStart, periodEnd] });
+      toast({ title: "Hours deleted successfully" });
+    } catch (error) {
+      toast({ title: "Error deleting hours", variant: "destructive" });
     }
   };
 
@@ -1271,6 +1312,17 @@ export default function Dashboard() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
+              <h2 className="text-xl font-semibold">Recent Hours</h2>
+            </div>
+            <HoursTable 
+              entries={hoursEntries} 
+              onEdit={handleEditHours}
+              onDelete={handleDeleteHours}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Additional Pay</h2>
             </div>
             <AdditionalPayTable 
@@ -1359,6 +1411,14 @@ export default function Dashboard() {
         onOpenChange={setShowEditAdditionalPayDialog}
         onSave={handleSaveAdditionalPay}
         staffId={selectedStaffId || undefined}
+      />
+
+      <EditHoursDialog
+        entry={editingHours}
+        open={showEditHoursDialog}
+        onOpenChange={setShowEditHoursDialog}
+        onSave={handleSaveHours}
+        defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
       />
     </div>
   );

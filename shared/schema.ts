@@ -31,7 +31,7 @@ export const salesEntries = pgTable("sales_entries", {
   date: timestamp("date").notNull(),
   customer: text("customer").notNull(),
   salesClerk: text("sales_clerk").notNull(),
-  itemService: text("item_service").notNull(),
+  itemService: text("item_service"),
   total: numeric("total", { precision: 12, scale: 2 }).notNull(),
   tax: numeric("tax", { precision: 12, scale: 2 }).notNull(),
   netTotal: numeric("net_total", { precision: 12, scale: 2 }).notNull(),
