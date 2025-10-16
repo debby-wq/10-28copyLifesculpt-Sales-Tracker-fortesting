@@ -20,7 +20,7 @@ The frontend is built with React 18+, TypeScript, Vite, Wouter for routing, Shad
 
 ### Feature Specifications
 
-The system supports biweekly payroll periods with configurable start dates. It implements a tiered commission structure where commissions are calculated by processing entries in sequential order to accurately handle threshold crossings, allowing for dynamic recalculations based on manual sorting of sales entries. Data entry workflows cover sales, hours, inside sales, additional pay, and refunds. 
+The system supports biweekly payroll periods with configurable start dates. It implements a tiered commission structure with **monthly reset cycles** where commissions are calculated by processing entries in sequential order to accurately handle threshold crossings. Commission tiers ($30K threshold) reset at the beginning of each calendar month. When a payroll period spans multiple months (e.g., 9/27-10/10), sales are grouped by their calendar month and each month's running total is calculated independently. The commission tracker displays separate progress bars for each month when the payroll period overlaps multiple months. Data entry workflows cover sales, hours, inside sales, additional pay, and refunds. 
 
 **Hours Logging:** Staff can log hours by date, location, and type (Regular, PTO, WFH, Events, Other). Hours are stored in the database with separate columns for each type and associated with the payroll period based on their entry date. Total hours display in the top panel quick stats, and breakdown by type appears in the payroll summary. Hours can be logged for past payroll periods as long as they are not locked.
 

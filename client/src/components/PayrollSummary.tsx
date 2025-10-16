@@ -4,6 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Wallet, ChevronDown, ChevronUp } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { format, parseISO, startOfMonth } from "date-fns";
 
 interface StaffSettings {
   payType: "hourly" | "salary";
@@ -33,6 +34,7 @@ interface InsideSaleEntry {
 interface SalesEntry {
   netTotal: number | string;
   isInsideSale?: boolean;
+  date: string | Date;
 }
 
 interface PayrollSummaryProps {
@@ -91,44 +93,78 @@ export function PayrollSummary({
     basePay = settings.payRate;
   }
   
-  // Calculate sales commission by processing entries in order (order-based tiered commission)
-  // Inside sales count towards running total but use fixed commission
-  let runningTotal = 0;
+  // Group sales entries by calendar month for commission calculation
+  // Commission tiers reset monthly, so each month is calculated separately
+  const monthlyGroups = new Map<string, SalesEntry[]>();
+  
+  (salesEntries || []).forEach(entry => {
+    const entryDate = typeof entry.date === 'string' ? parseISO(entry.date) : entry.date;
+    const monthKey = format(startOfMonth(entryDate), 'yyyy-MM');
+    
+    if (!monthlyGroups.has(monthKey)) {
+      monthlyGroups.set(monthKey, []);
+    }
+    monthlyGroups.get(monthKey)!.push(entry);
+  });
+
+  // Calculate commission per month, then sum up
   let regularSalesCommission = 0;
   let insideSalesCommissionFromEntries = 0;
   let insideSalesCount = 0;
   let insideSalesTotalAmount = 0;
+  const monthlyCommissionBreakdown: { month: string; regularCommission: number; insideCommission: number }[] = [];
   
-  (salesEntries || []).forEach(entry => {
-    const saleAmount = Number(entry.netTotal || 0);
-    
-    if (entry.isInsideSale) {
-      // Inside sale: fixed commission, but counts towards running total
-      insideSalesCommissionFromEntries += settings.insideSaleCommission;
-      insideSalesCount++;
-      insideSalesTotalAmount += saleAmount;
-      runningTotal += saleAmount;
-    } else {
-      // Regular sale: tiered commission based on running total
-      const previousTotal = runningTotal;
-      runningTotal += saleAmount;
+  Array.from(monthlyGroups.entries())
+    .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+    .forEach(([monthKey, monthEntries]) => {
+      let runningTotal = 0;
+      let monthRegularCommission = 0;
+      let monthInsideCommission = 0;
       
-      // Determine commission for this entry based on threshold
-      if (previousTotal >= settings.threshold) {
-        // Already past threshold - full tier rate
-        regularSalesCommission += saleAmount * (settings.tierCommission / 100);
-      } else if (runningTotal > settings.threshold) {
-        // This sale crosses the threshold - split calculation
-        const amountBeforeThreshold = settings.threshold - previousTotal;
-        const amountAfterThreshold = saleAmount - amountBeforeThreshold;
-        regularSalesCommission += amountBeforeThreshold * (settings.baseCommission / 100);
-        regularSalesCommission += amountAfterThreshold * (settings.tierCommission / 100);
-      } else {
-        // Before threshold - base rate
-        regularSalesCommission += saleAmount * (settings.baseCommission / 100);
-      }
-    }
-  });
+      monthEntries.forEach(entry => {
+        const saleAmount = Number(entry.netTotal || 0);
+        
+        if (entry.isInsideSale) {
+          // Inside sale: fixed commission, but counts towards running total
+          monthInsideCommission += settings.insideSaleCommission;
+          insideSalesCommissionFromEntries += settings.insideSaleCommission;
+          insideSalesCount++;
+          insideSalesTotalAmount += saleAmount;
+          runningTotal += saleAmount;
+        } else {
+          // Regular sale: tiered commission based on running total for THIS MONTH
+          const previousTotal = runningTotal;
+          runningTotal += saleAmount;
+          
+          let entryCommission = 0;
+          // Determine commission for this entry based on threshold
+          if (previousTotal >= settings.threshold) {
+            // Already past threshold - full tier rate
+            entryCommission = saleAmount * (settings.tierCommission / 100);
+          } else if (runningTotal > settings.threshold) {
+            // This sale crosses the threshold - split calculation
+            const amountBeforeThreshold = settings.threshold - previousTotal;
+            const amountAfterThreshold = saleAmount - amountBeforeThreshold;
+            entryCommission = amountBeforeThreshold * (settings.baseCommission / 100);
+            entryCommission += amountAfterThreshold * (settings.tierCommission / 100);
+          } else {
+            // Before threshold - base rate
+            entryCommission = saleAmount * (settings.baseCommission / 100);
+          }
+          
+          monthRegularCommission += entryCommission;
+          regularSalesCommission += entryCommission;
+        }
+      });
+      
+      const monthDate = parseISO(monthKey + '-01');
+      const monthLabel = format(monthDate, 'MMM yyyy');
+      monthlyCommissionBreakdown.push({
+        month: monthLabel,
+        regularCommission: monthRegularCommission,
+        insideCommission: monthInsideCommission
+      });
+    });
   
   // Calculate commission from old inside sales entries (for backwards compatibility)
   const oldInsideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + entry.commission, 0);
@@ -142,11 +178,6 @@ export function PayrollSummary({
   
   // Total sales commission
   const salesCommission = regularSalesCommission;
-  
-  // Determine the display rate (what rate would apply to the next regular sale)
-  const salesCommissionRate = runningTotal >= settings.threshold 
-    ? settings.tierCommission 
-    : settings.baseCommission;
   
   // Calculate additional pay total and breakdown by category
   const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
@@ -238,22 +269,23 @@ export function PayrollSummary({
             {/* Sales Commission */}
             <div>
               <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Sales Commission</span>
+                <span className="text-sm font-medium">Regular Sales Commission</span>
                 <span className="font-mono font-semibold" data-testid="text-sales-commission">
                   ${salesCommission.toFixed(2)}
                 </span>
               </div>
-              <div className="text-xs text-muted-foreground">
-                <div className="flex justify-between">
-                  <span>Total Sales: ${totalSales.toLocaleString()}</span>
-                  <span>@ {salesCommissionRate}%</span>
+              {monthlyCommissionBreakdown.length > 0 && (
+                <div className="text-xs text-muted-foreground space-y-1">
+                  {monthlyCommissionBreakdown.map((breakdown, idx) => (
+                    breakdown.regularCommission > 0 && (
+                      <div key={breakdown.month} className="flex justify-between">
+                        <span>{breakdown.month}:</span>
+                        <span>${breakdown.regularCommission.toFixed(2)}</span>
+                      </div>
+                    )
+                  ))}
                 </div>
-                {totalSales >= settings.threshold && (
-                  <div className="font-medium mt-1">
-                    ✓ Tier rate unlocked
-                  </div>
-                )}
-              </div>
+              )}
             </div>
             
             <Separator />
@@ -268,8 +300,22 @@ export function PayrollSummary({
                       ${insideSalesCommission.toFixed(2)}
                     </span>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    <div className="flex justify-between">
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {monthlyCommissionBreakdown.map((breakdown, idx) => (
+                      breakdown.insideCommission > 0 && (
+                        <div key={breakdown.month} className="flex justify-between">
+                          <span>{breakdown.month}:</span>
+                          <span>${breakdown.insideCommission.toFixed(2)}</span>
+                        </div>
+                      )
+                    ))}
+                    {oldInsideSalesCount > 0 && (
+                      <div className="flex justify-between">
+                        <span>Legacy entries:</span>
+                        <span>${oldInsideSalesCommission.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between pt-1 border-t">
                       <span>{totalInsideSalesCount} inside sale{totalInsideSalesCount !== 1 ? 's' : ''} (${totalInsideSalesAmount.toLocaleString()} total)</span>
                       <span>@ ${settings.insideSaleCommission.toFixed(2)} each</span>
                     </div>
