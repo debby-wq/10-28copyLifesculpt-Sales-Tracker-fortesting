@@ -420,7 +420,12 @@ export default function Dashboard() {
       }
       
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries-monthly', selectedStaffId] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+        }
+      });
       toast({ 
         title: "Sale Added",
         description: `Invoice ${entry.invoice} for $${Number(entry.netTotal).toFixed(2)} recorded at ${entry.location}`,
@@ -435,7 +440,12 @@ export default function Dashboard() {
       const response = await fetch(`/api/sales-entries/${id}`, { method: 'DELETE' });
       if (response.ok) {
         queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-        queryClient.invalidateQueries({ queryKey: ['/api/sales-entries-monthly', selectedStaffId] });
+        queryClient.invalidateQueries({ 
+          predicate: (query) => {
+            const key = query.queryKey;
+            return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+          }
+        });
         toast({ title: "Entry deleted successfully" });
       } else {
         toast({ title: "Failed to delete entry", variant: "destructive" });
@@ -462,7 +472,12 @@ export default function Dashboard() {
         body: JSON.stringify(updatedEntry),
       });
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries-monthly', selectedStaffId] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+        }
+      });
     } catch (error) {
       toast({ title: "Error updating entry", variant: "destructive" });
     }
@@ -484,7 +499,12 @@ export default function Dashboard() {
         body: JSON.stringify({ isInsideSale }),
       });
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries-monthly', selectedStaffId] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+        }
+      });
       toast({ 
         title: isInsideSale ? "Marked as Inside Sale" : "Unmarked as Inside Sale",
         description: "Entry updated successfully"
@@ -671,7 +691,12 @@ export default function Dashboard() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries-monthly', selectedStaffId] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+        }
+      });
       toast({ 
         title: "Copied to Sales", 
         description: `Invoice ${entryData.invoice} added to sales log`,
