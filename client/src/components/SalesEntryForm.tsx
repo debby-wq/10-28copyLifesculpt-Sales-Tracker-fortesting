@@ -227,14 +227,13 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="item-service">Item/Service</Label>
+              <Label htmlFor="item-service">Item/Service (optional)</Label>
               <Input
                 id="item-service"
                 placeholder="Product or service description"
                 value={itemService}
                 onChange={(e) => setItemService(e.target.value)}
                 data-testid="input-item-service"
-                required
                 disabled={disabled}
               />
             </div>

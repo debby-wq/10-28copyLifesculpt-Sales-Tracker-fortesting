@@ -264,14 +264,13 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-item-service">Item/Service</Label>
+                <Label htmlFor="edit-item-service">Item/Service (optional)</Label>
                 <Input
                   id="edit-item-service"
                   value={itemService}
                   onChange={(e) => setItemService(e.target.value)}
                   placeholder="Description"
                   data-testid="input-edit-item-service"
-                  required
                 />
               </div>
             </div>
