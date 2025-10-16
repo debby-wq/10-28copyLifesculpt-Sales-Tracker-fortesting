@@ -17,6 +17,8 @@ import {
   type InsertPayrollPeriod,
   type PayrollCompletion,
   type InsertPayrollCompletion,
+  type MonthlySummary,
+  type InsertMonthlySummary,
   type Location,
   type InsertLocation,
   users,
@@ -28,10 +30,11 @@ import {
   hoursEntries,
   payrollPeriods,
   payrollCompletion,
+  monthlyCommissionSummaries,
   locations,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gte, lte, desc } from "drizzle-orm";
+import { eq, and, gte, lte, desc, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -90,6 +93,10 @@ export interface IStorage {
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
   updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion>;
+  
+  // Monthly summary methods
+  getMonthlySummaries(staffId: string, months: string[]): Promise<MonthlySummary[]>;
+  upsertMonthlySummary(summary: InsertMonthlySummary): Promise<MonthlySummary>;
   
   // Location methods
   getAllLocations(): Promise<Location[]>;
@@ -365,6 +372,55 @@ export class DbStorage implements IStorage {
       })
       .returning();
     return result[0];
+  }
+
+  // Monthly summary methods
+  async getMonthlySummaries(staffId: string, months: string[]): Promise<MonthlySummary[]> {
+    if (months.length === 0) return [];
+    
+    const result = await db
+      .select()
+      .from(monthlyCommissionSummaries)
+      .where(
+        and(
+          eq(monthlyCommissionSummaries.staffId, staffId),
+          inArray(monthlyCommissionSummaries.month, months)
+        )
+      )
+      .orderBy(monthlyCommissionSummaries.month);
+    
+    return result;
+  }
+
+  async upsertMonthlySummary(summary: InsertMonthlySummary): Promise<MonthlySummary> {
+    // Try to find existing summary
+    const existing = await db
+      .select()
+      .from(monthlyCommissionSummaries)
+      .where(
+        and(
+          eq(monthlyCommissionSummaries.staffId, summary.staffId),
+          eq(monthlyCommissionSummaries.month, summary.month)
+        )
+      )
+      .limit(1);
+
+    if (existing.length > 0) {
+      // Update existing
+      const result = await db
+        .update(monthlyCommissionSummaries)
+        .set({ ...summary, lastUpdated: new Date() })
+        .where(eq(monthlyCommissionSummaries.id, existing[0].id))
+        .returning();
+      return result[0];
+    } else {
+      // Insert new
+      const result = await db
+        .insert(monthlyCommissionSummaries)
+        .values(summary)
+        .returning();
+      return result[0];
+    }
   }
 
   // Location methods

@@ -102,6 +102,21 @@ export const payrollCompletion = pgTable("payroll_completion", {
   uniqueStaffPeriod: uniqueIndex("payroll_completion_staff_period_unique").on(table.staffId, table.periodId),
 }));
 
+export const monthlyCommissionSummaries = pgTable("monthly_commission_summaries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  month: varchar("month", { length: 7 }).notNull(), // Format: "2025-09"
+  totalSales: numeric("total_sales", { precision: 12, scale: 2 }).notNull(),
+  baseCommission: numeric("base_commission", { precision: 12, scale: 2 }).notNull(),
+  tierCommission: numeric("tier_commission", { precision: 12, scale: 2 }).notNull(),
+  totalCommission: numeric("total_commission", { precision: 12, scale: 2 }).notNull(),
+  currentRate: numeric("current_rate", { precision: 5, scale: 2 }).notNull(), // 5 or 10
+  thresholdReached: boolean("threshold_reached").notNull().default(false),
+  lastUpdated: timestamp("last_updated").notNull().defaultNow(),
+}, (table) => ({
+  uniqueStaffMonth: uniqueIndex("monthly_summary_staff_month_unique").on(table.staffId, table.month),
+}));
+
 export const locations = pgTable("locations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull().unique(),
@@ -148,6 +163,13 @@ export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit
   payDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
 });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
+export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSummaries).omit({ id: true, lastUpdated: true }).extend({
+  totalSales: z.union([z.string(), z.number()]).transform(val => String(val)),
+  baseCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+  tierCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+  totalCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+  currentRate: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 
 // Types
@@ -169,5 +191,7 @@ export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
 export type InsertPayrollCompletion = z.infer<typeof insertPayrollCompletionSchema>;
 export type PayrollCompletion = typeof payrollCompletion.$inferSelect;
+export type InsertMonthlySummary = z.infer<typeof insertMonthlySummarySchema>;
+export type MonthlySummary = typeof monthlyCommissionSummaries.$inferSelect;
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type Location = typeof locations.$inferSelect;
