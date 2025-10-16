@@ -52,7 +52,7 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
   }, 0);
 
   return (
-    <div className="space-y-4">
+    <>
       <div className="border rounded-lg overflow-x-auto">
         <Table>
           <TableHeader>
@@ -127,12 +127,12 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
       </div>
 
       {/* Running Total */}
-      <div className="flex justify-end gap-2 text-sm">
+      <div className="flex justify-end gap-2 text-sm mt-2">
         <span className="text-muted-foreground">Total Hours:</span>
         <span className="font-semibold" data-testid="text-total-hours">
           {totalHours.toFixed(1)}
         </span>
       </div>
-    </div>
+    </>
   );
 }

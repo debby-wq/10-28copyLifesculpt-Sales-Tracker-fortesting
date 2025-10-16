@@ -42,7 +42,7 @@ export function AdditionalPayTable({ entries, onEdit, onDelete }: AdditionalPayT
   const totalAmount = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
 
   return (
-    <div className="space-y-4">
+    <>
       <div className="border rounded-lg overflow-x-auto">
         <Table>
           <TableHeader>
@@ -111,12 +111,12 @@ export function AdditionalPayTable({ entries, onEdit, onDelete }: AdditionalPayT
       </div>
 
       {/* Running Total */}
-      <div className="flex justify-end gap-2 text-sm">
+      <div className="flex justify-end gap-2 text-sm mt-2">
         <span className="text-muted-foreground">Total Additional Pay:</span>
         <span className="font-semibold" data-testid="text-total-additional-pay">
           ${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
       </div>
-    </div>
+    </>
   );
 }
