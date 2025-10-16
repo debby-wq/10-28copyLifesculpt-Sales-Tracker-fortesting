@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TrendingUp, ChevronDown, ChevronUp } from "lucide-react";
 import { format, parseISO, startOfMonth, isSameMonth } from "date-fns";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface SalesEntry {
   netTotal: number | string;
@@ -94,6 +97,8 @@ export function CommissionDisplay({
       };
     });
 
+  const [isOpen, setIsOpen] = useState(true);
+
   // If no sales, show empty state
   if (monthlyData.length === 0) {
     return (
@@ -113,75 +118,104 @@ export function CommissionDisplay({
     );
   }
 
+  // Calculate total commission for display
+  const totalCommission = monthlyData.reduce((sum, data) => sum + data.totalCommission, 0);
+
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5" />
-          Commission Tracker
+        <CardTitle className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5" />
+            Commission Tracker
+          </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        {monthlyData.map((monthData, index) => (
-          <div key={monthData.monthLabel} className={index > 0 ? "pt-6 border-t" : ""}>
-            <div className="text-sm font-semibold mb-4" data-testid={`text-month-label-${index}`}>
-              {monthData.monthLabel}
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm mb-2">
-                  <span className="text-muted-foreground">Monthly Sales Progress</span>
-                  <span className="font-mono font-medium" data-testid={`text-monthly-sales-${index}`}>
-                    ${monthData.runningTotal.toLocaleString()} / ${threshold.toLocaleString()}
-                  </span>
-                </div>
-                <Progress value={Math.min(monthData.progressPercentage, 100)} className="h-2" />
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Current Rate</span>
-                  <span className="text-lg font-semibold font-mono" data-testid={`text-commission-rate-${index}`}>
-                    {monthData.currentRate}%
-                  </span>
-                </div>
-                
-                {monthData.runningTotal < threshold && (
-                  <div className="text-sm text-muted-foreground">
-                    ${monthData.remainingToThreshold.toLocaleString()} until {tierRate}% commission rate
-                  </div>
-                )}
-                
-                {monthData.runningTotal >= threshold && (
-                  <div className="text-sm font-medium">
-                    ✓ {tierRate}% commission rate unlocked!
-                  </div>
-                )}
-              </div>
+      <CardContent className="space-y-4">
+        {/* Total Commission - Always Visible */}
+        <div className="pb-4 border-b">
+          <div className="flex justify-between items-center">
+            <span className="font-semibold">Total Commission</span>
+            <span className="text-2xl font-bold font-mono text-primary" data-testid="text-total-commission">
+              ${totalCommission.toFixed(2)}
+            </span>
+          </div>
+        </div>
 
-              <div className="pt-2 border-t">
+        {/* Collapsible Details */}
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="w-full justify-between" data-testid="button-toggle-commission-details">
+              <span className="text-sm font-medium">
+                {isOpen ? "Hide Details" : "Show Details"}
+              </span>
+              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </Button>
+          </CollapsibleTrigger>
+          
+          <CollapsibleContent className="space-y-6 pt-4">
+            {monthlyData.map((monthData, index) => (
+              <div key={monthData.monthLabel} className={index > 0 ? "pt-6 border-t" : ""}>
+                <div className="text-sm font-semibold mb-4" data-testid={`text-month-label-${index}`}>
+                  {monthData.monthLabel}
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-sm mb-2">
+                      <span className="text-muted-foreground">Monthly Sales Progress</span>
+                      <span className="font-mono font-medium" data-testid={`text-monthly-sales-${index}`}>
+                        ${monthData.runningTotal.toLocaleString()} / ${threshold.toLocaleString()}
+                      </span>
+                    </div>
+                    <Progress value={Math.min(monthData.progressPercentage, 100)} className="h-2" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Current Rate</span>
+                      <span className="text-lg font-semibold font-mono" data-testid={`text-commission-rate-${index}`}>
+                        {monthData.currentRate}%
+                      </span>
+                    </div>
+                    
+                    {monthData.runningTotal < threshold && (
+                      <div className="text-sm text-muted-foreground">
+                        ${monthData.remainingToThreshold.toLocaleString()} until {tierRate}% commission rate
+                      </div>
+                    )}
+                    
+                    {monthData.runningTotal >= threshold && (
+                      <div className="text-sm font-medium">
+                        ✓ {tierRate}% commission rate unlocked!
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Estimated Commission</span>
+                      <span className="text-xl font-semibold font-mono" data-testid={`text-commission-amount-${index}`}>
+                        ${monthData.totalCommission.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+            
+            {monthlyData.length > 1 && (
+              <div className="pt-4 border-t">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Estimated Commission</span>
-                  <span className="text-xl font-semibold font-mono" data-testid={`text-commission-amount-${index}`}>
-                    ${monthData.totalCommission.toFixed(2)}
+                  <span className="text-sm font-semibold">Total Period Commission</span>
+                  <span className="text-2xl font-semibold font-mono" data-testid="text-total-period-commission">
+                    ${totalCommission.toFixed(2)}
                   </span>
                 </div>
               </div>
-            </div>
-          </div>
-        ))}
-        
-        {monthlyData.length > 1 && (
-          <div className="pt-4 border-t">
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-semibold">Total Period Commission</span>
-              <span className="text-2xl font-semibold font-mono" data-testid="text-total-period-commission">
-                ${monthlyData.reduce((sum, data) => sum + data.totalCommission, 0).toFixed(2)}
-              </span>
-            </div>
-          </div>
-        )}
+            )}
+          </CollapsibleContent>
+        </Collapsible>
       </CardContent>
     </Card>
   );
