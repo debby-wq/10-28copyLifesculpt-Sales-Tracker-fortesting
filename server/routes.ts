@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { passport } from "./passport";
 import type { User } from "@shared/schema";
+import { updateAffectedMonthlySummaries } from "./services/commission";
 import {
   insertStaffSchema,
   insertSalesEntrySchema,
@@ -423,6 +424,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const entry = await storage.createSalesEntry(validated);
+    
+    // Update monthly commission summary
+    await updateAffectedMonthlySummaries(storage, validated.staffId, [new Date(validated.date)]);
+    
     res.json(entry);
   }));
 
@@ -458,6 +463,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const entry = await storage.updateSalesEntry(req.params.id, validated);
+    
+    // Update monthly commission summary for affected months
+    const affectedDates = [];
+    if (validated.date) {
+      affectedDates.push(new Date(validated.date)); // New date
+      affectedDates.push(new Date(existingEntry.date)); // Old date
+    } else {
+      affectedDates.push(new Date(existingEntry.date)); // Keep old date
+    }
+    await updateAffectedMonthlySummaries(storage, existingEntry.staffId, affectedDates);
+    
     res.json(entry);
   }));
 
@@ -468,7 +484,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Get entry before deleting to know which month to update
+    const existing = await storage.getSalesEntries(undefined, undefined, undefined);
+    const entry = existing.find(e => e.id === req.params.id);
+    
+    if (!entry) {
+      res.status(404).json({ error: "Entry not found" });
+      return;
+    }
+
     await storage.deleteSalesEntry(req.params.id);
+    
+    // Update monthly commission summary
+    await updateAffectedMonthlySummaries(storage, entry.staffId, [new Date(entry.date)]);
+    
     res.json({ success: true });
   }));
 
@@ -778,6 +807,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     await storage.deleteHoursEntry(req.params.id);
     res.json({ success: true });
+  }));
+
+  // ===== Monthly Commission Summary Routes =====
+  app.get("/api/monthly-summaries", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const staffId = req.query.staffId as string;
+    const months = req.query.months as string; // Comma-separated list
+
+    if (!staffId || !months) {
+      res.status(400).json({ error: "staffId and months are required" });
+      return;
+    }
+
+    // Authorization check: staff can only fetch their own data
+    if (!user.isAdmin && user.staffId !== staffId) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    const monthArray = months.split(',').filter(m => m.trim());
+    const summaries = await storage.getMonthlySummaries(staffId, monthArray);
+    res.json(summaries);
   }));
 
   // ===== Payroll Period Routes =====

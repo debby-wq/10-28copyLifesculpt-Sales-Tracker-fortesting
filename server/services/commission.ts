@@ -1,0 +1,147 @@
+import { type IStorage } from '../storage';
+import { type Staff, type SalesEntry } from '@shared/schema';
+import { startOfMonth, endOfMonth, parseISO, format } from 'date-fns';
+
+/**
+ * Recalculates and updates the monthly commission summary for a staff member
+ * Uses order-based commission calculation to handle tier crossings correctly
+ */
+export async function updateMonthlySummary(
+  storage: IStorage,
+  staffId: string,
+  month: string // Format: YYYY-MM
+): Promise<void> {
+  // Fetch staff settings for commission rates
+  const staff = await storage.getStaff(staffId);
+  if (!staff) {
+    throw new Error(`Staff member ${staffId} not found`);
+  }
+
+  // Parse month and get date range
+  const monthDate = parseISO(`${month}-01`);
+  const startDate = startOfMonth(monthDate);
+  const endDate = endOfMonth(monthDate);
+
+  // Fetch all sales for this staff member in this month
+  const sales = await storage.getSalesEntries(staffId, startDate, endDate);
+
+  // Sort by date and time (oldest first) for order-based calculation
+  const sortedSales = sales.sort((a, b) => {
+    const dateA = new Date(a.date).getTime();
+    const dateB = new Date(b.date).getTime();
+    return dateA - dateB;
+  });
+
+  // Calculate commission using order-based algorithm
+  const result = calculateCommission(sortedSales, staff);
+
+  // Upsert the summary
+  await storage.upsertMonthlySummary({
+    staffId,
+    month,
+    totalSales: result.totalSales.toFixed(2),
+    baseCommission: result.baseCommission.toFixed(2),
+    tierCommission: result.tierCommission.toFixed(2),
+    totalCommission: result.totalCommission.toFixed(2),
+    currentRate: result.currentRate.toFixed(2),
+    thresholdReached: result.thresholdReached,
+  });
+}
+
+/**
+ * Order-based commission calculation
+ * Processes sales sequentially to determine when threshold is crossed
+ */
+function calculateCommission(
+  sales: SalesEntry[],
+  staff: Staff
+): {
+  totalSales: number;
+  baseCommission: number;
+  tierCommission: number;
+  totalCommission: number;
+  currentRate: number;
+  thresholdReached: boolean;
+} {
+  const baseRate = parseFloat(staff.baseCommission);
+  const tierRate = parseFloat(staff.tierCommission);
+  const threshold = parseFloat(staff.threshold);
+
+  let runningTotal = 0;
+  let baseCommission = 0;
+  let tierCommission = 0;
+  let insideSalesCommission = 0;
+  let thresholdReached = false;
+
+  for (const sale of sales) {
+    const saleAmount = parseFloat(sale.netTotal);
+    
+    const previousTotal = runningTotal;
+    runningTotal += saleAmount;
+
+    // Determine commission for this sale
+    let saleCommission = 0;
+
+    if (sale.isInsideSale) {
+      // Inside sales get fixed commission (stored in staff settings)
+      saleCommission = parseFloat(staff.insideSaleCommission || '30');
+      insideSalesCommission += saleCommission;
+    } else {
+      // Regular sales use tiered calculation
+      if (previousTotal >= threshold) {
+        // Already past threshold, use tier rate
+        saleCommission = saleAmount * (tierRate / 100);
+        tierCommission += saleCommission;
+        thresholdReached = true;
+      } else if (runningTotal <= threshold) {
+        // Still below threshold, use base rate
+        saleCommission = saleAmount * (baseRate / 100);
+        baseCommission += saleCommission;
+      } else {
+        // This sale crosses the threshold
+        const amountAtBase = threshold - previousTotal;
+        const amountAtTier = runningTotal - threshold;
+        
+        const basePortionCommission = amountAtBase * (baseRate / 100);
+        const tierPortionCommission = amountAtTier * (tierRate / 100);
+        
+        saleCommission = basePortionCommission + tierPortionCommission;
+        baseCommission += basePortionCommission;
+        tierCommission += tierPortionCommission;
+        thresholdReached = true;
+      }
+    }
+  }
+
+  // Total commission includes base, tier, AND inside sales commissions
+  const totalCommission = baseCommission + tierCommission + insideSalesCommission;
+  const currentRate = thresholdReached ? tierRate : baseRate;
+
+  return {
+    totalSales: runningTotal,
+    baseCommission: Number(baseCommission.toFixed(2)),
+    tierCommission: Number(tierCommission.toFixed(2)),
+    totalCommission: Number(totalCommission.toFixed(2)),
+    currentRate,
+    thresholdReached,
+  };
+}
+
+/**
+ * Updates monthly summaries for all months affected by a date range
+ * Used when sales are added, updated, or deleted
+ */
+export async function updateAffectedMonthlySummaries(
+  storage: IStorage,
+  staffId: string,
+  affectedDates: Date[]
+): Promise<void> {
+  // Get unique months from affected dates
+  const months = new Set(affectedDates.map(date => format(date, 'yyyy-MM')));
+  
+  // Update each affected month
+  const monthArray = Array.from(months);
+  for (const month of monthArray) {
+    await updateMonthlySummary(storage, staffId, month);
+  }
+}

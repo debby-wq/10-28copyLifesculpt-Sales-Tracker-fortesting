@@ -271,17 +271,23 @@ export default function Dashboard() {
   const periodStart = activePeriod?.startDate;
   const periodEnd = activePeriod?.endDate;
 
-  // Calculate month range for commission tracker (all sales in calendar months that overlap with period)
-  const monthRangeForCommission = useMemo(() => {
-    if (!periodStart || !periodEnd) return null;
+  // Calculate months for commission tracker (all calendar months that overlap with period)
+  const commissionMonths = useMemo(() => {
+    if (!periodStart || !periodEnd) return [];
     
     const start = typeof periodStart === 'string' ? parseISO(periodStart) : periodStart;
     const end = typeof periodEnd === 'string' ? parseISO(periodEnd) : periodEnd;
     
-    return {
-      startDate: format(startOfMonth(start), 'yyyy-MM-dd'),
-      endDate: format(endOfMonth(end), 'yyyy-MM-dd')
-    };
+    const months: string[] = [];
+    let current = startOfMonth(start);
+    const lastMonth = startOfMonth(end);
+    
+    while (current <= lastMonth) {
+      months.push(format(current, 'yyyy-MM'));
+      current = new Date(current.getFullYear(), current.getMonth() + 1, 1);
+    }
+    
+    return months;
   }, [periodStart, periodEnd]);
 
   // Build query params for API calls
@@ -291,25 +297,11 @@ export default function Dashboard() {
   if (periodEnd) queryParams.append('endDate', periodEnd);
   const queryString = queryParams.toString();
 
-  // Build query params for monthly commission data (entire calendar months)
-  const monthlyQueryParams = new URLSearchParams();
-  if (selectedStaffId) monthlyQueryParams.append('staffId', selectedStaffId);
-  if (monthRangeForCommission?.startDate) monthlyQueryParams.append('startDate', monthRangeForCommission.startDate);
-  if (monthRangeForCommission?.endDate) monthlyQueryParams.append('endDate', monthRangeForCommission.endDate);
-  const monthlyQueryString = monthlyQueryParams.toString();
-
   // Fetch real data from API - filtered by staffId and period
   const { data: entriesRaw = [] } = useQuery<any[]>({
     queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
     queryFn: () => fetch(`/api/sales-entries?${queryString}`).then(res => res.json()),
     enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
-  });
-
-  // Fetch sales for entire calendar months (for commission tracker running totals)
-  const { data: monthlySalesForCommission = [] } = useQuery<any[]>({
-    queryKey: ['/api/sales-entries-monthly', selectedStaffId, monthRangeForCommission?.startDate, monthRangeForCommission?.endDate],
-    queryFn: () => fetch(`/api/sales-entries?${monthlyQueryString}`).then(res => res.json()),
-    enabled: !!selectedStaffId && !!monthRangeForCommission?.startDate && !!monthRangeForCommission?.endDate,
   });
 
   // State for manual sorting
@@ -1161,9 +1153,8 @@ export default function Dashboard() {
           />
           
           <CommissionDisplay
-            salesEntries={monthlySalesForCommission}
-            baseRate={actualStaffSettings.baseCommission}
-            tierRate={actualStaffSettings.tierCommission}
+            staffId={selectedStaffId || ''}
+            months={commissionMonths}
             threshold={actualStaffSettings.threshold}
             className="panel-commission-tracker"
           />

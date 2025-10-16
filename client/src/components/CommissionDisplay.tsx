@@ -1,106 +1,82 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, ChevronDown, ChevronUp } from "lucide-react";
-import { format, parseISO, startOfMonth, isSameMonth } from "date-fns";
+import { TrendingUp, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { format, parseISO } from "date-fns";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-interface SalesEntry {
-  netTotal: number | string;
-  date: string | Date;
-  isInsideSale?: boolean;
+interface MonthlySummary {
+  id: string;
+  staffId: string;
+  month: string; // YYYY-MM format
+  totalSales: string;
+  baseCommission: string;
+  tierCommission: string;
+  totalCommission: string;
+  currentRate: string;
+  thresholdReached: boolean;
+  lastUpdated: string;
 }
 
 interface CommissionDisplayProps {
-  salesEntries: SalesEntry[];
-  baseRate: number;
-  tierRate: number;
+  staffId: string;
+  months: string[]; // Array of YYYY-MM formatted month strings
   threshold: number;
   className?: string;
 }
 
-interface MonthlyData {
-  month: Date;
-  monthLabel: string;
-  entries: SalesEntry[];
-  runningTotal: number;
-  totalCommission: number;
-  progressPercentage: number;
-  remainingToThreshold: number;
-  currentRate: number;
-}
-
 export function CommissionDisplay({ 
-  salesEntries = [], 
-  baseRate,
-  tierRate,
+  staffId,
+  months = [], // Default to empty array
   threshold,
   className
 }: CommissionDisplayProps) {
-  // Group sales entries by calendar month
-  const monthlyGroups = new Map<string, SalesEntry[]>();
-  
-  salesEntries.forEach(entry => {
-    const entryDate = typeof entry.date === 'string' ? parseISO(entry.date) : entry.date;
-    const monthKey = format(startOfMonth(entryDate), 'yyyy-MM');
-    
-    if (!monthlyGroups.has(monthKey)) {
-      monthlyGroups.set(monthKey, []);
-    }
-    monthlyGroups.get(monthKey)!.push(entry);
-  });
-
-  // Calculate commission for each month
-  const monthlyData: MonthlyData[] = Array.from(monthlyGroups.entries())
-    .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
-    .map(([monthKey, entries]) => {
-      let runningTotal = 0;
-      let totalCommission = 0;
-      
-      entries.forEach(entry => {
-        const saleAmount = Number(entry.netTotal || 0);
-        const previousTotal = runningTotal;
-        runningTotal += saleAmount;
-        
-        // Determine commission for this entry based on threshold
-        if (previousTotal >= threshold) {
-          // Already past threshold - full tier rate
-          totalCommission += saleAmount * (tierRate / 100);
-        } else if (runningTotal > threshold) {
-          // This sale crosses the threshold - split calculation
-          const amountBeforeThreshold = threshold - previousTotal;
-          const amountAfterThreshold = saleAmount - amountBeforeThreshold;
-          totalCommission += amountBeforeThreshold * (baseRate / 100);
-          totalCommission += amountAfterThreshold * (tierRate / 100);
-        } else {
-          // Before threshold - base rate
-          totalCommission += saleAmount * (baseRate / 100);
-        }
-      });
-      
-      const monthDate = parseISO(monthKey + '-01');
-      const monthLabel = format(monthDate, 'MMMM yyyy');
-      const progressPercentage = (runningTotal / threshold) * 100;
-      const remainingToThreshold = threshold - runningTotal;
-      const currentRate = runningTotal >= threshold ? tierRate : baseRate;
-      
-      return {
-        month: monthDate,
-        monthLabel,
-        entries,
-        runningTotal,
-        totalCommission,
-        progressPercentage,
-        remainingToThreshold,
-        currentRate
-      };
-    });
-
   const [isOpen, setIsOpen] = useState(true);
 
-  // If no sales, show empty state
-  if (monthlyData.length === 0) {
+  // Fetch pre-calculated monthly summaries from API
+  const { data: summaries = [], isLoading } = useQuery<MonthlySummary[]>({
+    queryKey: ['/api/monthly-summaries', staffId, months.join(',')],
+    queryFn: async () => {
+      if (!staffId || months.length === 0) return [];
+      const monthsParam = months.join(',');
+      const response = await fetch(`/api/monthly-summaries?staffId=${staffId}&months=${monthsParam}`);
+      if (!response.ok) throw new Error('Failed to fetch monthly summaries');
+      return response.json();
+    },
+    enabled: !!staffId && months.length > 0,
+  });
+
+  // Sort summaries by month
+  const sortedSummaries = [...summaries].sort((a, b) => a.month.localeCompare(b.month));
+
+  // Calculate total commission
+  const totalCommission = sortedSummaries.reduce(
+    (sum, summary) => sum + parseFloat(summary.totalCommission || '0'), 
+    0
+  );
+
+  if (isLoading) {
+    return (
+      <Card className={className}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5" />
+            Commission Tracker
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // If no summaries, show empty state
+  if (sortedSummaries.length === 0) {
     return (
       <Card className={className}>
         <CardHeader>
@@ -118,105 +94,98 @@ export function CommissionDisplay({
     );
   }
 
-  // Calculate total commission for display
-  const totalCommission = monthlyData.reduce((sum, data) => sum + data.totalCommission, 0);
-
   return (
     <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
-            Commission Tracker
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CardHeader className="space-y-0 pb-4">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5" />
+              Commission Tracker
+            </CardTitle>
+            <CollapsibleTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0"
+                data-testid="button-toggle-commission"
+              >
+                {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+            </CollapsibleTrigger>
           </div>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Total Commission - Always Visible */}
-        <div className="pb-4 border-b">
-          <div className="flex justify-between items-center">
-            <span className="font-semibold">Total Commission</span>
-            <span className="text-2xl font-bold font-mono text-primary" data-testid="text-total-commission">
+          <div className="flex items-center justify-between pt-2">
+            <p className="text-sm text-muted-foreground">Total Commission</p>
+            <p className="text-2xl font-bold" data-testid="text-total-commission">
               ${totalCommission.toFixed(2)}
-            </span>
+            </p>
           </div>
-        </div>
+        </CardHeader>
 
-        {/* Collapsible Details */}
-        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="w-full justify-between" data-testid="button-toggle-commission-details">
-              <span className="text-sm font-medium">
-                {isOpen ? "Hide Details" : "Show Details"}
-              </span>
-              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </Button>
-          </CollapsibleTrigger>
-          
-          <CollapsibleContent className="space-y-6 pt-4">
-            {monthlyData.map((monthData, index) => (
-              <div key={monthData.monthLabel} className={index > 0 ? "pt-6 border-t" : ""}>
-                <div className="text-sm font-semibold mb-4" data-testid={`text-month-label-${index}`}>
-                  {monthData.monthLabel}
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-muted-foreground">Monthly Sales Progress</span>
-                      <span className="font-mono font-medium" data-testid={`text-monthly-sales-${index}`}>
-                        ${monthData.runningTotal.toLocaleString()} / ${threshold.toLocaleString()}
+        <CollapsibleContent>
+          <CardContent className="space-y-6">
+            {sortedSummaries.map((summary) => {
+              const monthDate = parseISO(summary.month + '-01');
+              const monthLabel = format(monthDate, 'MMMM yyyy');
+              const runningTotal = parseFloat(summary.totalSales || '0');
+              const commission = parseFloat(summary.totalCommission || '0');
+              const progressPercentage = (runningTotal / threshold) * 100;
+              const remainingToThreshold = threshold - runningTotal;
+              const currentRate = parseFloat(summary.currentRate || '0');
+
+              return (
+                <div 
+                  key={summary.month} 
+                  className="space-y-3"
+                  data-testid={`commission-month-${summary.month}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-semibold">{monthLabel}</h4>
+                    <div className="text-sm">
+                      <span className="text-muted-foreground">Commission: </span>
+                      <span className="font-semibold" data-testid={`text-commission-${summary.month}`}>
+                        ${commission.toFixed(2)}
                       </span>
                     </div>
-                    <Progress value={Math.min(monthData.progressPercentage, 100)} className="h-2" />
                   </div>
-                  
+
                   <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Current Rate</span>
-                      <span className="text-lg font-semibold font-mono" data-testid={`text-commission-rate-${index}`}>
-                        {monthData.currentRate}%
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Running Total</span>
+                      <span data-testid={`text-running-total-${summary.month}`}>
+                        ${runningTotal.toFixed(2)} / ${threshold.toFixed(0)}
                       </span>
                     </div>
-                    
-                    {monthData.runningTotal < threshold && (
-                      <div className="text-sm text-muted-foreground">
-                        ${monthData.remainingToThreshold.toLocaleString()} until {tierRate}% commission rate
-                      </div>
-                    )}
-                    
-                    {monthData.runningTotal >= threshold && (
-                      <div className="text-sm font-medium">
-                        ✓ {tierRate}% commission rate unlocked!
-                      </div>
-                    )}
+                    <Progress 
+                      value={Math.min(progressPercentage, 100)} 
+                      className="h-2"
+                      data-testid={`progress-${summary.month}`}
+                    />
                   </div>
 
-                  <div className="pt-2 border-t">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Estimated Commission</span>
-                      <span className="text-xl font-semibold font-mono" data-testid={`text-commission-amount-${index}`}>
-                        ${monthData.totalCommission.toFixed(2)}
+                  <div className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-muted-foreground">Current Rate: </span>
+                      <span className="font-medium" data-testid={`text-rate-${summary.month}`}>
+                        {currentRate}%
                       </span>
                     </div>
+                    {remainingToThreshold > 0 ? (
+                      <div className="text-muted-foreground">
+                        ${remainingToThreshold.toFixed(2)} to tier
+                      </div>
+                    ) : (
+                      <div className="text-green-600 dark:text-green-400 font-medium">
+                        Tier Reached! 🎉
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
-            
-            {monthlyData.length > 1 && (
-              <div className="pt-4 border-t">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-semibold">Total Period Commission</span>
-                  <span className="text-2xl font-semibold font-mono" data-testid="text-total-period-commission">
-                    ${totalCommission.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            )}
-          </CollapsibleContent>
-        </Collapsible>
-      </CardContent>
+              );
+            })}
+          </CardContent>
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   );
 }
