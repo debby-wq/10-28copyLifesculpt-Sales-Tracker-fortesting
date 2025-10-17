@@ -13,7 +13,20 @@ export async function comparePasswords(
   suppliedPassword: string,
   storedPassword: string,
 ): Promise<boolean> {
+  // Handle invalid password format (missing salt)
+  if (!storedPassword || !storedPassword.includes(".")) {
+    console.error("Invalid stored password format - missing salt");
+    return false;
+  }
+  
   const [hashedPassword, salt] = storedPassword.split(".");
+  
+  // Extra validation to ensure salt exists
+  if (!salt || !hashedPassword) {
+    console.error("Invalid stored password format - incomplete hash or salt");
+    return false;
+  }
+  
   const buf = (await scryptAsync(suppliedPassword, salt, 64)) as Buffer;
   return buf.toString("hex") === hashedPassword;
 }

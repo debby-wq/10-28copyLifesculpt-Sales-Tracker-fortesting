@@ -35,6 +35,18 @@ interface SalesEntry {
   netTotal: number | string;
   isInsideSale?: boolean;
   date: string | Date;
+  location: string;
+}
+
+interface HoursEntry {
+  id: string;
+  date: Date | string;
+  location: string;
+  regularHours: string | number;
+  ptoHours: string | number;
+  wfhHours: string | number;
+  eventHours: string | number;
+  otherHours: string | number;
 }
 
 interface PayrollSummaryProps {
@@ -44,6 +56,7 @@ interface PayrollSummaryProps {
   wfhHours: number;
   eventHours: number;
   otherHours: number;
+  hoursEntries: HoursEntry[]; // For location breakdown
   
   // Sales data
   totalSales: number;
@@ -73,6 +86,7 @@ export function PayrollSummary({
   wfhHours,
   eventHours,
   otherHours,
+  hoursEntries = [],
   totalSales,
   salesEntries = [],
   insideSalesEntries,
@@ -92,6 +106,37 @@ export function PayrollSummary({
     // Biweekly salary
     basePay = settings.payRate;
   }
+  
+  // Group hours by location
+  const hoursByLocation = hoursEntries.reduce((acc, entry) => {
+    const location = entry.location;
+    if (!acc[location]) {
+      acc[location] = { regular: 0, pto: 0, wfh: 0, event: 0, other: 0, total: 0 };
+    }
+    acc[location].regular += Number(entry.regularHours || 0);
+    acc[location].pto += Number(entry.ptoHours || 0);
+    acc[location].wfh += Number(entry.wfhHours || 0);
+    acc[location].event += Number(entry.eventHours || 0);
+    acc[location].other += Number(entry.otherHours || 0);
+    acc[location].total += Number(entry.regularHours || 0) + Number(entry.ptoHours || 0) + 
+                           Number(entry.wfhHours || 0) + Number(entry.eventHours || 0) + 
+                           Number(entry.otherHours || 0);
+    return acc;
+  }, {} as Record<string, { regular: number; pto: number; wfh: number; event: number; other: number; total: number }>);
+  
+  // Group sales by location
+  const salesByLocation = salesEntries.reduce((acc, entry) => {
+    const location = entry.location;
+    const amount = Number(entry.netTotal || 0);
+    if (!acc[location]) {
+      acc[location] = { total: 0, count: 0 };
+    }
+    if (!entry.isInsideSale) {
+      acc[location].total += amount;
+      acc[location].count += 1;
+    }
+    return acc;
+  }, {} as Record<string, { total: number; count: number }>);
   
   // Group sales entries by calendar month for commission calculation
   // Commission tiers reset monthly, so each month is calculated separately
@@ -254,6 +299,21 @@ export function PayrollSummary({
                       <span>Total Hours: {totalHours}</span>
                       <span>× ${settings.payRate}/hr</span>
                     </div>
+                    
+                    {/* Hours by Location */}
+                    {Object.keys(hoursByLocation).length > 1 && (
+                      <div className="pt-2 mt-2 border-t space-y-1">
+                        <div className="font-medium mb-1">Hours by Location:</div>
+                        {Object.entries(hoursByLocation)
+                          .sort(([a], [b]) => a.localeCompare(b))
+                          .map(([location, hours]) => (
+                            <div key={location} className="flex justify-between">
+                              <span>{location}:</span>
+                              <span>{hours.total.toFixed(1)} hrs</span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
                   </>
                 ) : (
                   <div className="flex justify-between">
@@ -284,6 +344,21 @@ export function PayrollSummary({
                       </div>
                     )
                   ))}
+                  
+                  {/* Sales by Location */}
+                  {Object.keys(salesByLocation).length > 1 && (
+                    <div className="pt-2 mt-2 border-t space-y-1">
+                      <div className="font-medium mb-1">Sales by Location:</div>
+                      {Object.entries(salesByLocation)
+                        .sort(([a], [b]) => a.localeCompare(b))
+                        .map(([location, data]) => (
+                          <div key={location} className="flex justify-between">
+                            <span>{location}:</span>
+                            <span>${data.total.toLocaleString()} ({data.count} sale{data.count !== 1 ? 's' : ''})</span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

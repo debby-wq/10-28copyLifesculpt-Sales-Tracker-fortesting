@@ -1205,6 +1205,7 @@ export default function Dashboard() {
             wfhHours={hoursData.wfh}
             eventHours={hoursData.event}
             otherHours={hoursData.other}
+            hoursEntries={hoursEntries}
             totalSales={totalSales}
             salesEntries={entries}
             insideSalesEntries={insideSalesEntries}
