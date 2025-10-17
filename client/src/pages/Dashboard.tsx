@@ -1211,6 +1211,7 @@ export default function Dashboard() {
             insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
+            refundEntries={refunds}
             tips={totalTips}
             settings={actualStaffSettings}
             className="panel-payroll-summary"

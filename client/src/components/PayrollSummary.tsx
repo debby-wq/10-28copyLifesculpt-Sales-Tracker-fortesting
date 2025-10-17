@@ -31,6 +31,16 @@ interface InsideSaleEntry {
   description?: string;
 }
 
+interface RefundEntry {
+  id: string;
+  invoice: string;
+  customer: string;
+  refundDate: Date | string;
+  amountOwed: number | string;
+  amountPaidBack: number | string;
+  datePaid?: Date | string | null;
+}
+
 interface SalesEntry {
   netTotal: number | string;
   isInsideSale?: boolean;
@@ -70,6 +80,7 @@ interface PayrollSummaryProps {
   
   // Refunds
   refundBalance: number; // total owed - total paid back
+  refundEntries: RefundEntry[]; // For detailed breakdown
   
   // Tips
   tips: number;
@@ -92,6 +103,7 @@ export function PayrollSummary({
   insideSalesEntries,
   additionalPayEntries,
   refundBalance,
+  refundEntries = [],
   tips,
   settings,
   className,
@@ -440,12 +452,51 @@ export function PayrollSummary({
             
             {/* Refunds */}
             {refundBalance > 0 && (
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-destructive">Refunds (deducted)</span>
-                <span className="font-mono font-semibold text-destructive" data-testid="text-refunds">
-                  -${refundBalance.toFixed(2)}
-                </span>
-              </div>
+              <>
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm font-medium text-destructive">Refunds (deducted)</span>
+                    <span className="font-mono font-semibold text-destructive" data-testid="text-refunds">
+                      -${refundBalance.toFixed(2)}
+                    </span>
+                  </div>
+                  {refundEntries.length > 0 && (
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      {refundEntries.map((refund) => {
+                        const owed = Number(refund.amountOwed || 0);
+                        const paidBack = Number(refund.amountPaidBack || 0);
+                        const balance = owed - paidBack;
+                        const refundDateStr = typeof refund.refundDate === 'string' 
+                          ? format(parseISO(refund.refundDate), 'MM/dd/yy')
+                          : format(refund.refundDate, 'MM/dd/yy');
+                        const paidDateStr = refund.datePaid
+                          ? (typeof refund.datePaid === 'string' 
+                            ? format(parseISO(refund.datePaid), 'MM/dd/yy')
+                            : format(refund.datePaid, 'MM/dd/yy'))
+                          : null;
+                        
+                        return (
+                          <div key={refund.id} className="flex justify-between">
+                            <span className="flex-1">
+                              {refund.invoice} - {refund.customer}
+                              <span className="text-xs ml-2">
+                                (Refund: {refundDateStr}
+                                {paidDateStr && `, Paid: ${paidDateStr}`})
+                              </span>
+                            </span>
+                            <span className="ml-2">
+                              ${owed.toFixed(2)}
+                              {paidBack > 0 && ` (-$${paidBack.toFixed(2)})`}
+                              {balance > 0 && ` = -$${balance.toFixed(2)}`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <Separator />
+              </>
             )}
           </CollapsibleContent>
         </Collapsible>

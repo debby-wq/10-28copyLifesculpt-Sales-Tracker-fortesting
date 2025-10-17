@@ -81,6 +81,7 @@ export const refunds = pgTable("refunds", {
   note: text("note"),
   amountOwed: numeric("amount_owed", { precision: 12, scale: 2 }).notNull(),
   amountPaidBack: numeric("amount_paid_back", { precision: 12, scale: 2 }).notNull().default('0'),
+  datePaid: timestamp("date_paid"),
 });
 
 export const hoursEntries = pgTable("hours_entries", {
@@ -158,6 +159,9 @@ export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true })
   refundDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
   amountOwed: z.union([z.string(), z.number()]).transform(val => String(val)),
   amountPaidBack: z.union([z.string(), z.number()]).transform(val => String(val)),
+  datePaid: z.union([z.string(), z.date(), z.null(), z.undefined()]).transform(val => 
+    val === null || val === undefined ? null : (typeof val === 'string' ? new Date(val) : val)
+  ).optional().nullable(),
 });
 export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
