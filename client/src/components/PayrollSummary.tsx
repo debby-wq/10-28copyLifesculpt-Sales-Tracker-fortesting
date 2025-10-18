@@ -476,18 +476,20 @@ export function PayrollSummary({
                           : null;
                         
                         return (
-                          <div key={refund.id} className="flex justify-between">
+                          <div key={refund.id} className="flex justify-between text-xs">
                             <span className="flex-1">
                               {refund.invoice} - {refund.customer}
-                              <span className="text-xs ml-2">
-                                (Refund: {refundDateStr}
-                                {paidDateStr && `, Paid: ${paidDateStr}`})
+                              <span className="text-muted-foreground ml-2">
+                                ({refundDateStr}{paidDateStr && `, Paid: ${paidDateStr}`})
                               </span>
+                              {paidBack > 0 && (
+                                <span className="text-muted-foreground ml-2">
+                                  [${owed.toFixed(2)} - ${paidBack.toFixed(2)} paid back]
+                                </span>
+                              )}
                             </span>
-                            <span className="ml-2">
-                              ${owed.toFixed(2)}
-                              {paidBack > 0 && ` (-$${paidBack.toFixed(2)})`}
-                              {balance > 0 && ` = -$${balance.toFixed(2)}`}
+                            <span className="text-destructive ml-2">
+                              -${balance.toFixed(2)}
                             </span>
                           </div>
                         );
