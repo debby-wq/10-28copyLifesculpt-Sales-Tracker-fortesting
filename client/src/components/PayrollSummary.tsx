@@ -224,9 +224,9 @@ export function PayrollSummary({
     });
   
   // Calculate commission from old inside sales entries (for backwards compatibility)
-  const oldInsideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + entry.commission, 0);
+  const oldInsideSalesCommission = insideSalesEntries.reduce((sum, entry) => sum + Number(entry.commission || 0), 0);
   const oldInsideSalesCount = insideSalesEntries.length;
-  const oldInsideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const oldInsideSalesTotalAmount = insideSalesEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
   
   // Total inside sales commission (new + old)
   const insideSalesCommission = insideSalesCommissionFromEntries + oldInsideSalesCommission;
@@ -237,9 +237,9 @@ export function PayrollSummary({
   const salesCommission = regularSalesCommission;
   
   // Calculate additional pay total and breakdown by category
-  const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + entry.amount, 0);
+  const additionalPay = additionalPayEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
   const additionalPayByCategory = additionalPayEntries.reduce((acc, entry) => {
-    acc[entry.category] = (acc[entry.category] || 0) + entry.amount;
+    acc[entry.category] = (acc[entry.category] || 0) + Number(entry.amount || 0);
     return acc;
   }, {} as Record<string, number>);
   
