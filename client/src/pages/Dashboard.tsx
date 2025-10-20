@@ -1268,6 +1268,9 @@ export default function Dashboard() {
             <RefundsForm 
               disabled={!canEdit}
               defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
+              staffId={selectedStaffId || undefined}
+              periodStart={periodStart}
+              periodEnd={periodEnd}
             />
           </TabsContent>
 

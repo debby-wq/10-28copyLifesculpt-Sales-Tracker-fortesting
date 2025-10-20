@@ -14,54 +14,101 @@ import {
 import { RotateCcw, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LOCATIONS } from "@shared/constants";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
 
 interface RefundsFormProps {
   disabled?: boolean;
   defaultLocation?: string;
+  staffId?: string;
+  periodStart?: string | Date;
+  periodEnd?: string | Date;
 }
 
-export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormProps) {
+export function RefundsForm({ disabled = false, defaultLocation, staffId, periodStart, periodEnd }: RefundsFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
+  const [refundDate, setRefundDate] = useState("");
   const [customer, setCustomer] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
-  const [amountPaidBack, setAmountPaidBack] = useState("");
+  const [amountPaidBack, setAmountPaidBack] = useState("0");
 
   // Update location when defaultLocation changes
   useEffect(() => {
     setLocation(defaultLocation ?? "");
   }, [defaultLocation]);
 
+  // Set default date to today or period start
+  useEffect(() => {
+    if (periodStart && !refundDate) {
+      const dateToUse = typeof periodStart === 'string' ? new Date(periodStart) : periodStart;
+      setRefundDate(format(dateToUse, 'yyyy-MM-dd'));
+    } else if (!refundDate) {
+      setRefundDate(format(new Date(), 'yyyy-MM-dd'));
+    }
+  }, [periodStart, refundDate]);
+
+  const createRefundMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", "/api/refunds", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/refunds'] });
+      toast({
+        title: "Refund Added",
+        description: `Refund for ${invoice} recorded successfully`,
+      });
+      
+      // Reset form
+      setLocation(defaultLocation || "");
+      setInvoice("");
+      setRefundDate(periodStart ? format(periodStart, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'));
+      setCustomer("");
+      setSalesClerk("");
+      setNote("");
+      setAmountOwed("");
+      setAmountPaidBack("0");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add refund",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!staffId) {
+      toast({
+        title: "Error",
+        description: "No staff member selected",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const owed = parseFloat(amountOwed) || 0;
     const paidBack = parseFloat(amountPaidBack) || 0;
     
-    console.log("Refund entry:", { 
+    createRefundMutation.mutate({
+      staffId,
       location,
-      invoice, 
-      customer, 
+      invoice,
+      refundDate: new Date(refundDate).toISOString(),
+      customer,
       salesClerk,
-      note, 
-      amountOwed: owed, 
-      amountPaidBack: paidBack 
+      note: note || null,
+      amountOwed: owed,
+      amountPaidBack: paidBack,
+      datePaid: paidBack > 0 ? new Date().toISOString() : null,
     });
-    
-    toast({
-      title: "Refund Added",
-      description: `Refund for ${invoice} recorded at ${location}. Owed: $${owed.toFixed(2)}, Paid back: $${paidBack.toFixed(2)}`,
-    });
-    
-    setLocation(defaultLocation || "");
-    setInvoice("");
-    setCustomer("");
-    setSalesClerk("");
-    setNote("");
-    setAmountOwed("");
-    setAmountPaidBack("");
   };
 
   return (
@@ -96,6 +143,21 @@ export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormPr
               </Select>
             </div>
             <div className="space-y-2">
+              <Label htmlFor="refund-date">Refund Date</Label>
+              <Input
+                id="refund-date"
+                type="date"
+                value={refundDate}
+                onChange={(e) => setRefundDate(e.target.value)}
+                data-testid="input-refund-date"
+                disabled={disabled}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
               <Label htmlFor="refund-invoice">Invoice #</Label>
               <Input
                 id="refund-invoice"
@@ -107,9 +169,6 @@ export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormPr
                 required
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="refund-customer">Customer</Label>
               <Input
@@ -122,18 +181,19 @@ export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormPr
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="refund-sales-clerk">Sales Clerk</Label>
-              <Input
-                id="refund-sales-clerk"
-                placeholder="Sales clerk name"
-                value={salesClerk}
-                onChange={(e) => setSalesClerk(e.target.value)}
-                data-testid="input-refund-sales-clerk"
-                disabled={disabled}
-                required
-              />
-            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="refund-sales-clerk">Sales Clerk</Label>
+            <Input
+              id="refund-sales-clerk"
+              placeholder="Sales clerk name"
+              value={salesClerk}
+              onChange={(e) => setSalesClerk(e.target.value)}
+              data-testid="input-refund-sales-clerk"
+              disabled={disabled}
+              required
+            />
           </div>
 
           <div className="space-y-2">
@@ -176,14 +236,18 @@ export function RefundsForm({ disabled = false, defaultLocation }: RefundsFormPr
                 onChange={(e) => setAmountPaidBack(e.target.value)}
                 data-testid="input-amount-paid-back"
                 disabled={disabled}
-                required
               />
             </div>
           </div>
 
-          <Button type="submit" className="w-full" data-testid="button-add-refund" disabled={disabled}>
+          <Button 
+            type="submit" 
+            className="w-full" 
+            data-testid="button-add-refund" 
+            disabled={disabled || createRefundMutation.isPending}
+          >
             <Plus className="h-4 w-4 mr-2" />
-            Add Refund
+            {createRefundMutation.isPending ? "Adding..." : "Add Refund"}
           </Button>
         </form>
       </CardContent>
