@@ -66,7 +66,12 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       // Reset form
       setLocation(defaultLocation || "");
       setInvoice("");
-      setRefundDate(periodStart ? format(periodStart, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'));
+      if (periodStart) {
+        const dateToUse = typeof periodStart === 'string' ? new Date(periodStart) : periodStart;
+        setRefundDate(format(dateToUse, 'yyyy-MM-dd'));
+      } else {
+        setRefundDate(format(new Date(), 'yyyy-MM-dd'));
+      }
       setCustomer("");
       setSalesClerk("");
       setNote("");
