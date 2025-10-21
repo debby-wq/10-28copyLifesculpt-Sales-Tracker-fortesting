@@ -507,17 +507,17 @@ export class DbStorage implements IStorage {
     const locationRevenues = await db
       .select({
         location: salesEntries.location,
-        revenue: sql<string>`sum(${salesEntries.netTotal})::text`,
+        revenue: sql<string>`coalesce(sum(${salesEntries.netTotal}), 0)::text`,
         count: sql<number>`count(*)::int`,
       })
       .from(salesEntries)
       .groupBy(salesEntries.location)
-      .orderBy(sql`sum(${salesEntries.netTotal}) desc`);
+      .orderBy(sql`coalesce(sum(${salesEntries.netTotal}), 0) desc`);
     
     const revenueGrowth = await db
       .select({
         month: sql<string>`to_char(${salesEntries.date}, 'YYYY-MM')`,
-        revenue: sql<string>`sum(${salesEntries.netTotal})::text`,
+        revenue: sql<string>`coalesce(sum(${salesEntries.netTotal}), 0)::text`,
       })
       .from(salesEntries)
       .groupBy(sql`to_char(${salesEntries.date}, 'YYYY-MM')`)
@@ -526,11 +526,11 @@ export class DbStorage implements IStorage {
     
     return {
       entryCounts: {
-        sales: salesCount.count,
-        insideSales: insideSalesCount.count,
-        hours: hoursCount.count,
-        additionalPay: additionalPayCount.count,
-        refunds: refundsCount.count,
+        sales: salesCount?.count || 0,
+        insideSales: insideSalesCount?.count || 0,
+        hours: hoursCount?.count || 0,
+        additionalPay: additionalPayCount?.count || 0,
+        refunds: refundsCount?.count || 0,
       },
       locationRevenues,
       revenueGrowth: revenueGrowth.reverse(),

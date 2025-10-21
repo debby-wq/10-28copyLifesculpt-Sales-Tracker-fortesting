@@ -1000,7 +1000,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== Dashboard Analytics Route =====
   app.get("/api/dashboard/analytics", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
-    if (!user?.isAdmin) {
+    if (!user || !user.isAdmin) {
       res.status(403).json({ error: "Admin access required" });
       return;
     }

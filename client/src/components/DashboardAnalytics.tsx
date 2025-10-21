@@ -16,7 +16,7 @@ interface AnalyticsData {
 }
 
 export function DashboardAnalytics() {
-  const { data: analytics, isLoading } = useQuery<AnalyticsData>({
+  const { data: analytics, isLoading, isError, error } = useQuery<AnalyticsData>({
     queryKey: ["/api/dashboard/analytics"],
   });
 
@@ -39,6 +39,19 @@ export function DashboardAnalytics() {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center space-y-2">
+          <p className="text-destructive font-medium">Failed to load analytics</p>
+          <p className="text-sm text-muted-foreground">
+            {error instanceof Error ? error.message : "Please try again later"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!analytics) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -49,11 +62,13 @@ export function DashboardAnalytics() {
 
   const { entryCounts, locationRevenues, revenueGrowth } = analytics;
 
-  const formatCurrency = (value: string) => {
+  const formatCurrency = (value: string | number) => {
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    if (isNaN(numValue)) return '$0.00';
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-    }).format(parseFloat(value));
+    }).format(numValue);
   };
 
   const formatMonth = (month: string) => {
@@ -62,16 +77,22 @@ export function DashboardAnalytics() {
     return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   };
 
-  const revenueChartData = revenueGrowth.map(item => ({
-    month: formatMonth(item.month),
-    revenue: parseFloat(item.revenue),
-  }));
+  const revenueChartData = revenueGrowth.map(item => {
+    const revenue = parseFloat(item.revenue);
+    return {
+      month: formatMonth(item.month),
+      revenue: isNaN(revenue) ? 0 : revenue,
+    };
+  });
 
-  const locationChartData = locationRevenues.map(item => ({
-    location: item.location,
-    revenue: parseFloat(item.revenue),
-    count: item.count,
-  }));
+  const locationChartData = locationRevenues.map(item => {
+    const revenue = parseFloat(item.revenue);
+    return {
+      location: item.location,
+      revenue: isNaN(revenue) ? 0 : revenue,
+      count: item.count || 0,
+    };
+  });
 
   return (
     <div className="space-y-6">
