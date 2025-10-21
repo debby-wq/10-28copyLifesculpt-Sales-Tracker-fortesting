@@ -35,7 +35,7 @@ import {
   userStaffAccess,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gte, lte, desc, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, desc, inArray, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -110,6 +110,19 @@ export interface IStorage {
   createLocation(location: InsertLocation): Promise<Location>;
   updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: string): Promise<void>;
+  
+  // Dashboard analytics methods
+  getDashboardAnalytics(): Promise<{
+    entryCounts: {
+      sales: number;
+      insideSales: number;
+      hours: number;
+      additionalPay: number;
+      refunds: number;
+    };
+    locationRevenues: Array<{ location: string; revenue: string; count: number }>;
+    revenueGrowth: Array<{ month: string; revenue: string }>;
+  }>;
 }
 
 export class DbStorage implements IStorage {
@@ -482,6 +495,46 @@ export class DbStorage implements IStorage {
 
   async deleteLocation(id: string): Promise<void> {
     await db.delete(locations).where(eq(locations.id, id));
+  }
+  
+  async getDashboardAnalytics() {
+    const [salesCount] = await db.select({ count: sql<number>`count(*)::int` }).from(salesEntries);
+    const [insideSalesCount] = await db.select({ count: sql<number>`count(*)::int` }).from(insideSalesEntries);
+    const [hoursCount] = await db.select({ count: sql<number>`count(*)::int` }).from(hoursEntries);
+    const [additionalPayCount] = await db.select({ count: sql<number>`count(*)::int` }).from(additionalPayEntries);
+    const [refundsCount] = await db.select({ count: sql<number>`count(*)::int` }).from(refunds);
+    
+    const locationRevenues = await db
+      .select({
+        location: salesEntries.location,
+        revenue: sql<string>`sum(${salesEntries.netTotal})::text`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(salesEntries)
+      .groupBy(salesEntries.location)
+      .orderBy(sql`sum(${salesEntries.netTotal}) desc`);
+    
+    const revenueGrowth = await db
+      .select({
+        month: sql<string>`to_char(${salesEntries.date}, 'YYYY-MM')`,
+        revenue: sql<string>`sum(${salesEntries.netTotal})::text`,
+      })
+      .from(salesEntries)
+      .groupBy(sql`to_char(${salesEntries.date}, 'YYYY-MM')`)
+      .orderBy(sql`to_char(${salesEntries.date}, 'YYYY-MM') desc`)
+      .limit(12);
+    
+    return {
+      entryCounts: {
+        sales: salesCount.count,
+        insideSales: insideSalesCount.count,
+        hours: hoursCount.count,
+        additionalPay: additionalPayCount.count,
+        refunds: refundsCount.count,
+      },
+      locationRevenues,
+      revenueGrowth: revenueGrowth.reverse(),
+    };
   }
 }
 
