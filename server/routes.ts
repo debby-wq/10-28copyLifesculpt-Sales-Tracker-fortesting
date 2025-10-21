@@ -997,6 +997,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   }));
 
+  // ===== Dashboard Analytics Route =====
+  app.get("/api/dashboard/analytics", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const analytics = await storage.getDashboardAnalytics();
+    res.json(analytics);
+  }));
+
   const httpServer = createServer(app);
 
   return httpServer;

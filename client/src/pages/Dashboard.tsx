@@ -30,6 +30,7 @@ import { AdditionalPayTable } from "@/components/AdditionalPayTable";
 import { AdminSettingsDialog } from "@/components/AdminSettingsDialog";
 import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { DashboardAnalytics } from "@/components/DashboardAnalytics";
 import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1134,7 +1135,7 @@ export default function Dashboard() {
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-4 flex-wrap">
-              <h1 className="text-2xl font-semibold">Commission Tracker</h1>
+              <h1 className="text-2xl font-semibold">Payroll System</h1>
               {(isAdmin || isManager) && selectedStaffId && (
                 <StaffSelector 
                   staff={isManager ? accessibleStaff : (staffList || [])}
@@ -1170,8 +1171,17 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-6 py-8">
+      {/* Main Content with Tabs */}
+      <Tabs defaultValue="tracker" className="w-full">
+        <div className="container mx-auto px-6 pt-6">
+          <TabsList data-testid="tablist-main-nav">
+            <TabsTrigger value="tracker" data-testid="tab-tracker">Commission Tracker</TabsTrigger>
+            {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard">Dashboard</TabsTrigger>}
+          </TabsList>
+        </div>
+
+        <TabsContent value="tracker" className="mt-0">
+          <main className="container mx-auto px-6 py-8">
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <QuickStatsCard
@@ -1405,7 +1415,17 @@ export default function Dashboard() {
             </div>
           )}
         </div>
-      </main>
+          </main>
+        </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="dashboard">
+            <main className="container mx-auto px-6 py-8">
+              <DashboardAnalytics />
+            </main>
+          </TabsContent>
+        )}
+      </Tabs>
       
       {/* Edit Dialogs */}
       <EditSalesDialog

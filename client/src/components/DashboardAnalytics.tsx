@@ -1,0 +1,260 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { DollarSign, FileText, Clock, Coins, Receipt, TrendingUp } from "lucide-react";
+
+interface AnalyticsData {
+  entryCounts: {
+    sales: number;
+    insideSales: number;
+    hours: number;
+    additionalPay: number;
+    refunds: number;
+  };
+  locationRevenues: Array<{ location: string; revenue: string; count: number }>;
+  revenueGrowth: Array<{ month: string; revenue: string }>;
+}
+
+export function DashboardAnalytics() {
+  const { data: analytics, isLoading } = useQuery<AnalyticsData>({
+    queryKey: ["/api/dashboard/analytics"],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Card key={i} data-testid={`skeleton-stat-card-${i}`}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Loading...</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">--</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <p className="text-muted-foreground">No analytics data available</p>
+      </div>
+    );
+  }
+
+  const { entryCounts, locationRevenues, revenueGrowth } = analytics;
+
+  const formatCurrency = (value: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(parseFloat(value));
+  };
+
+  const formatMonth = (month: string) => {
+    const [year, monthNum] = month.split('-');
+    const date = new Date(parseInt(year), parseInt(monthNum) - 1);
+    return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  };
+
+  const revenueChartData = revenueGrowth.map(item => ({
+    month: formatMonth(item.month),
+    revenue: parseFloat(item.revenue),
+  }));
+
+  const locationChartData = locationRevenues.map(item => ({
+    location: item.location,
+    revenue: parseFloat(item.revenue),
+    count: item.count,
+  }));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight" data-testid="text-analytics-title">Analytics Dashboard</h2>
+        <p className="text-muted-foreground">Overview of all entries and revenue metrics</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+        <Card data-testid="card-sales-count">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-sales-count">{entryCounts.sales}</div>
+            <p className="text-xs text-muted-foreground">Sales entries</p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-inside-sales-count">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Inside Sales</CardTitle>
+            <Coins className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-inside-sales-count">{entryCounts.insideSales}</div>
+            <p className="text-xs text-muted-foreground">Inside sales entries</p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-hours-count">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Hours Logged</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-hours-count">{entryCounts.hours}</div>
+            <p className="text-xs text-muted-foreground">Hours entries</p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-additional-pay-count">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Additional Pay</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-additional-pay-count">{entryCounts.additionalPay}</div>
+            <p className="text-xs text-muted-foreground">Additional pay entries</p>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-refunds-count">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Refunds</CardTitle>
+            <Receipt className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-refunds-count">{entryCounts.refunds}</div>
+            <p className="text-xs text-muted-foreground">Refund entries</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card data-testid="card-revenue-growth">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5" />
+              Revenue Growth
+            </CardTitle>
+            <CardDescription>Monthly revenue trends (last 12 months)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={revenueChartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis 
+                  dataKey="month" 
+                  className="text-xs"
+                  tick={{ fill: 'currentColor' }}
+                />
+                <YAxis 
+                  className="text-xs"
+                  tick={{ fill: 'currentColor' }}
+                  tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                />
+                <Tooltip 
+                  formatter={(value: number) => formatCurrency(value.toString())}
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--card))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '6px',
+                  }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="revenue" 
+                  stroke="hsl(var(--primary))" 
+                  strokeWidth={2}
+                  dot={{ fill: 'hsl(var(--primary))' }}
+                  name="Revenue"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-location-revenues">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <DollarSign className="h-5 w-5" />
+              Revenue by Location
+            </CardTitle>
+            <CardDescription>Total sales revenue per location</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={locationChartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis 
+                  dataKey="location" 
+                  className="text-xs"
+                  tick={{ fill: 'currentColor' }}
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                />
+                <YAxis 
+                  className="text-xs"
+                  tick={{ fill: 'currentColor' }}
+                  tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`}
+                />
+                <Tooltip 
+                  formatter={(value: number) => formatCurrency(value.toString())}
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--card))',
+                    border: '1px solid hsl(var(--border))',
+                    borderRadius: '6px',
+                  }}
+                />
+                <Bar 
+                  dataKey="revenue" 
+                  fill="hsl(var(--primary))" 
+                  name="Revenue"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {locationRevenues.length > 0 && (
+        <Card data-testid="card-location-details">
+          <CardHeader>
+            <CardTitle>Location Details</CardTitle>
+            <CardDescription>Detailed breakdown by location</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {locationRevenues.map((loc, index) => (
+                <div 
+                  key={loc.location} 
+                  className="flex items-center justify-between p-4 rounded-lg bg-muted/50"
+                  data-testid={`location-detail-${index}`}
+                >
+                  <div>
+                    <div className="font-medium" data-testid={`text-location-name-${index}`}>{loc.location}</div>
+                    <div className="text-sm text-muted-foreground" data-testid={`text-location-count-${index}`}>
+                      {loc.count} {loc.count === 1 ? 'sale' : 'sales'}
+                    </div>
+                  </div>
+                  <div className="text-xl font-bold" data-testid={`text-location-revenue-${index}`}>
+                    {formatCurrency(loc.revenue)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
