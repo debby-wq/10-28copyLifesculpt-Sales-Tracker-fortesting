@@ -40,6 +40,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
+import lifeSculptLogo from "@assets/Black LifeSculpt Logo_1761173293808.jpg";
 
 // Shared Entry type
 interface Entry {
@@ -1140,7 +1141,13 @@ export default function Dashboard() {
           <div className="container mx-auto px-6 py-4">
             <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
               <div className="flex items-center gap-4 flex-wrap ml-32">
-                <h1 className="text-2xl font-semibold">LifeSculpt Sales Tracker</h1>
+                <img 
+                  src={lifeSculptLogo} 
+                  alt="LifeSculpt Logo" 
+                  className="h-10 w-auto"
+                  data-testid="img-lifesculpt-logo"
+                />
+                <h1 className="text-2xl font-semibold">Sales Tracker</h1>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2 text-sm">
