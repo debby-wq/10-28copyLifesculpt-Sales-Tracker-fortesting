@@ -338,7 +338,11 @@ export default function Dashboard() {
   }, [entriesRaw]);
 
   // Use manually sorted entries if available, otherwise use chronological
-  const entries = isManualSort ? manuallySortedEntries : chronologicalEntries;
+  const allEntries = isManualSort ? manuallySortedEntries : chronologicalEntries;
+  
+  // Separate regular sales from inside sales
+  const entries = allEntries.filter(entry => !entry.isInsideSale);
+  const insideSalesFromRegular = allEntries.filter(entry => entry.isInsideSale);
 
   // Handler for reordering entries
   const handleReorderEntries = (reorderedEntries: any[]) => {
@@ -1366,6 +1370,20 @@ export default function Dashboard() {
               onEdit={handleEditEntry}
               commissionRate={salesCommissionRate}
               onReorder={handleReorderEntries}
+              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+              onToggleInsideSale={handleToggleInsideSale}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between table-headline-bar">
+              <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
+            </div>
+            <EntriesTable 
+              entries={insideSalesFromRegular} 
+              onDelete={handleDeleteEntry} 
+              onEdit={handleEditEntry}
+              commissionRate={salesCommissionRate}
               insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
               onToggleInsideSale={handleToggleInsideSale}
             />
