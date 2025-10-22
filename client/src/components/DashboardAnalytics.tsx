@@ -16,7 +16,7 @@ interface AnalyticsData {
     location: string; 
     revenue: string; 
     count: number;
-    staffBreakdown: Array<{ staffId: string; staffName: string; count: number }>;
+    staffBreakdown: Array<{ staffId: string; staffName: string; revenue: string }>;
   }>;
   revenueGrowth: Array<{ month: string; revenue: string }>;
 }
@@ -302,8 +302,8 @@ export function DashboardAnalytics() {
                                   {staffMember.staffName}
                                 </span>
                               </div>
-                              <div className="text-sm text-muted-foreground" data-testid={`text-staff-count-${index}-${staffIndex}`}>
-                                {staffMember.count} {staffMember.count === 1 ? 'sale' : 'sales'}
+                              <div className="text-lg font-semibold" data-testid={`text-staff-revenue-${index}-${staffIndex}`}>
+                                {formatCurrency(staffMember.revenue)}
                               </div>
                             </div>
                           ))}
