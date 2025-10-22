@@ -134,6 +134,16 @@ export const locations = pgTable("locations", {
   displayOrder: integer("display_order").notNull().default(0),
 });
 
+export const customers = pgTable("customers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  location: text("location").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
@@ -186,6 +196,7 @@ export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSu
 });
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 export const insertUserStaffAccessSchema = createInsertSchema(userStaffAccess).omit({ id: true });
+export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -212,3 +223,5 @@ export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type Location = typeof locations.$inferSelect;
 export type InsertUserStaffAccess = z.infer<typeof insertUserStaffAccessSchema>;
 export type UserStaffAccess = typeof userStaffAccess.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Customer = typeof customers.$inferSelect;
