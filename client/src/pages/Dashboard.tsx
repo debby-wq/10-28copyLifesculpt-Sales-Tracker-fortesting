@@ -502,23 +502,33 @@ export default function Dashboard() {
       return;
     }
     try {
-      await fetch(`/api/sales-entries/${id}`, {
+      const response = await fetch(`/api/sales-entries/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isInsideSale }),
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ 
-        predicate: (query) => {
-          const key = query.queryKey;
-          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
-        }
-      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update entry');
+      }
+      
+      // Force refetch of sales entries and monthly summaries
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] }),
+        queryClient.refetchQueries({ 
+          predicate: (query) => {
+            const key = query.queryKey;
+            return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+          }
+        })
+      ]);
+      
       toast({ 
         title: isInsideSale ? "Marked as Inside Sale" : "Unmarked as Inside Sale",
         description: "Entry updated successfully"
       });
     } catch (error) {
+      console.error('Error toggling inside sale:', error);
       toast({ title: "Error toggling inside sale flag", variant: "destructive" });
     }
   };
