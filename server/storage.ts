@@ -113,6 +113,7 @@ export interface IStorage {
   createLocation(location: InsertLocation): Promise<Location>;
   updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: string): Promise<void>;
+  findOrCreateLocation(name: string): Promise<Location>;
   
   // Customer methods
   getCustomers(location?: string): Promise<Customer[]>;
@@ -513,6 +514,31 @@ export class DbStorage implements IStorage {
     await db.delete(locations).where(eq(locations.id, id));
   }
   
+  async findOrCreateLocation(name: string): Promise<Location> {
+    console.log('[findOrCreateLocation] Looking for location:', name);
+    // Try to find existing location
+    const existing = await db.select()
+      .from(locations)
+      .where(eq(locations.name, name))
+      .limit(1);
+    
+    if (existing.length > 0) {
+      console.log('[findOrCreateLocation] Found existing location:', existing[0]);
+      return existing[0];
+    }
+    
+    console.log('[findOrCreateLocation] Creating new location:', name);
+    // Create new location if not found
+    // Set displayOrder to the max existing displayOrder + 1
+    const maxOrder = await db.select({ max: sql<number>`COALESCE(MAX(${locations.displayOrder}), -1)` })
+      .from(locations);
+    const nextOrder = (maxOrder[0]?.max ?? -1) + 1;
+    
+    const newLocation = await this.createLocation({ name, displayOrder: nextOrder });
+    console.log('[findOrCreateLocation] Created location:', newLocation);
+    return newLocation;
+  }
+  
   // Customer methods
   async getCustomers(location?: string): Promise<Customer[]> {
     let query = db.select().from(customers);
@@ -544,6 +570,9 @@ export class DbStorage implements IStorage {
   }
   
   async findOrCreateCustomer(name: string, location: string): Promise<Customer> {
+    // First ensure the location exists
+    await this.findOrCreateLocation(location);
+    
     // Try to find existing customer with this name and location
     const existing = await db.select()
       .from(customers)
