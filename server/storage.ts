@@ -124,7 +124,7 @@ export interface IStorage {
       location: string; 
       revenue: string; 
       count: number;
-      staffBreakdown: Array<{ staffId: string; staffName: string; count: number }>;
+      staffBreakdown: Array<{ staffId: string; staffName: string; revenue: string }>;
     }>;
     revenueGrowth: Array<{ month: string; revenue: string }>;
   }>;
@@ -524,12 +524,12 @@ export class DbStorage implements IStorage {
         location: salesEntries.location,
         staffId: salesEntries.staffId,
         staffName: staff.name,
-        count: sql<number>`count(*)::int`,
+        revenue: sql<string>`coalesce(sum(${salesEntries.netTotal}), 0)::text`,
       })
       .from(salesEntries)
       .innerJoin(staff, eq(salesEntries.staffId, staff.id))
       .groupBy(salesEntries.location, salesEntries.staffId, staff.name)
-      .orderBy(salesEntries.location, sql`count(*) desc`);
+      .orderBy(salesEntries.location, sql`coalesce(sum(${salesEntries.netTotal}), 0) desc`);
     
     const locationRevenuesWithStaff = locationRevenues.map(loc => ({
       ...loc,
@@ -538,7 +538,7 @@ export class DbStorage implements IStorage {
         .map(sb => ({
           staffId: sb.staffId,
           staffName: sb.staffName,
-          count: sb.count,
+          revenue: sb.revenue,
         })),
     }));
     
