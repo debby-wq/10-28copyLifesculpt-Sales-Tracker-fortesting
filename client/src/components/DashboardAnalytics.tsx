@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { DollarSign, FileText, Clock, Coins, Receipt, TrendingUp, User } from "lucide-react";
+import { DollarSign, FileText, Clock, Coins, Receipt, TrendingUp, User, Calendar } from "lucide-react";
+import { format, addMonths, subMonths } from "date-fns";
 
 interface AnalyticsData {
   entryCounts: {
@@ -21,10 +23,50 @@ interface AnalyticsData {
   revenueGrowth: Array<{ month: string; revenue: string }>;
 }
 
-export function DashboardAnalytics() {
+interface DashboardAnalyticsProps {
+  selectedMonth: string; // Format: "yyyy-MM"
+  onMonthChange: (month: string) => void;
+}
+
+export function DashboardAnalytics({ selectedMonth, onMonthChange }: DashboardAnalyticsProps) {
   const { data: analytics, isLoading, isError, error } = useQuery<AnalyticsData>({
-    queryKey: ["/api/dashboard/analytics"],
+    queryKey: ["/api/dashboard/analytics", selectedMonth],
+    queryFn: () => fetch(`/api/dashboard/analytics?month=${selectedMonth}`).then(res => res.json()),
   });
+
+  // Generate month options (6 months in the past, current, 12 months in the future)
+  const generateMonthOptions = () => {
+    const options = [];
+    const today = new Date();
+    
+    // Add past 6 months
+    for (let i = 6; i > 0; i--) {
+      const date = subMonths(today, i);
+      options.push({
+        value: format(date, 'yyyy-MM'),
+        label: format(date, 'MMMM yyyy')
+      });
+    }
+    
+    // Add current month
+    options.push({
+      value: format(today, 'yyyy-MM'),
+      label: format(today, 'MMMM yyyy')
+    });
+    
+    // Add future 12 months
+    for (let i = 1; i <= 12; i++) {
+      const date = addMonths(today, i);
+      options.push({
+        value: format(date, 'yyyy-MM'),
+        label: format(date, 'MMMM yyyy')
+      });
+    }
+    
+    return options;
+  };
+
+  const monthOptions = generateMonthOptions();
 
   if (isLoading) {
     return (
@@ -102,9 +144,26 @@ export function DashboardAnalytics() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight" data-testid="text-analytics-title">Analytics Dashboard</h2>
-        <p className="text-muted-foreground">Overview of all entries and revenue metrics</p>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight" data-testid="text-analytics-title">Analytics Dashboard</h2>
+          <p className="text-muted-foreground">Overview of all entries and revenue metrics</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Select value={selectedMonth} onValueChange={onMonthChange}>
+            <SelectTrigger className="w-[200px]" data-testid="select-month">
+              <SelectValue placeholder="Select month" />
+            </SelectTrigger>
+            <SelectContent>
+              {monthOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value} data-testid={`month-option-${option.value}`}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
