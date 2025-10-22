@@ -120,6 +120,7 @@ export interface IStorage {
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
   deleteCustomer(id: string): Promise<void>;
+  findOrCreateCustomer(name: string, location: string): Promise<Customer>;
   
   // Dashboard analytics methods
   getDashboardAnalytics(month?: string): Promise<{
@@ -540,6 +541,24 @@ export class DbStorage implements IStorage {
   
   async deleteCustomer(id: string): Promise<void> {
     await db.delete(customers).where(eq(customers.id, id));
+  }
+  
+  async findOrCreateCustomer(name: string, location: string): Promise<Customer> {
+    // Try to find existing customer with this name and location
+    const existing = await db.select()
+      .from(customers)
+      .where(and(
+        eq(customers.name, name),
+        eq(customers.location, location)
+      ))
+      .limit(1);
+    
+    if (existing.length > 0) {
+      return existing[0];
+    }
+    
+    // Create new customer if not found
+    return await this.createCustomer({ name, location });
   }
   
   async getDashboardAnalytics(month?: string) {

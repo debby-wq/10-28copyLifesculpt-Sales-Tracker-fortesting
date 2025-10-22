@@ -431,6 +431,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Auto-create customer if doesn't exist
+    if (validated.customer && validated.location) {
+      await storage.findOrCreateCustomer(validated.customer, validated.location);
+    }
+
     const entry = await storage.createSalesEntry(validated);
     
     // Update monthly commission summary
@@ -468,6 +473,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
+    }
+
+    // Auto-create customer if customer name or location changed
+    const customerName = validated.customer || existingEntry.customer;
+    const location = validated.location || existingEntry.location;
+    if (customerName && location) {
+      await storage.findOrCreateCustomer(customerName, location);
     }
 
     const entry = await storage.updateSalesEntry(req.params.id, validated);
@@ -543,6 +555,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Auto-create customer if doesn't exist
+    if (validated.customer && validated.location) {
+      await storage.findOrCreateCustomer(validated.customer, validated.location);
+    }
+
     const entry = await storage.createInsideSalesEntry(validated);
     res.json(entry);
   }));
@@ -576,6 +593,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
+    }
+
+    // Auto-create customer if customer name or location changed
+    const customerName = validated.customer || existingEntry.customer;
+    const location = validated.location || existingEntry.location;
+    if (customerName && location) {
+      await storage.findOrCreateCustomer(customerName, location);
     }
 
     const entry = await storage.updateInsideSalesEntry(req.params.id, validated);
