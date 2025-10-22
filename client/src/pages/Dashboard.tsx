@@ -1139,42 +1139,52 @@ export default function Dashboard() {
       <Tabs defaultValue="tracker" className="w-full">
         <header className="border-b bg-card/50 backdrop-blur sticky top-0 z-10">
           <div className="container mx-auto px-6 py-4">
-            <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-              <div className="flex items-center gap-4 flex-wrap ml-32">
+            <div className="flex gap-6">
+              {/* Logo on the left */}
+              <div className="flex-shrink-0">
                 <img 
                   src={lifeSculptLogo} 
                   alt="LifeSculpt Logo" 
-                  className="h-10 w-auto"
+                  className="h-20 w-auto"
                   data-testid="img-lifesculpt-logo"
                 />
-                <h1 className="text-2xl font-semibold">Sales Tracker</h1>
               </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">Logged in as:</span>
-                  <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
-                  {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
+              
+              {/* Title, tabs, and controls on the right */}
+              <div className="flex-1 flex flex-col gap-3">
+                {/* Top row: Title and user controls */}
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <h1 className="text-2xl font-semibold">Sales Tracker</h1>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Logged in as:</span>
+                      <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
+                      {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
+                    </div>
+                    {isAdmin && <AdminSettingsDialog />}
+                    {user && <ChangePasswordDialog userId={user.id} />}
+                    <ThemeToggle />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleLogout}
+                      data-testid="button-logout"
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Logout
+                    </Button>
+                  </div>
                 </div>
-                {isAdmin && <AdminSettingsDialog />}
-                {user && <ChangePasswordDialog userId={user.id} />}
-                <ThemeToggle />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleLogout}
-                  data-testid="button-logout"
-                >
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Logout
-                </Button>
+                
+                {/* Bottom row: Tabs */}
+                <div>
+                  <TabsList data-testid="tablist-main-nav" className="h-11 text-base">
+                    <TabsTrigger value="tracker" data-testid="tab-tracker" className="text-base px-6">Commission Tracker</TabsTrigger>
+                    <TabsTrigger value="clients" data-testid="tab-clients" className="text-base px-6">Clients</TabsTrigger>
+                    {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-base px-6">Dashboard</TabsTrigger>}
+                  </TabsList>
+                </div>
               </div>
-            </div>
-            <div className="ml-32">
-              <TabsList data-testid="tablist-main-nav" className="h-11 text-base">
-                <TabsTrigger value="tracker" data-testid="tab-tracker" className="text-base px-6">Commission Tracker</TabsTrigger>
-                <TabsTrigger value="clients" data-testid="tab-clients" className="text-base px-6">Clients</TabsTrigger>
-                {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-base px-6">Dashboard</TabsTrigger>}
-              </TabsList>
             </div>
           </div>
         </header>
