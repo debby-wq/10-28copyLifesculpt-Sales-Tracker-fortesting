@@ -75,19 +75,19 @@ function calculateCommission(
 
   for (const sale of sales) {
     const saleAmount = parseFloat(sale.netTotal);
-    
-    const previousTotal = runningTotal;
-    runningTotal += saleAmount;
-
-    // Determine commission for this sale
-    let saleCommission = 0;
 
     if (sale.isInsideSale) {
-      // Inside sales get fixed commission (stored in staff settings)
-      saleCommission = parseFloat(staff.insideSaleCommission || '30');
+      // Inside sales get fixed commission and DO NOT count towards running total or tier threshold
+      const saleCommission = parseFloat(staff.insideSaleCommission || '30');
       insideSalesCommission += saleCommission;
     } else {
-      // Regular sales use tiered calculation
+      // Regular sales use tiered calculation and count towards running total
+      const previousTotal = runningTotal;
+      runningTotal += saleAmount;
+
+      // Determine commission for this sale
+      let saleCommission = 0;
+
       if (previousTotal >= threshold) {
         // Already past threshold, use tier rate
         saleCommission = saleAmount * (tierRate / 100);
