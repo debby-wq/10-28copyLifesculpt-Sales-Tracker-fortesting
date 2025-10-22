@@ -1005,7 +1005,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const analytics = await storage.getDashboardAnalytics();
+    const month = req.query.month as string | undefined;
+    const analytics = await storage.getDashboardAnalytics(month);
     res.json(analytics);
   }));
 
