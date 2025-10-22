@@ -13,6 +13,7 @@ import {
   insertHoursEntrySchema,
   insertPayrollPeriodSchema,
   insertLocationSchema,
+  insertCustomerSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import { hashPassword, comparePasswords } from "./auth";
@@ -994,6 +995,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     await storage.deleteLocation(req.params.id);
+    res.json({ success: true });
+  }));
+
+  // ===== Customer Routes =====
+  app.get("/api/customers", requireAuth, asyncHandler(async (req, res) => {
+    const location = req.query.location as string | undefined;
+    const customers = await storage.getCustomers(location);
+    res.json(customers);
+  }));
+
+  app.get("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
+    const customer = await storage.getCustomer(req.params.id);
+    if (!customer) {
+      res.status(404).json({ error: "Customer not found" });
+      return;
+    }
+    res.json(customer);
+  }));
+
+  app.post("/api/customers", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertCustomerSchema, req.body, res);
+    if (!validated) return;
+    
+    const customer = await storage.createCustomer(validated);
+    res.json(customer);
+  }));
+
+  app.patch("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertCustomerSchema.partial(), req.body, res);
+    if (!validated) return;
+    
+    const customer = await storage.updateCustomer(req.params.id, validated);
+    res.json(customer);
+  }));
+
+  app.delete("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
+    await storage.deleteCustomer(req.params.id);
     res.json({ success: true });
   }));
 
