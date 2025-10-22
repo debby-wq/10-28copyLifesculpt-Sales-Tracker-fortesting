@@ -1138,8 +1138,8 @@ export default function Dashboard() {
         <header className="border-b bg-card/50 backdrop-blur sticky top-0 z-10">
           <div className="container mx-auto px-6 py-4">
             <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-              <div className="flex items-center gap-4 flex-wrap">
-                <h1 className="text-2xl font-semibold">Payroll System</h1>
+              <div className="flex items-center gap-4 flex-wrap ml-32">
+                <h1 className="text-2xl font-semibold">LifeSculpt Sales Tracker</h1>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2 text-sm">
@@ -1161,10 +1161,12 @@ export default function Dashboard() {
                 </Button>
               </div>
             </div>
-            <TabsList data-testid="tablist-main-nav">
-              <TabsTrigger value="tracker" data-testid="tab-tracker">Commission Tracker</TabsTrigger>
-              {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard">Dashboard</TabsTrigger>}
-            </TabsList>
+            <div className="ml-32">
+              <TabsList data-testid="tablist-main-nav" className="h-11 text-base">
+                <TabsTrigger value="tracker" data-testid="tab-tracker" className="text-base px-6">Commission Tracker</TabsTrigger>
+                {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-base px-6">Dashboard</TabsTrigger>}
+              </TabsList>
+            </div>
           </div>
         </header>
 
