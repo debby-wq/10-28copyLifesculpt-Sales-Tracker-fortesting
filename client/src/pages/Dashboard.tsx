@@ -1134,11 +1134,44 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b bg-card/50 backdrop-blur sticky top-0 z-10">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4 flex-wrap">
-              <h1 className="text-2xl font-semibold">Payroll System</h1>
+      <Tabs defaultValue="tracker" className="w-full">
+        <header className="border-b bg-card/50 backdrop-blur sticky top-0 z-10">
+          <div className="container mx-auto px-6 py-4">
+            <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+              <div className="flex items-center gap-4 flex-wrap">
+                <h1 className="text-2xl font-semibold">Payroll System</h1>
+              </div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Logged in as:</span>
+                  <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
+                  {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
+                </div>
+                {isAdmin && <AdminSettingsDialog />}
+                {user && <ChangePasswordDialog userId={user.id} />}
+                <ThemeToggle />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            </div>
+            <TabsList data-testid="tablist-main-nav">
+              <TabsTrigger value="tracker" data-testid="tab-tracker">Commission Tracker</TabsTrigger>
+              {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard">Dashboard</TabsTrigger>}
+            </TabsList>
+          </div>
+        </header>
+
+        <TabsContent value="tracker" className="mt-0">
+          <main className="container mx-auto px-6 py-8">
+            {/* Staff and Period Selectors */}
+            <div className="flex items-center gap-4 mb-6 flex-wrap">
               {(isAdmin || isManager) && selectedStaffId && (
                 <StaffSelector 
                   staff={isManager ? accessibleStaff : (staffList || [])}
@@ -1146,65 +1179,11 @@ export default function Dashboard() {
                   onSelectStaff={setSelectedStaffId}
                 />
               )}
-            </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Logged in as:</span>
-                <Badge variant="outline" data-testid="badge-username">{user?.username}</Badge>
-                {isAdmin && <Badge variant="default" data-testid="badge-admin-role">Admin</Badge>}
-              </div>
               <PayrollPeriodSelector 
                 selectedPeriodId={selectedPeriodId}
                 onPeriodChange={setSelectedPeriodId}
               />
-              {isAdmin && <AdminSettingsDialog />}
-              {user && <ChangePasswordDialog userId={user.id} />}
-              <ThemeToggle />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleLogout}
-                data-testid="button-logout"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Logout
-              </Button>
             </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content with Tabs */}
-      <Tabs defaultValue="tracker" className="w-full">
-        <div className="container mx-auto px-6 pt-6">
-          <TabsList data-testid="tablist-main-nav">
-            <TabsTrigger value="tracker" data-testid="tab-tracker">Commission Tracker</TabsTrigger>
-            {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard">Dashboard</TabsTrigger>}
-          </TabsList>
-        </div>
-
-        <TabsContent value="tracker" className="mt-0">
-          <main className="container mx-auto px-6 py-8">
-        {/* Selected Context Display */}
-        <div className="bg-muted/50 rounded-lg p-4 mb-6 flex items-center justify-between flex-wrap gap-4" data-testid="context-display">
-          <div className="flex items-center gap-6 flex-wrap">
-            <div>
-              <div className="text-sm text-muted-foreground">Staff Member</div>
-              <div className="font-semibold" data-testid="text-selected-staff">
-                {staffList?.find(s => s.id === selectedStaffId)?.name || "None selected"}
-              </div>
-            </div>
-            <div className="h-8 w-px bg-border"/>
-            <div>
-              <div className="text-sm text-muted-foreground">Payroll Period</div>
-              <div className="font-semibold" data-testid="text-selected-period">
-                {activePeriod 
-                  ? `${format(new Date(activePeriod.startDate), 'MMM d, yyyy')} - ${format(new Date(activePeriod.endDate), 'MMM d, yyyy')}`
-                  : "None selected"}
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
