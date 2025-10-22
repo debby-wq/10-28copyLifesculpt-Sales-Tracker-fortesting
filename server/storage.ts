@@ -21,6 +21,8 @@ import {
   type InsertMonthlySummary,
   type Location,
   type InsertLocation,
+  type Customer,
+  type InsertCustomer,
   users,
   staff,
   salesEntries,
@@ -32,6 +34,7 @@ import {
   payrollCompletion,
   monthlyCommissionSummaries,
   locations,
+  customers,
   userStaffAccess,
 } from "@shared/schema";
 import { db } from "./db";
@@ -110,6 +113,13 @@ export interface IStorage {
   createLocation(location: InsertLocation): Promise<Location>;
   updateLocation(id: string, location: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: string): Promise<void>;
+  
+  // Customer methods
+  getCustomers(location?: string): Promise<Customer[]>;
+  getCustomer(id: string): Promise<Customer | undefined>;
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
+  deleteCustomer(id: string): Promise<void>;
   
   // Dashboard analytics methods
   getDashboardAnalytics(month?: string): Promise<{
@@ -500,6 +510,36 @@ export class DbStorage implements IStorage {
 
   async deleteLocation(id: string): Promise<void> {
     await db.delete(locations).where(eq(locations.id, id));
+  }
+  
+  // Customer methods
+  async getCustomers(location?: string): Promise<Customer[]> {
+    let query = db.select().from(customers);
+    
+    if (location) {
+      query = query.where(eq(customers.location, location)) as any;
+    }
+    
+    return await query.orderBy(desc(customers.createdAt));
+  }
+  
+  async getCustomer(id: string): Promise<Customer | undefined> {
+    const result = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
+    return result[0];
+  }
+  
+  async createCustomer(customer: InsertCustomer): Promise<Customer> {
+    const result = await db.insert(customers).values(customer).returning();
+    return result[0];
+  }
+  
+  async updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer> {
+    const result = await db.update(customers).set(customer).where(eq(customers.id, id)).returning();
+    return result[0];
+  }
+  
+  async deleteCustomer(id: string): Promise<void> {
+    await db.delete(customers).where(eq(customers.id, id));
   }
   
   async getDashboardAnalytics(month?: string) {
