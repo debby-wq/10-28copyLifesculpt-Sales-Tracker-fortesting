@@ -112,7 +112,7 @@ export interface IStorage {
   deleteLocation(id: string): Promise<void>;
   
   // Dashboard analytics methods
-  getDashboardAnalytics(): Promise<{
+  getDashboardAnalytics(month?: string): Promise<{
     entryCounts: {
       sales: number;
       insideSales: number;
@@ -502,12 +502,36 @@ export class DbStorage implements IStorage {
     await db.delete(locations).where(eq(locations.id, id));
   }
   
-  async getDashboardAnalytics() {
-    const [salesCount] = await db.select({ count: sql<number>`count(*)::int` }).from(salesEntries);
-    const [insideSalesCount] = await db.select({ count: sql<number>`count(*)::int` }).from(insideSalesEntries);
-    const [hoursCount] = await db.select({ count: sql<number>`count(*)::int` }).from(hoursEntries);
-    const [additionalPayCount] = await db.select({ count: sql<number>`count(*)::int` }).from(additionalPayEntries);
-    const [refundsCount] = await db.select({ count: sql<number>`count(*)::int` }).from(refunds);
+  async getDashboardAnalytics(month?: string) {
+    // Build month filter condition if month is provided (format: "yyyy-MM")
+    const monthFilter = month 
+      ? sql`to_char(${salesEntries.date}, 'YYYY-MM') = ${month}`
+      : undefined;
+    
+    const [salesCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(salesEntries)
+      .where(monthFilter);
+    
+    const [insideSalesCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(insideSalesEntries)
+      .where(month ? sql`to_char(${insideSalesEntries.date}, 'YYYY-MM') = ${month}` : undefined);
+    
+    const [hoursCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(hoursEntries)
+      .where(month ? sql`to_char(${hoursEntries.date}, 'YYYY-MM') = ${month}` : undefined);
+    
+    const [additionalPayCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(additionalPayEntries)
+      .where(month ? sql`to_char(${additionalPayEntries.date}, 'YYYY-MM') = ${month}` : undefined);
+    
+    const [refundsCount] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(refunds)
+      .where(month ? sql`to_char(${refunds.refundDate}, 'YYYY-MM') = ${month}` : undefined);
     
     const locationRevenues = await db
       .select({
@@ -516,6 +540,7 @@ export class DbStorage implements IStorage {
         count: sql<number>`count(*)::int`,
       })
       .from(salesEntries)
+      .where(monthFilter)
       .groupBy(salesEntries.location)
       .orderBy(sql`coalesce(sum(${salesEntries.netTotal}), 0) desc`);
     
@@ -528,6 +553,7 @@ export class DbStorage implements IStorage {
       })
       .from(salesEntries)
       .innerJoin(staff, eq(salesEntries.staffId, staff.id))
+      .where(monthFilter)
       .groupBy(salesEntries.location, salesEntries.staffId, staff.name)
       .orderBy(salesEntries.location, sql`coalesce(sum(${salesEntries.netTotal}), 0) desc`);
     
