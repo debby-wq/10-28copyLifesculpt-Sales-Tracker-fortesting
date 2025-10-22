@@ -226,6 +226,9 @@ export default function Dashboard() {
   const [bizzfloEntries, setBizzfloEntries] = useState<Entry[]>([]);
   const [customPayTypes, setCustomPayTypes] = useState<string[]>([]);
   
+  // Month selector for Dashboard tab - defaults to current month
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+  
   // Edit dialog states
   const [editingEntry, setEditingEntry] = useState<any | null>(null);
   const [editingRefund, setEditingRefund] = useState<any | null>(null);
@@ -1442,7 +1445,10 @@ export default function Dashboard() {
         {isAdmin && (
           <TabsContent value="dashboard">
             <main className="container mx-auto px-6 py-8">
-              <DashboardAnalytics />
+              <DashboardAnalytics 
+                selectedMonth={selectedMonth}
+                onMonthChange={setSelectedMonth}
+              />
             </main>
           </TabsContent>
         )}
