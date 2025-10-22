@@ -1182,6 +1182,27 @@ export default function Dashboard() {
 
         <TabsContent value="tracker" className="mt-0">
           <main className="container mx-auto px-6 py-8">
+        {/* Selected Context Display */}
+        <div className="bg-muted/50 rounded-lg p-4 mb-6 flex items-center justify-between flex-wrap gap-4" data-testid="context-display">
+          <div className="flex items-center gap-6 flex-wrap">
+            <div>
+              <div className="text-sm text-muted-foreground">Staff Member</div>
+              <div className="font-semibold" data-testid="text-selected-staff">
+                {staffList?.find(s => s.id === selectedStaffId)?.name || "None selected"}
+              </div>
+            </div>
+            <div className="h-8 w-px bg-border"/>
+            <div>
+              <div className="text-sm text-muted-foreground">Payroll Period</div>
+              <div className="font-semibold" data-testid="text-selected-period">
+                {activePeriod 
+                  ? `${format(new Date(activePeriod.startDate), 'MMM d, yyyy')} - ${format(new Date(activePeriod.endDate), 'MMM d, yyyy')}`
+                  : "None selected"}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <QuickStatsCard
