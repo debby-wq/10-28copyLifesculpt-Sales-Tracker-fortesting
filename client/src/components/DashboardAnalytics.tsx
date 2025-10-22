@@ -30,7 +30,7 @@ interface DashboardAnalyticsProps {
 
 export function DashboardAnalytics({ selectedMonth, onMonthChange }: DashboardAnalyticsProps) {
   const { data: analytics, isLoading, isError, error } = useQuery<AnalyticsData>({
-    queryKey: ["/api/dashboard/analytics", selectedMonth],
+    queryKey: ['/api/dashboard/analytics', selectedMonth],
     queryFn: () => fetch(`/api/dashboard/analytics?month=${selectedMonth}`).then(res => res.json()),
   });
 
