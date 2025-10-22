@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { DollarSign, FileText, Clock, Coins, Receipt, TrendingUp } from "lucide-react";
+import { DollarSign, FileText, Clock, Coins, Receipt, TrendingUp, User } from "lucide-react";
 
 interface AnalyticsData {
   entryCounts: {
@@ -11,7 +12,12 @@ interface AnalyticsData {
     additionalPay: number;
     refunds: number;
   };
-  locationRevenues: Array<{ location: string; revenue: string; count: number }>;
+  locationRevenues: Array<{ 
+    location: string; 
+    revenue: string; 
+    count: number;
+    staffBreakdown: Array<{ staffId: string; staffName: string; count: number }>;
+  }>;
   revenueGrowth: Array<{ month: string; revenue: string }>;
 }
 
@@ -251,28 +257,67 @@ export function DashboardAnalytics() {
         <Card data-testid="card-location-details">
           <CardHeader>
             <CardTitle>Location Details</CardTitle>
-            <CardDescription>Detailed breakdown by location</CardDescription>
+            <CardDescription>Detailed breakdown by location and staff member</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <Accordion type="multiple" className="w-full">
               {locationRevenues.map((loc, index) => (
-                <div 
+                <AccordionItem 
                   key={loc.location} 
-                  className="flex items-center justify-between p-4 rounded-lg bg-muted/50"
-                  data-testid={`location-detail-${index}`}
+                  value={loc.location}
+                  data-testid={`location-accordion-${index}`}
                 >
-                  <div>
-                    <div className="font-medium" data-testid={`text-location-name-${index}`}>{loc.location}</div>
-                    <div className="text-sm text-muted-foreground" data-testid={`text-location-count-${index}`}>
-                      {loc.count} {loc.count === 1 ? 'sale' : 'sales'}
+                  <AccordionTrigger 
+                    className="hover:no-underline"
+                    data-testid={`accordion-trigger-${index}`}
+                  >
+                    <div className="flex items-center justify-between w-full pr-4">
+                      <div>
+                        <div className="font-medium text-left" data-testid={`text-location-name-${index}`}>
+                          {loc.location}
+                        </div>
+                        <div className="text-sm text-muted-foreground text-left" data-testid={`text-location-count-${index}`}>
+                          {loc.count} {loc.count === 1 ? 'sale' : 'sales'}
+                        </div>
+                      </div>
+                      <div className="text-xl font-bold" data-testid={`text-location-revenue-${index}`}>
+                        {formatCurrency(loc.revenue)}
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-xl font-bold" data-testid={`text-location-revenue-${index}`}>
-                    {formatCurrency(loc.revenue)}
-                  </div>
-                </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-2 pt-2" data-testid={`staff-breakdown-${index}`}>
+                      {loc.staffBreakdown.length > 0 ? (
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-medium text-muted-foreground mb-3">Sales by Staff Member</h4>
+                          {loc.staffBreakdown.map((staffMember, staffIndex) => (
+                            <div 
+                              key={staffMember.staffId}
+                              className="flex items-center justify-between p-3 rounded-md bg-muted/30"
+                              data-testid={`staff-member-${index}-${staffIndex}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <User className="h-4 w-4 text-muted-foreground" />
+                                <span className="font-medium" data-testid={`text-staff-name-${index}-${staffIndex}`}>
+                                  {staffMember.staffName}
+                                </span>
+                              </div>
+                              <div className="text-sm text-muted-foreground" data-testid={`text-staff-count-${index}-${staffIndex}`}>
+                                {staffMember.count} {staffMember.count === 1 ? 'sale' : 'sales'}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                          No staff data available
+                        </p>
+                      )}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
               ))}
-            </div>
+            </Accordion>
           </CardContent>
         </Card>
       )}
