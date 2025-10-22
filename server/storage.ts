@@ -120,7 +120,12 @@ export interface IStorage {
       additionalPay: number;
       refunds: number;
     };
-    locationRevenues: Array<{ location: string; revenue: string; count: number }>;
+    locationRevenues: Array<{ 
+      location: string; 
+      revenue: string; 
+      count: number;
+      staffBreakdown: Array<{ staffId: string; staffName: string; count: number }>;
+    }>;
     revenueGrowth: Array<{ month: string; revenue: string }>;
   }>;
 }
@@ -514,6 +519,29 @@ export class DbStorage implements IStorage {
       .groupBy(salesEntries.location)
       .orderBy(sql`coalesce(sum(${salesEntries.netTotal}), 0) desc`);
     
+    const staffBreakdown = await db
+      .select({
+        location: salesEntries.location,
+        staffId: salesEntries.staffId,
+        staffName: staff.name,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(salesEntries)
+      .innerJoin(staff, eq(salesEntries.staffId, staff.id))
+      .groupBy(salesEntries.location, salesEntries.staffId, staff.name)
+      .orderBy(salesEntries.location, sql`count(*) desc`);
+    
+    const locationRevenuesWithStaff = locationRevenues.map(loc => ({
+      ...loc,
+      staffBreakdown: staffBreakdown
+        .filter(sb => sb.location === loc.location)
+        .map(sb => ({
+          staffId: sb.staffId,
+          staffName: sb.staffName,
+          count: sb.count,
+        })),
+    }));
+    
     const revenueGrowth = await db
       .select({
         month: sql<string>`to_char(${salesEntries.date}, 'YYYY-MM')`,
@@ -532,7 +560,7 @@ export class DbStorage implements IStorage {
         additionalPay: additionalPayCount?.count || 0,
         refunds: refundsCount?.count || 0,
       },
-      locationRevenues,
+      locationRevenues: locationRevenuesWithStaff,
       revenueGrowth: revenueGrowth.reverse(),
     };
   }
