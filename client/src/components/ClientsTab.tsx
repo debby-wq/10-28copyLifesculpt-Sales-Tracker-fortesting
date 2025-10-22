@@ -151,12 +151,12 @@ export function ClientsTab() {
       {/* Header with location filter and add button */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
-          <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+          <Select value={selectedLocation || "all"} onValueChange={(value) => setSelectedLocation(value === "all" ? "" : value)}>
             <SelectTrigger className="w-64" data-testid="select-location-filter">
               <SelectValue placeholder="All Locations" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Locations</SelectItem>
+              <SelectItem value="all">All Locations</SelectItem>
               {locations?.map((loc) => (
                 <SelectItem key={loc.id} value={loc.name}>
                   {loc.name}
