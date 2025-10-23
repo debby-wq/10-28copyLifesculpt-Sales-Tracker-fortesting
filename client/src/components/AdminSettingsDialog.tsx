@@ -453,6 +453,11 @@ export function AdminSettingsDialog() {
   };
 
   const handleSaveStaff = (id: string) => {
+    // Pay rate is optional for inside sales staff (can be 0)
+    if (!editStaffName || !editStaffPayType || (!editStaffPayRate && !editStaffIsInsideSales)) {
+      toast({ title: "Validation Error", description: "Name and pay type are required. Pay rate is required unless Inside Sales Staff is checked.", variant: "destructive" });
+      return;
+    }
     updateStaffMutation.mutate({
       id,
       data: {
