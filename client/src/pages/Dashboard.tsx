@@ -428,13 +428,17 @@ export default function Dashboard() {
         return;
       }
       
-      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
-      queryClient.invalidateQueries({ 
-        predicate: (query) => {
-          const key = query.queryKey;
-          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
-        }
-      });
+      // Force refetch of all sales entries queries (regular, inside sales, and monthly summaries)
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] }),
+        queryClient.refetchQueries({ queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd] }),
+        queryClient.refetchQueries({ 
+          predicate: (query) => {
+            const key = query.queryKey;
+            return key[0] === '/api/monthly-summaries' && key[1] === selectedStaffId;
+          }
+        })
+      ]);
       toast({ 
         title: "Sale Added",
         description: `Invoice ${entry.invoice} for $${Number(entry.netTotal).toFixed(2)} recorded at ${entry.location}`,
@@ -452,7 +456,7 @@ export default function Dashboard() {
         queryClient.invalidateQueries({ 
           predicate: (query) => {
             const key = query.queryKey;
-            return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+            return key[0] === '/api/monthly-summaries' && key[1] === selectedStaffId;
           }
         });
         toast({ title: "Entry deleted successfully" });
@@ -484,7 +488,7 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey;
-          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+          return key[0] === '/api/monthly-summaries' && key[1] === selectedStaffId;
         }
       });
     } catch (error) {
@@ -512,13 +516,14 @@ export default function Dashboard() {
         throw new Error('Failed to update entry');
       }
       
-      // Force refetch of sales entries and monthly summaries
+      // Force refetch of all sales entries queries (regular, inside sales, and monthly summaries)
       await Promise.all([
         queryClient.refetchQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] }),
+        queryClient.refetchQueries({ queryKey: ['/api/inside-sales-entries', selectedStaffId, periodStart, periodEnd] }),
         queryClient.refetchQueries({ 
           predicate: (query) => {
             const key = query.queryKey;
-            return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+            return key[0] === '/api/monthly-summaries' && key[1] === selectedStaffId;
           }
         })
       ]);
@@ -750,7 +755,7 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ 
         predicate: (query) => {
           const key = query.queryKey;
-          return key[0] === '/api/sales-entries-monthly' && key[1] === selectedStaffId;
+          return key[0] === '/api/monthly-summaries' && key[1] === selectedStaffId;
         }
       });
       toast({ 
