@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, numeric, integer, timestamp, boolean, date, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, numeric, integer, timestamp, boolean, date, uniqueIndex, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -94,6 +94,9 @@ export const hoursEntries = pgTable("hours_entries", {
   wfhHours: numeric("wfh_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   eventHours: numeric("event_hours", { precision: 6, scale: 2 }).notNull().default('0'),
   otherHours: numeric("other_hours", { precision: 6, scale: 2 }).notNull().default('0'),
+  startTime: text("start_time"), // Format: "HH:mm" (24-hour)
+  endTime: text("end_time"), // Format: "HH:mm" (24-hour)
+  breaks: jsonb("breaks"), // Array of { startTime: "HH:mm", endTime: "HH:mm" }
 });
 
 export const payrollPeriods = pgTable("payroll_periods", {
@@ -173,6 +176,11 @@ export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true })
     val === null || val === undefined ? null : (typeof val === 'string' ? new Date(val) : val)
   ).optional().nullable(),
 });
+const breakSchema = z.object({
+  startTime: z.string(),
+  endTime: z.string(),
+});
+
 export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
   regularHours: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -180,6 +188,9 @@ export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id
   wfhHours: z.union([z.string(), z.number()]).transform(val => String(val)),
   eventHours: z.union([z.string(), z.number()]).transform(val => String(val)),
   otherHours: z.union([z.string(), z.number()]).transform(val => String(val)),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  breaks: z.array(breakSchema).optional(),
 });
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true }).extend({
   startDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
