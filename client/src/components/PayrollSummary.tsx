@@ -57,6 +57,7 @@ interface HoursEntry {
   wfhHours: string | number;
   eventHours: string | number;
   otherHours: string | number;
+  customPayRate?: string | number | null;
 }
 
 interface PayrollSummaryProps {
@@ -113,7 +114,27 @@ export function PayrollSummary({
   let basePay = 0;
   
   if (settings.payType === "hourly") {
-    basePay = totalHours * settings.payRate;
+    // Calculate base pay considering custom pay rates
+    let payWithCustomRates = 0;
+    let hoursWithCustomRates = 0;
+    
+    // Process hours entries with custom rates
+    hoursEntries.forEach(entry => {
+      if (entry.customPayRate) {
+        const customRate = Number(entry.customPayRate);
+        const entryHours = Number(entry.regularHours || 0) + Number(entry.ptoHours || 0) + 
+                           Number(entry.wfhHours || 0) + Number(entry.eventHours || 0) + 
+                           Number(entry.otherHours || 0);
+        payWithCustomRates += entryHours * customRate;
+        hoursWithCustomRates += entryHours;
+      }
+    });
+    
+    // Calculate pay for remaining hours at default rate
+    const hoursAtDefaultRate = totalHours - hoursWithCustomRates;
+    const payAtDefaultRate = hoursAtDefaultRate * settings.payRate;
+    
+    basePay = payWithCustomRates + payAtDefaultRate;
   } else {
     // Biweekly salary
     basePay = settings.payRate;
