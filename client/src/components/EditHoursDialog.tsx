@@ -57,6 +57,7 @@ interface EditHoursDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (entry: HoursEntry) => void;
   defaultLocation?: string;
+  staffPayType?: string; // 'hourly' or 'salary'
 }
 
 function calculateHours(startTime: string, endTime: string, breaks: Break[]): number {
@@ -96,7 +97,7 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
   return Math.max(0, totalMinutes / 60);
 }
 
-export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLocation }: EditHoursDialogProps) {
+export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLocation, staffPayType }: EditHoursDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const [hourType, setHourType] = useState("");
@@ -114,8 +115,8 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [useTimeEntry, setUseTimeEntry] = useState(false);
   const [customPayRate, setCustomPayRate] = useState("");
   
-  // Check if user can edit custom pay rate
-  const canEditCustomRate = user?.isAdmin || user?.role === 'manager';
+  // Check if user can edit custom pay rate (only for hourly employees)
+  const canEditCustomRate = (user?.isAdmin || user?.role === 'manager') && staffPayType === 'hourly';
 
   useEffect(() => {
     if (entry) {

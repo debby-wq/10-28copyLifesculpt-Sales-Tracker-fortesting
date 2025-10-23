@@ -1544,6 +1544,7 @@ export default function Dashboard() {
         onOpenChange={setShowEditHoursDialog}
         onSave={handleSaveHours}
         defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
+        staffPayType={actualStaffSettings.payType}
       />
     </div>
   );
