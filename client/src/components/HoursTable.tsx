@@ -7,13 +7,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Edit2, Trash2 } from "lucide-react";
+import { Edit2, Trash2, Clock, Coffee } from "lucide-react";
 import { format } from "date-fns";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+
+interface Break {
+  startTime: string;
+  endTime: string;
+}
 
 interface HoursEntry {
   id: string;
@@ -24,6 +30,9 @@ interface HoursEntry {
   wfhHours: string | number;
   eventHours: string | number;
   otherHours: string | number;
+  startTime?: string;
+  endTime?: string;
+  breaks?: Break[];
 }
 
 interface HoursTableProps {
@@ -50,6 +59,8 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Location</TableHead>
+              <TableHead>Time</TableHead>
+              <TableHead>Breaks</TableHead>
               <TableHead className="text-right">Regular</TableHead>
               <TableHead className="text-right">PTO</TableHead>
               <TableHead className="text-right">WFH</TableHead>
@@ -62,7 +73,7 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
           <TableBody>
             {entries.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center text-muted-foreground h-24">
+                <TableCell colSpan={11} className="text-center text-muted-foreground h-24">
                   No hours logged yet.
                 </TableCell>
               </TableRow>
@@ -77,10 +88,65 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
                 
                 const entryDate = typeof entry.date === 'string' ? new Date(entry.date) : entry.date;
                 
+                const formatTime = (time?: string) => {
+                  if (!time) return '-';
+                  const [hours, minutes] = time.split(':');
+                  const hour = parseInt(hours);
+                  const ampm = hour >= 12 ? 'PM' : 'AM';
+                  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+                  return `${displayHour}:${minutes} ${ampm}`;
+                };
+
+                const totalBreakTime = (breaks?: Break[]) => {
+                  if (!breaks || breaks.length === 0) return 0;
+                  return breaks.reduce((sum, breakItem) => {
+                    const [startHour, startMin] = breakItem.startTime.split(':').map(Number);
+                    const [endHour, endMin] = breakItem.endTime.split(':').map(Number);
+                    const startMinutes = startHour * 60 + startMin;
+                    const endMinutes = endHour * 60 + endMin;
+                    let duration = endMinutes - startMinutes;
+                    if (duration < 0) duration += 24 * 60;
+                    return sum + duration;
+                  }, 0);
+                };
+
                 return (
                   <TableRow key={entry.id} data-testid={`row-hours-${entry.id}`}>
                     <TableCell>{format(entryDate, 'MM/dd/yyyy')}</TableCell>
                     <TableCell>{entry.location}</TableCell>
+                    <TableCell>
+                      {entry.startTime && entry.endTime ? (
+                        <div className="flex items-center gap-1 text-sm">
+                          <Clock className="h-3 w-3 text-muted-foreground" />
+                          {formatTime(entry.startTime)} - {formatTime(entry.endTime)}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {entry.breaks && entry.breaks.length > 0 ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Badge variant="outline" className="cursor-pointer">
+                              <Coffee className="h-3 w-3 mr-1" />
+                              {entry.breaks.length} ({(totalBreakTime(entry.breaks) / 60).toFixed(1)}h)
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="space-y-1">
+                              {entry.breaks.map((breakItem, i) => (
+                                <div key={i} className="text-xs">
+                                  {formatTime(breakItem.startTime)} - {formatTime(breakItem.endTime)}
+                                </div>
+                              ))}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">{Number(entry.regularHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.ptoHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.wfhHours || 0).toFixed(1)}</TableCell>
