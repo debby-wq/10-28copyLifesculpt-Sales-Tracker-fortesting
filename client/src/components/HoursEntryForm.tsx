@@ -197,6 +197,10 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         otherHours: hourType === "other" ? manualHours : "0",
         customPayRate: customPayRate || undefined,
         note: note.trim() || undefined,
+        // Explicitly exclude time-based fields in manual entry mode
+        startTime: undefined,
+        endTime: undefined,
+        breaks: undefined,
       };
     } else {
       // Time-based entry mode
