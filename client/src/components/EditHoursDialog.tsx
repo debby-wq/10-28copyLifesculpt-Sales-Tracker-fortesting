@@ -19,6 +19,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { LOCATIONS } from "@shared/constants";
+import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 
 interface HoursEntry {
   id: string;
@@ -51,9 +52,8 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
 
   useEffect(() => {
     if (entry) {
-      const entryDate = typeof entry.date === 'string' ? new Date(entry.date) : entry.date;
       setLocation(entry.location || defaultLocation || "");
-      setDate(format(entryDate, 'yyyy-MM-dd'));
+      setDate(dateToInputString(entry.date));
       setRegularHours(entry.regularHours?.toString() || "0");
       setPtoHours(entry.ptoHours?.toString() || "0");
       setWfhHours(entry.wfhHours?.toString() || "0");
@@ -87,7 +87,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
     const updatedEntry: HoursEntry = {
       ...entry,
       location,
-      date: new Date(date),
+      date, // Keep as "YYYY-MM-DD" string
       regularHours: regularHours || "0",
       ptoHours: ptoHours || "0",
       wfhHours: wfhHours || "0",

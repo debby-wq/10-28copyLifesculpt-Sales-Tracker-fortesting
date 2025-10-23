@@ -106,13 +106,13 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       staffId,
       location,
       invoice,
-      refundDate: new Date(refundDate).toISOString(),
+      refundDate, // Keep as "YYYY-MM-DD" string
       customer,
       salesClerk,
       note: note || null,
       amountOwed: owed,
       amountPaidBack: paidBack,
-      datePaid: paidBack > 0 ? new Date().toISOString() : null,
+      datePaid: paidBack > 0 ? new Date().toISOString().split('T')[0] : null, // "YYYY-MM-DD" format
     });
   };
 

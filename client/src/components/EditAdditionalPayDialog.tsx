@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, isWithinInterval } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import type { PayrollPeriod } from "@shared/schema";
+import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 
 interface AdditionalPayEntry {
   id: string;
@@ -75,15 +76,15 @@ export function EditAdditionalPayDialog({ entry, open, onOpenChange, onSave, sta
       return;
     }
     
-    const entryDate = new Date(date);
+    const entryDate = dateStringToLocal(date);
     
     // Only validate if payroll periods have loaded
     if (!periodsLoading && payrollPeriods.length > 0) {
       // Find which payroll period this date falls into
       const periodForDate = payrollPeriods.find(period => 
         isWithinInterval(entryDate, {
-          start: new Date(period.startDate),
-          end: new Date(period.endDate),
+          start: dateStringToLocal(period.startDate),
+          end: dateStringToLocal(period.endDate),
         })
       );
       
@@ -95,7 +96,7 @@ export function EditAdditionalPayDialog({ entry, open, onOpenChange, onSave, sta
             const completionData = await completionResponse.json();
             
             if (completionData?.isComplete) {
-              setAlertMessage(`Cannot edit - payroll for period ${format(new Date(periodForDate.startDate), 'MM/dd/yyyy')} - ${format(new Date(periodForDate.endDate), 'MM/dd/yyyy')} is marked as complete`);
+              setAlertMessage(`Cannot edit - payroll for period ${format(dateStringToLocal(periodForDate.startDate), 'MM/dd/yyyy')} - ${format(dateStringToLocal(periodForDate.endDate), 'MM/dd/yyyy')} is marked as complete`);
               setShowAlert(true);
               return;
             }

@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { dateStringToLocal } from "@/lib/dateUtils";
 
 export function getCurrentPayrollPeriod() {
   // Each pay period: Saturday - Friday (14 days)
@@ -52,8 +53,8 @@ export function PayrollPeriodSelector({ selectedPeriodId, onPeriodChange }: Payr
   // Find which period is current based on today's date
   const currentPeriodInDb = periods?.find(period => 
     isWithinInterval(today, {
-      start: new Date(period.startDate),
-      end: new Date(period.endDate),
+      start: dateStringToLocal(period.startDate),
+      end: dateStringToLocal(period.endDate),
     })
   );
 
@@ -101,9 +102,9 @@ export function PayrollPeriodSelector({ selectedPeriodId, onPeriodChange }: Payr
           <SelectContent>
             {periods.map((period) => {
               const isCurrentPeriod = period.id === currentPeriodInDb?.id;
-              const startDate = new Date(period.startDate);
-              const endDate = new Date(period.endDate);
-              const payDate = new Date(period.payDate);
+              const startDate = dateStringToLocal(period.startDate);
+              const endDate = dateStringToLocal(period.endDate);
+              const payDate = dateStringToLocal(period.payDate);
               
               // Determine period status
               let periodStatus: 'current' | 'past' | 'future';

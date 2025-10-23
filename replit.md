@@ -18,6 +18,8 @@ The frontend is a single-page application designed with a dark mode default, foc
 
 The frontend is built with React 18+, TypeScript, Vite, Wouter for routing, Shadcn/UI (Radix UI), and Tailwind CSS for styling. It uses TanStack Query for server state management and React Hook Form with Zod for form validation. The backend is an Express.js server developed with TypeScript, providing a RESTful API and using session-based architecture with PostgreSQL for session storage.
 
+**Date Handling:** All date pickers use timezone-safe date handling to prevent the +1 day offset issue. Dates from `<input type="date">` are treated as simple "YYYY-MM-DD" strings without UTC conversion. A utility library (`client/src/lib/dateUtils.ts`) provides helper functions: `dateStringToLocal(dateStr)` converts "YYYY-MM-DD" strings to Date objects using local timezone (`new Date(year, month-1, day)`), and `dateToInputString(date)` converts Date objects to "YYYY-MM-DD" format for input fields. This ensures selected dates stay exactly the same regardless of the user's timezone.
+
 ### Feature Specifications
 
 The system supports biweekly payroll periods with configurable start dates. It implements a tiered commission structure with **monthly reset cycles** where commissions are calculated by processing entries in sequential order to accurately handle threshold crossings. Commission tiers ($30K threshold) reset at the beginning of each calendar month. When a payroll period spans multiple months (e.g., 9/27-10/10), sales are grouped by their calendar month and each month's running total is calculated independently. 
