@@ -1384,7 +1384,7 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
-            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+            <div className="max-h-[500px] overflow-auto rounded-md border">
               <EntriesTable 
                 entries={entries} 
                 onDelete={handleDeleteEntry} 
@@ -1401,7 +1401,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
             </div>
-            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+            <div className="max-h-[500px] overflow-auto rounded-md border">
               <EntriesTable 
                 entries={insideSalesFromRegular} 
                 onDelete={handleDeleteEntry} 
@@ -1417,7 +1417,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Hours</h2>
             </div>
-            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+            <div className="max-h-[500px] overflow-auto rounded-md border">
               <HoursTable 
                 entries={hoursEntries} 
                 onEdit={handleEditHours}
@@ -1430,7 +1430,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Additional Pay</h2>
             </div>
-            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+            <div className="max-h-[500px] overflow-auto rounded-md border">
               <AdditionalPayTable 
                 entries={additionalPayEntries} 
                 onEdit={handleEditAdditionalPay}
@@ -1443,7 +1443,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Refunds</h2>
             </div>
-            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+            <div className="max-h-[500px] overflow-auto rounded-md border">
               <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
             </div>
           </div>
@@ -1476,7 +1476,7 @@ export default function Dashboard() {
                   </span>
                 </div>
               </div>
-              <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <div className="max-h-[500px] overflow-auto rounded-md border">
                 <BizzfloEntriesTable
                   entries={bizzfloEntries}
                   salesEntries={entries}
