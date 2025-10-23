@@ -63,6 +63,32 @@ function calculateCommission(
   currentRate: number;
   thresholdReached: boolean;
 } {
+  // Check if this staff member is marked as Inside Sales only
+  const isInsideSalesStaff = staff.isInsideSales || false;
+  
+  if (isInsideSalesStaff) {
+    // Inside Sales staff only use inside sales commission for ALL sales
+    const insideSaleCommissionRate = parseFloat(staff.insideSaleCommission || '30');
+    let totalInsideSalesCommission = 0;
+    let totalSalesAmount = 0;
+    
+    for (const sale of sales) {
+      const saleAmount = parseFloat(sale.netTotal);
+      totalSalesAmount += saleAmount;
+      totalInsideSalesCommission += insideSaleCommissionRate;
+    }
+    
+    return {
+      totalSales: totalSalesAmount,
+      baseCommission: 0, // No base commission for inside sales staff
+      tierCommission: 0, // No tier commission for inside sales staff
+      totalCommission: Number(totalInsideSalesCommission.toFixed(2)),
+      currentRate: 0, // Not applicable for inside sales staff
+      thresholdReached: false, // Not applicable for inside sales staff
+    };
+  }
+  
+  // Regular staff commission calculation (existing logic)
   const baseRate = parseFloat(staff.baseCommission);
   const tierRate = parseFloat(staff.tierCommission);
   const threshold = parseFloat(staff.threshold);

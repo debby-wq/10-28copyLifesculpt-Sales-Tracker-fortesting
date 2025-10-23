@@ -31,6 +31,7 @@ export const staff = pgTable("staff", {
   tierCommission: numeric("tier_commission", { precision: 5, scale: 2 }).notNull(), // percentage
   threshold: numeric("threshold", { precision: 12, scale: 2 }).notNull(), // sales threshold in dollars
   insideSaleCommission: numeric("inside_sale_commission", { precision: 12, scale: 2 }).notNull().default('30'), // default $30 per entry
+  isInsideSales: boolean("is_inside_sales").notNull().default(false), // inside sales staff only use inside sales commission
 });
 
 export const salesEntries = pgTable("sales_entries", {

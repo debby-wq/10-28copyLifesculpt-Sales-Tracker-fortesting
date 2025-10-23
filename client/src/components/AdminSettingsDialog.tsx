@@ -68,6 +68,7 @@ export function AdminSettingsDialog() {
   const [newStaffTierCommission, setNewStaffTierCommission] = useState("10");
   const [newStaffThreshold, setNewStaffThreshold] = useState("30000");
   const [newStaffInsideCommission, setNewStaffInsideCommission] = useState("30");
+  const [newStaffIsInsideSales, setNewStaffIsInsideSales] = useState(false);
 
   // Edit staff form state
   const [editStaffName, setEditStaffName] = useState("");
@@ -78,6 +79,7 @@ export function AdminSettingsDialog() {
   const [editStaffTierCommission, setEditStaffTierCommission] = useState("");
   const [editStaffThreshold, setEditStaffThreshold] = useState("");
   const [editStaffInsideCommission, setEditStaffInsideCommission] = useState("");
+  const [editStaffIsInsideSales, setEditStaffIsInsideSales] = useState(false);
 
   // Edit user form state
   const [editUsername, setEditUsername] = useState("");
@@ -149,6 +151,7 @@ export function AdminSettingsDialog() {
       setNewStaffTierCommission("10");
       setNewStaffThreshold("30000");
       setNewStaffInsideCommission("30");
+      setNewStaffIsInsideSales(false);
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
       toast({ title: "Staff Member Created", description: "New staff member has been created successfully." });
     },
@@ -366,6 +369,7 @@ export function AdminSettingsDialog() {
       tierCommission: newStaffTierCommission,
       threshold: newStaffThreshold,
       insideSaleCommission: newStaffInsideCommission,
+      isInsideSales: newStaffIsInsideSales,
     });
   };
 
@@ -429,6 +433,7 @@ export function AdminSettingsDialog() {
     setEditStaffTierCommission(staff.tierCommission);
     setEditStaffThreshold(staff.threshold);
     setEditStaffInsideCommission(staff.insideSaleCommission);
+    setEditStaffIsInsideSales(staff.isInsideSales || false);
   };
 
   const handleSaveStaff = (id: string) => {
@@ -443,6 +448,7 @@ export function AdminSettingsDialog() {
         tierCommission: editStaffTierCommission,
         threshold: editStaffThreshold,
         insideSaleCommission: editStaffInsideCommission,
+        isInsideSales: editStaffIsInsideSales,
       },
     });
   };
@@ -708,6 +714,18 @@ export function AdminSettingsDialog() {
                   </div>
                 </div>
 
+                <div className="flex items-center space-x-2 p-3 border rounded-md bg-muted/30">
+                  <Checkbox
+                    id="new-staff-is-inside-sales"
+                    checked={newStaffIsInsideSales}
+                    onCheckedChange={(checked) => setNewStaffIsInsideSales(checked as boolean)}
+                    data-testid="checkbox-new-staff-inside-sales"
+                  />
+                  <Label htmlFor="new-staff-is-inside-sales" className="cursor-pointer">
+                    Inside Sales Staff (uses only inside sales commission, no base/tier)
+                  </Label>
+                </div>
+
                 <Button 
                   type="submit" 
                   className="w-full" 
@@ -787,6 +805,17 @@ export function AdminSettingsDialog() {
                                 <Input type="number" step="0.01" value={editStaffInsideCommission} onChange={(e) => setEditStaffInsideCommission(e.target.value)} data-testid={`input-edit-staff-inside-commission-${staff.id}`} />
                               </div>
                             </div>
+                            <div className="flex items-center space-x-2 p-3 border rounded-md bg-muted/30">
+                              <Checkbox
+                                id={`edit-staff-is-inside-sales-${staff.id}`}
+                                checked={editStaffIsInsideSales}
+                                onCheckedChange={(checked) => setEditStaffIsInsideSales(checked as boolean)}
+                                data-testid={`checkbox-edit-staff-inside-sales-${staff.id}`}
+                              />
+                              <Label htmlFor={`edit-staff-is-inside-sales-${staff.id}`} className="cursor-pointer">
+                                Inside Sales Staff (uses only inside sales commission, no base/tier)
+                              </Label>
+                            </div>
                             <div className="flex gap-2">
                               <Button size="sm" onClick={() => handleSaveStaff(staff.id)} data-testid={`button-save-staff-${staff.id}`}>Save</Button>
                               <Button size="sm" variant="outline" onClick={() => setEditStaffId(null)} data-testid={`button-cancel-staff-${staff.id}`}>Cancel</Button>
@@ -795,12 +824,20 @@ export function AdminSettingsDialog() {
                         ) : (
                           <div className="flex justify-between items-start">
                             <div>
-                              <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>{staff.name}</p>
+                              <p className="font-medium" data-testid={`text-staff-name-${staff.id}`}>
+                                {staff.name}
+                                {staff.isInsideSales && (
+                                  <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Inside Sales</span>
+                                )}
+                              </p>
                               <p className="text-sm text-muted-foreground">
                                 {staff.defaultLocation || "No default location"} • {staff.payType === "hourly" ? `$${staff.payRate}/hr` : `$${staff.payRate}/biweekly`}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
-                                Commission: {staff.baseCommission}% base, {staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})
+                                {staff.isInsideSales 
+                                  ? `Commission: Inside Sales only ($${staff.insideSaleCommission}/sale)`
+                                  : `Commission: ${staff.baseCommission}% base, ${staff.tierCommission}% tier (threshold: ${Number(staff.threshold).toLocaleString()})`
+                                }
                               </p>
                             </div>
                             <div className="flex gap-1">
