@@ -60,6 +60,17 @@ function getCurrentUser(req: Request): User | null {
   return (req.user as User) || null;
 }
 
+// Helper to check if user can access a specific staff member's data
+async function canAccessStaffData(user: User, targetStaffId: string): Promise<boolean> {
+  if (user.isAdmin) return true;
+  if (user.staffId === targetStaffId) return true;
+  if (user.role === 'manager') {
+    const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+    return accessibleStaff.some(s => s.id === targetStaffId);
+  }
+  return false;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // ===== Authentication Routes =====
   app.post("/api/auth/login", (req, res, next) => {
@@ -459,8 +470,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
-    // Non-admin users can only see their own entries
-    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
+    // Determine which staff data user can access
+    let staffId: string | undefined;
+    if (user.isAdmin) {
+      staffId = queryParams.staffId;
+    } else if (user.role === 'manager') {
+      // Managers can only access their assigned staff
+      if (queryParams.staffId) {
+        if (await canAccessStaffData(user, queryParams.staffId)) {
+          staffId = queryParams.staffId;
+        } else {
+          res.status(403).json({ error: "Cannot access this staff member's data" });
+          return;
+        }
+      } else {
+        // No staffId provided - return entries for all accessible staff
+        const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+        const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
+        const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
+        const allEntries = [];
+        for (const staff of accessibleStaff) {
+          const staffEntries = await storage.getSalesEntries(staff.id, startDate, endDate);
+          allEntries.push(...staffEntries);
+        }
+        res.json(allEntries);
+        return;
+      }
+    } else {
+      staffId = user.staffId || undefined;
+    }
+    
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
@@ -478,9 +517,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const validated = validateSchema(insertSalesEntrySchema, req.body, res);
     if (!validated) return;
 
-    // Non-admin users can only create entries for themselves
-    if (!user.isAdmin && validated.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only create entries for yourself" });
+    // Check if user can create entries for the target staff
+    if (!await canAccessStaffData(user, validated.staffId)) {
+      res.status(403).json({ error: "Cannot create entries for this staff member" });
       return;
     }
 
@@ -516,13 +555,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Check ownership if not admin
-    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only update your own entries" });
+    // Check if user can access this entry
+    if (!await canAccessStaffData(user, existingEntry.staffId)) {
+      res.status(403).json({ error: "Cannot update this entry" });
       return;
     }
 
-    // Prevent non-admins from changing staffId
+    // Prevent changing staffId unless admin
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
@@ -585,7 +624,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
-    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
+    // Determine which staff data user can access
+    let staffId: string | undefined;
+    if (user.isAdmin) {
+      staffId = queryParams.staffId;
+    } else if (user.role === 'manager') {
+      if (queryParams.staffId) {
+        if (await canAccessStaffData(user, queryParams.staffId)) {
+          staffId = queryParams.staffId;
+        } else {
+          res.status(403).json({ error: "Cannot access this staff member's data" });
+          return;
+        }
+      } else {
+        // No staffId provided - return entries for all accessible staff
+        const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+        const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
+        const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
+        const allEntries = [];
+        for (const staff of accessibleStaff) {
+          const staffEntries = await storage.getInsideSalesEntries(staff.id, startDate, endDate);
+          allEntries.push(...staffEntries);
+        }
+        res.json(allEntries);
+        return;
+      }
+    } else {
+      staffId = user.staffId || undefined;
+    }
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
@@ -631,13 +697,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Check ownership if not admin
-    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only update your own entries" });
+    // Check if user can access this entry
+    if (!await canAccessStaffData(user, existingEntry.staffId)) {
+      res.status(403).json({ error: "Cannot update this entry" });
       return;
     }
 
-    // Prevent non-admins from changing staffId
+    // Prevent changing staffId unless admin
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
@@ -669,7 +735,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
-    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
+    // Determine which staff data user can access
+    let staffId: string | undefined;
+    if (user.isAdmin) {
+      staffId = queryParams.staffId;
+    } else if (user.role === 'manager') {
+      if (queryParams.staffId) {
+        if (await canAccessStaffData(user, queryParams.staffId)) {
+          staffId = queryParams.staffId;
+        } else {
+          res.status(403).json({ error: "Cannot access this staff member's data" });
+          return;
+        }
+      } else {
+        // No staffId provided - return entries for all accessible staff
+        const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+        const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
+        const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
+        const allEntries = [];
+        for (const staff of accessibleStaff) {
+          const staffEntries = await storage.getAdditionalPayEntries(staff.id, startDate, endDate);
+          allEntries.push(...staffEntries);
+        }
+        res.json(allEntries);
+        return;
+      }
+    } else {
+      staffId = user.staffId || undefined;
+    }
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
@@ -725,7 +818,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
-    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
+    // Determine which staff data user can access
+    let staffId: string | undefined;
+    if (user.isAdmin) {
+      staffId = queryParams.staffId;
+    } else if (user.role === 'manager') {
+      if (queryParams.staffId) {
+        if (await canAccessStaffData(user, queryParams.staffId)) {
+          staffId = queryParams.staffId;
+        } else {
+          res.status(403).json({ error: "Cannot access this staff member's data" });
+          return;
+        }
+      } else {
+        // No staffId provided - return entries for all accessible staff
+        const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+        const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
+        const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
+        const allEntries = [];
+        for (const staff of accessibleStaff) {
+          const staffEntries = await storage.getRefunds(staff.id, startDate, endDate);
+          allEntries.push(...staffEntries);
+        }
+        res.json(allEntries);
+        return;
+      }
+    } else {
+      staffId = user.staffId || undefined;
+    }
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
@@ -743,8 +863,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const validated = validateSchema(insertRefundSchema, req.body, res);
     if (!validated) return;
 
-    if (!user.isAdmin && validated.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only create entries for yourself" });
+    // Check if user can create entries for the target staff
+    if (!await canAccessStaffData(user, validated.staffId)) {
+      res.status(403).json({ error: "Cannot create entries for this staff member" });
       return;
     }
 
@@ -771,13 +892,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Check ownership if not admin
-    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only update your own entries" });
+    // Check if user can access this entry
+    if (!await canAccessStaffData(user, existingEntry.staffId)) {
+      res.status(403).json({ error: "Cannot update this entry" });
       return;
     }
 
-    // Prevent non-admins from changing staffId
+    // Prevent changing staffId unless admin
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
@@ -809,7 +930,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const queryParams = validateSchema(dateRangeQuerySchema, req.query, res);
     if (!queryParams) return;
     
-    const staffId = user.isAdmin ? queryParams.staffId : user.staffId || undefined;
+    // Determine which staff data user can access
+    let staffId: string | undefined;
+    if (user.isAdmin) {
+      staffId = queryParams.staffId;
+    } else if (user.role === 'manager') {
+      // Managers can only access their assigned staff
+      if (queryParams.staffId) {
+        if (await canAccessStaffData(user, queryParams.staffId)) {
+          staffId = queryParams.staffId;
+        } else {
+          res.status(403).json({ error: "Cannot access this staff member's data" });
+          return;
+        }
+      } else {
+        // No staffId provided - return entries for all accessible staff
+        const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+        const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
+        const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
+        const allEntries = [];
+        for (const staff of accessibleStaff) {
+          const staffEntries = await storage.getHoursEntries(staff.id, startDate, endDate);
+          allEntries.push(...staffEntries);
+        }
+        res.json(allEntries);
+        return;
+      }
+    } else {
+      staffId = user.staffId || undefined;
+    }
+    
     const startDate = queryParams.startDate ? new Date(queryParams.startDate) : undefined;
     const endDate = queryParams.endDate ? new Date(queryParams.endDate) : undefined;
     
@@ -827,8 +977,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const validated = validateSchema(insertHoursEntrySchema, req.body, res);
     if (!validated) return;
 
-    if (!user.isAdmin && validated.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only create entries for yourself" });
+    // Check if user can create entries for the target staff
+    if (!await canAccessStaffData(user, validated.staffId)) {
+      res.status(403).json({ error: "Cannot create entries for this staff member" });
       return;
     }
 
@@ -855,13 +1006,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Check ownership if not admin
-    if (!user.isAdmin && existingEntry.staffId !== user.staffId) {
-      res.status(403).json({ error: "Can only update your own entries" });
+    // Check if user can access this entry
+    if (!await canAccessStaffData(user, existingEntry.staffId)) {
+      res.status(403).json({ error: "Cannot update this entry" });
       return;
     }
 
-    // Prevent non-admins from changing staffId
+    // Prevent changing staffId unless admin
     if (!user.isAdmin && validated.staffId && validated.staffId !== existingEntry.staffId) {
       res.status(403).json({ error: "Cannot change staff assignment" });
       return;
