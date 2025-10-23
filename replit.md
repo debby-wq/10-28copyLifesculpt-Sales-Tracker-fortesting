@@ -18,6 +18,11 @@ Preferred communication style: Simple, everyday language.
   - Added custom hourly pay rate display showing date, location, hours, rate, and pay for all entries with custom rates
   - Implemented visual highlighting (text-primary + font-medium) for hours types that have logged hours > 0
   - Hours breakdown and custom rate information now displayed for both hourly and salaried employees
+- **Implemented payroll period date validation across all entry forms:**
+  - All entry forms (Hours, Sales, Additional Pay, Refunds, Inside Sales) now validate that submitted dates fall within the selected payroll period
+  - Prevents data entry errors and maintains data integrity by blocking out-of-period submissions
+  - Provides clear error messages showing the valid date range when validation fails
+  - Validation only applies when a payroll period is selected (periodStart and periodEnd are both defined)
 
 ## System Architecture
 
