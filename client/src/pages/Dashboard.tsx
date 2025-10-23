@@ -692,6 +692,9 @@ export default function Dashboard() {
       alert("Payroll is complete. Only admins can delete entries.");
       return;
     }
+    if (!confirm("Are you sure you want to delete this hours entry? This action cannot be undone.")) {
+      return;
+    }
     try {
       await fetch(`/api/hours-entries/${id}`, { method: 'DELETE' });
       queryClient.invalidateQueries({ queryKey: ['/api/hours-entries', selectedStaffId, periodStart, periodEnd] });
