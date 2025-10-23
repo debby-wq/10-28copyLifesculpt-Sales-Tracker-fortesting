@@ -114,6 +114,9 @@ export function PayrollSummary({
   const totalHours = regularHours + ptoHours + wfhHours + eventHours + otherHours;
   let basePay = 0;
   
+  // Track custom rate entries for display
+  const customRateEntries: { hours: number; rate: number; pay: number; date: string; location: string }[] = [];
+  
   // Inside sales staff only receive commission, no base pay
   if (!settings.isInsideSales) {
     if (settings.payType === "hourly") {
@@ -128,8 +131,22 @@ export function PayrollSummary({
           const entryHours = Number(entry.regularHours || 0) + Number(entry.ptoHours || 0) + 
                              Number(entry.wfhHours || 0) + Number(entry.eventHours || 0) + 
                              Number(entry.otherHours || 0);
-          payWithCustomRates += entryHours * customRate;
+          const entryPay = entryHours * customRate;
+          payWithCustomRates += entryPay;
           hoursWithCustomRates += entryHours;
+          
+          // Format date for display
+          const dateStr = typeof entry.date === 'string' 
+            ? format(parseISO(entry.date), 'MM/dd')
+            : format(entry.date, 'MM/dd');
+          
+          customRateEntries.push({ 
+            hours: entryHours, 
+            rate: customRate, 
+            pay: entryPay,
+            date: dateStr,
+            location: entry.location
+          });
         }
       });
       
@@ -161,7 +178,7 @@ export function PayrollSummary({
     return acc;
   }, {} as Record<string, { regular: number; pto: number; wfh: number; event: number; other: number; total: number }>);
   
-  // Group sales by location
+  // Group sales by location (regular sales only)
   const salesByLocation = salesEntries.reduce((acc, entry) => {
     const location = entry.location;
     const amount = Number(entry.netTotal || 0);
@@ -174,6 +191,11 @@ export function PayrollSummary({
     }
     return acc;
   }, {} as Record<string, { total: number; count: number }>);
+  
+  // Calculate regular sales total (non-inside sales)
+  const regularSalesTotal = salesEntries
+    .filter(entry => !entry.isInsideSale)
+    .reduce((sum, entry) => sum + Number(entry.netTotal || 0), 0);
   
   // Group sales entries by calendar month for commission calculation
   // Commission tiers reset monthly, so each month is calculated separately
@@ -194,7 +216,7 @@ export function PayrollSummary({
   let insideSalesCommissionFromEntries = 0;
   let insideSalesCount = 0;
   let insideSalesTotalAmount = 0;
-  const monthlyCommissionBreakdown: { month: string; regularCommission: number; insideCommission: number }[] = [];
+  const monthlyCommissionBreakdown: { month: string; regularCommission: number; insideCommission: number; insideCount: number }[] = [];
   
   Array.from(monthlyGroups.entries())
     .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
@@ -202,6 +224,7 @@ export function PayrollSummary({
       let runningTotal = 0;
       let monthRegularCommission = 0;
       let monthInsideCommission = 0;
+      let monthInsideCount = 0;
       
       monthEntries.forEach(entry => {
         const saleAmount = Number(entry.netTotal || 0);
@@ -211,6 +234,7 @@ export function PayrollSummary({
           monthInsideCommission += settings.insideSaleCommission;
           insideSalesCommissionFromEntries += settings.insideSaleCommission;
           insideSalesCount++;
+          monthInsideCount++;
           insideSalesTotalAmount += saleAmount;
           runningTotal += saleAmount;
         } else {
@@ -244,7 +268,8 @@ export function PayrollSummary({
       monthlyCommissionBreakdown.push({
         month: monthLabel,
         regularCommission: monthRegularCommission,
-        insideCommission: monthInsideCommission
+        insideCommission: monthInsideCommission,
+        insideCount: monthInsideCount
       });
     });
   
@@ -321,25 +346,43 @@ export function PayrollSummary({
                   </div>
                 ) : settings.payType === "hourly" ? (
                   <>
-                    <div className="flex justify-between">
+                    <div className={`flex justify-between ${regularHours > 0 ? 'text-primary font-medium' : ''}`}>
                       <span>Regular Hours: {regularHours}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className={`flex justify-between ${ptoHours > 0 ? 'text-primary font-medium' : ''}`}>
                       <span>PTO Hours: {ptoHours}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className={`flex justify-between ${wfhHours > 0 ? 'text-primary font-medium' : ''}`}>
                       <span>WFH Hours: {wfhHours}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className={`flex justify-between ${eventHours > 0 ? 'text-primary font-medium' : ''}`}>
                       <span>Event Hours: {eventHours}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className={`flex justify-between ${otherHours > 0 ? 'text-primary font-medium' : ''}`}>
                       <span>Other Hours: {otherHours}</span>
                     </div>
                     <div className="flex justify-between font-medium">
                       <span>Total Hours: {totalHours}</span>
                       <span>× ${settings.payRate}/hr</span>
                     </div>
+                    
+                    {/* Custom Rate Information */}
+                    {customRateEntries.length > 0 && (
+                      <div className="pt-2 mt-2 border-t space-y-1">
+                        <div className="font-medium mb-1 text-primary">Custom Hourly Rates:</div>
+                        {customRateEntries.map((entry, idx) => (
+                          <div key={idx} className="text-primary space-y-0.5">
+                            <div className="flex justify-between">
+                              <span className="text-xs">{entry.date} - {entry.location}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>{entry.hours.toFixed(2)} hrs × ${entry.rate.toFixed(2)}/hr</span>
+                              <span>${entry.pay.toFixed(2)}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     
                     {/* Hours by Location */}
                     {Object.keys(hoursByLocation).length > 1 && (
@@ -377,6 +420,14 @@ export function PayrollSummary({
               </div>
               {monthlyCommissionBreakdown.length > 0 && (
                 <div className="text-xs text-muted-foreground space-y-1">
+                  {/* Total Regular Sales */}
+                  {regularSalesTotal > 0 && (
+                    <div className="flex justify-between font-medium pb-1">
+                      <span>Regular Sales Total:</span>
+                      <span>${regularSalesTotal.toLocaleString()}</span>
+                    </div>
+                  )}
+                  
                   {monthlyCommissionBreakdown.map((breakdown, idx) => (
                     breakdown.regularCommission > 0 && (
                       <div key={breakdown.month} className="flex justify-between">
@@ -417,23 +468,31 @@ export function PayrollSummary({
                     </span>
                   </div>
                   <div className="text-xs text-muted-foreground space-y-1">
+                    {/* Total Inside Sales */}
+                    {totalInsideSalesAmount > 0 && (
+                      <div className="flex justify-between font-medium pb-1">
+                        <span>Inside Sales Total:</span>
+                        <span>${totalInsideSalesAmount.toLocaleString()}</span>
+                      </div>
+                    )}
+                    
                     {monthlyCommissionBreakdown.map((breakdown, idx) => (
                       breakdown.insideCommission > 0 && (
                         <div key={breakdown.month} className="flex justify-between">
-                          <span>{breakdown.month}:</span>
+                          <span>{breakdown.month} ({breakdown.insideCount} @ ${settings.insideSaleCommission.toFixed(2)}):</span>
                           <span>${breakdown.insideCommission.toFixed(2)}</span>
                         </div>
                       )
                     ))}
                     {oldInsideSalesCount > 0 && (
                       <div className="flex justify-between">
-                        <span>Legacy entries:</span>
+                        <span>Legacy entries ({oldInsideSalesCount} @ avg ${(oldInsideSalesCommission / oldInsideSalesCount).toFixed(2)}):</span>
                         <span>${oldInsideSalesCommission.toFixed(2)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between pt-1 border-t">
-                      <span>{totalInsideSalesCount} inside sale{totalInsideSalesCount !== 1 ? 's' : ''} (${totalInsideSalesAmount.toLocaleString()} total)</span>
-                      <span>@ ${settings.insideSaleCommission.toFixed(2)} each</span>
+                    <div className="flex justify-between pt-1 border-t font-medium">
+                      <span>{totalInsideSalesCount} total inside sale{totalInsideSalesCount !== 1 ? 's' : ''}</span>
+                      <span>${insideSalesCommission.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
