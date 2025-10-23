@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -93,6 +94,9 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
   const [eventHours, setEventHours] = useState("");
   const [otherHours, setOtherHours] = useState("");
   
+  // Note field (optional, required when "Other" type is selected)
+  const [note, setNote] = useState("");
+  
   const canUseManualEntry = isAdmin || isManager;
 
   // Update location when defaultLocation changes
@@ -131,6 +135,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
       setWfhHours("");
       setEventHours("");
       setOtherHours("");
+      setNote("");
     },
     onError: (error: Error) => {
       toast({
@@ -173,6 +178,17 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         return;
       }
 
+      // Check if note is required (when "Other" hours > 0)
+      const hasOtherHours = (parseFloat(otherHours) || 0) > 0;
+      if (hasOtherHours && !note.trim()) {
+        toast({
+          title: "Error",
+          description: "Note is required when logging Other hours",
+          variant: "destructive",
+        });
+        return;
+      }
+
       hoursData = {
         staffId,
         date,
@@ -182,6 +198,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         wfhHours: wfhHours || "0",
         eventHours: eventHours || "0",
         otherHours: otherHours || "0",
+        note: note.trim() || undefined,
       };
     } else {
       // Time-based entry mode
@@ -203,6 +220,16 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         return;
       }
 
+      // Check if note is required (when "Other" type is selected)
+      if (hourType === "other" && !note.trim()) {
+        toast({
+          title: "Error",
+          description: "Note is required when logging Other hours",
+          variant: "destructive",
+        });
+        return;
+      }
+
       hoursData = {
         staffId,
         date,
@@ -215,6 +242,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         startTime,
         endTime,
         breaks: breaks.length > 0 ? breaks : undefined,
+        note: note.trim() || undefined,
       };
     }
 
@@ -511,6 +539,28 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
               </div>
             </>
           )}
+
+          {/* Note Field */}
+          <div className="space-y-2">
+            <Label htmlFor="hours-note">
+              Note
+              {((useManualEntry && (parseFloat(otherHours) || 0) > 0) || (!useManualEntry && hourType === "other")) && 
+                <span className="text-destructive ml-1">*</span>
+              }
+              {((useManualEntry && (parseFloat(otherHours) || 0) > 0) || (!useManualEntry && hourType === "other")) && 
+                <span className="text-xs text-muted-foreground ml-1">(required for Other hours)</span>
+              }
+            </Label>
+            <Textarea
+              id="hours-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional note..."
+              disabled={disabled}
+              data-testid="textarea-hours-note"
+              rows={3}
+            />
+          </div>
 
           <Button 
             type="submit" 
