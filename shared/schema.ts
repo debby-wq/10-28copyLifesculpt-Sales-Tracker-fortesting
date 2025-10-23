@@ -100,6 +100,7 @@ export const hoursEntries = pgTable("hours_entries", {
   endTime: text("end_time"), // Format: "HH:mm" (24-hour)
   breaks: jsonb("breaks"), // Array of { startTime: "HH:mm", endTime: "HH:mm" }
   customPayRate: numeric("custom_pay_rate", { precision: 12, scale: 2 }), // Optional custom hourly rate (admin/manager only)
+  note: text("note"), // Optional note, required when otherHours > 0
 });
 
 export const payrollPeriods = pgTable("payroll_periods", {
