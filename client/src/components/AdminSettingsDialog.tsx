@@ -459,7 +459,7 @@ export function AdminSettingsDialog() {
         name: editStaffName,
         defaultLocation: editStaffDefaultLocation,
         payType: editStaffPayType,
-        payRate: editStaffPayRate,
+        payRate: editStaffPayRate || "0", // Default to 0 for inside sales staff
         baseCommission: editStaffBaseCommission,
         tierCommission: editStaffTierCommission,
         threshold: editStaffThreshold,
@@ -800,7 +800,10 @@ export function AdminSettingsDialog() {
                                 </Select>
                               </div>
                               <div className="space-y-2">
-                                <Label>Pay Rate</Label>
+                                <Label>
+                                  Pay Rate
+                                  {editStaffIsInsideSales && <span className="text-xs text-muted-foreground ml-1">(optional for inside sales)</span>}
+                                </Label>
                                 <Input type="number" step="0.01" value={editStaffPayRate} onChange={(e) => setEditStaffPayRate(e.target.value)} data-testid={`input-edit-staff-pay-rate-${staff.id}`} />
                               </div>
                             </div>
