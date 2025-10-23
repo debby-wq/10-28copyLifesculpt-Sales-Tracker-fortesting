@@ -371,15 +371,16 @@ export function AdminSettingsDialog() {
 
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStaffName || !newStaffPayType || !newStaffPayRate) {
-      toast({ title: "Validation Error", description: "Name, pay type, and pay rate are required", variant: "destructive" });
+    // Pay rate is optional for inside sales staff (can be 0)
+    if (!newStaffName || !newStaffPayType || (!newStaffPayRate && !newStaffIsInsideSales)) {
+      toast({ title: "Validation Error", description: "Name and pay type are required. Pay rate is required unless Inside Sales Staff is checked.", variant: "destructive" });
       return;
     }
     createStaffMutation.mutate({
       name: newStaffName,
       defaultLocation: newStaffDefaultLocation,
       payType: newStaffPayType,
-      payRate: newStaffPayRate,
+      payRate: newStaffPayRate || "0", // Default to 0 for inside sales staff
       baseCommission: newStaffBaseCommission,
       tierCommission: newStaffTierCommission,
       threshold: newStaffThreshold,
@@ -659,6 +660,7 @@ export function AdminSettingsDialog() {
                   <div className="space-y-2">
                     <Label htmlFor="new-staff-pay-rate">
                       {newStaffPayType === "hourly" ? "Hourly Rate" : newStaffPayType === "salary" ? "Biweekly Salary" : "Rate/Salary"}
+                      {newStaffIsInsideSales && <span className="text-xs text-muted-foreground ml-1">(optional for inside sales)</span>}
                     </Label>
                     <Input
                       id="new-staff-pay-rate"
@@ -668,7 +670,7 @@ export function AdminSettingsDialog() {
                       value={newStaffPayRate}
                       onChange={(e) => setNewStaffPayRate(e.target.value)}
                       data-testid="input-new-staff-pay-rate"
-                      required
+                      required={!newStaffIsInsideSales}
                     />
                   </div>
                 </div>

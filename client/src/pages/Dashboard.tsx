@@ -1128,6 +1128,7 @@ export default function Dashboard() {
     tierCommission: Number(selectedStaff.tierCommission),
     threshold: Number(selectedStaff.threshold),
     insideSaleCommission: Number(selectedStaff.insideSaleCommission),
+    isInsideSales: selectedStaff.isInsideSales,
   } : mockStaffSettings; // Fallback to mock only if no staff selected
   
   // Calculate commission
