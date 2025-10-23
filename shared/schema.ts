@@ -199,7 +199,20 @@ export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id
   customPayRate: z.union([z.string(), z.number(), z.null(), z.undefined()]).transform(val => 
     val === null || val === undefined ? null : String(val)
   ).optional().nullable(),
-});
+  note: z.string().optional(),
+}).refine(
+  (data) => {
+    const otherHours = parseFloat(data.otherHours) || 0;
+    if (otherHours > 0 && (!data.note || data.note.trim() === '')) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: "Note is required when logging Other hours",
+    path: ["note"],
+  }
+);
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true }).extend({
   startDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
   endDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
