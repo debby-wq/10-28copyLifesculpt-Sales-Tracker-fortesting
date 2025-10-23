@@ -1298,7 +1298,7 @@ export default function Dashboard() {
               <TabsTrigger value="hours">Hours</TabsTrigger>
               <TabsTrigger value="refunds">Refunds</TabsTrigger>
               <TabsTrigger value="additional">Additional Pay</TabsTrigger>
-              <TabsTrigger value="bizzflo">Excel Copy and Paste</TabsTrigger>
+              {isAdmin && <TabsTrigger value="bizzflo">Excel Copy and Paste</TabsTrigger>}
             </TabsList>
           </div>
 
@@ -1343,12 +1343,14 @@ export default function Dashboard() {
             />
           </TabsContent>
 
-          <TabsContent value="bizzflo">
-            <BizzfloPasteForm 
-              onEntriesParsed={handleBizzfloEntriesParsed}
-              isAdmin={isAdmin}
-            />
-          </TabsContent>
+          {isAdmin && (
+            <TabsContent value="bizzflo">
+              <BizzfloPasteForm 
+                onEntriesParsed={handleBizzfloEntriesParsed}
+                isAdmin={isAdmin}
+              />
+            </TabsContent>
+          )}
         </Tabs>
 
         {/* Recent Entries */}
