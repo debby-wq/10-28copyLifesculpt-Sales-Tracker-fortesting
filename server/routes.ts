@@ -574,7 +574,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.findOrCreateCustomer(customerName, location);
     }
 
-    const entry = await storage.updateSalesEntry(req.params.id, validated);
+    // Track changes for edit history
+    const changes: Record<string, { from: any, to: any }> = {};
+    const fieldsToTrack = ['location', 'invoice', 'date', 'customer', 'salesClerk', 'itemService', 'total', 'tax', 'netTotal', 'tips', 'note', 'isInsideSale'] as const;
+    
+    for (const field of fieldsToTrack) {
+      if ((validated as any)[field] !== undefined) {
+        const oldValue = (existingEntry as any)[field];
+        const newValue = (validated as any)[field];
+        
+        // Compare values (handling dates and numbers)
+        const oldStr = oldValue instanceof Date ? oldValue.toISOString() : String(oldValue);
+        const newStr = newValue instanceof Date ? newValue.toISOString() : String(newValue);
+        
+        if (oldStr !== newStr) {
+          changes[field] = {
+            from: oldValue instanceof Date ? oldValue.toISOString() : oldValue,
+            to: newValue instanceof Date ? newValue.toISOString() : newValue
+          };
+        }
+      }
+    }
+
+    // Add edit log entry if there are changes
+    let updatedData: any = { ...validated };
+    if (Object.keys(changes).length > 0) {
+      const existingHistory = (existingEntry.editHistory as any[]) || [];
+      const newHistoryEntry = {
+        editedAt: new Date().toISOString(),
+        editedBy: user.username,
+        changes
+      };
+      updatedData.editHistory = [...existingHistory, newHistoryEntry];
+    }
+
+    const entry = await storage.updateSalesEntry(req.params.id, updatedData);
     
     // Update monthly commission summary for affected months
     const affectedDates = [];

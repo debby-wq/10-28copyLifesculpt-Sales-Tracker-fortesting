@@ -15,7 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Trash2, Pencil, GripVertical } from "lucide-react";
+import { Trash2, Pencil, GripVertical, Info } from "lucide-react";
 import { format } from "date-fns";
 import {
   DndContext,
@@ -36,6 +36,12 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+interface EditHistoryEntry {
+  editedAt: string;
+  editedBy: string;
+  changes: Record<string, { from: any; to: any }>;
+}
+
 interface Entry {
   id: string;
   location: string;
@@ -50,6 +56,7 @@ interface Entry {
   tips?: number;
   note?: string;
   isInsideSale?: boolean;
+  editHistory?: EditHistoryEntry[];
 }
 
 interface EntriesTableProps {
@@ -186,6 +193,41 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, in
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
+          {entry.editHistory && entry.editHistory.length > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid={`button-edit-history-${entry.id}`}
+                >
+                  <Info className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-md">
+                <div className="space-y-2">
+                  <p className="font-semibold text-sm">Edit History</p>
+                  {entry.editHistory.map((edit, idx) => (
+                    <div key={idx} className="text-xs space-y-1 border-t pt-2 first:border-t-0 first:pt-0">
+                      <p className="text-muted-foreground">
+                        {format(new Date(edit.editedAt), 'MMM d, yyyy h:mm a')} by {edit.editedBy}
+                      </p>
+                      <div className="space-y-0.5">
+                        {Object.entries(edit.changes).map(([field, change]) => (
+                          <p key={field}>
+                            <span className="font-medium capitalize">{field}:</span>{' '}
+                            <span className="line-through text-red-500">{String(change.from)}</span>
+                            {' → '}
+                            <span className="text-green-500">{String(change.to)}</span>
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          )}
           <Button
             variant="ghost"
             size="icon"

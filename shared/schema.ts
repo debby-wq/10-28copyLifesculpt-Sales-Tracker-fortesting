@@ -49,6 +49,7 @@ export const salesEntries = pgTable("sales_entries", {
   tips: numeric("tips", { precision: 12, scale: 2 }),
   note: text("note"),
   isInsideSale: boolean("is_inside_sale").notNull().default(false),
+  editHistory: jsonb("edit_history"), // Array of { editedAt: timestamp, editedBy: username, changes: {...} }
 });
 
 export const insideSalesEntries = pgTable("inside_sales_entries", {
