@@ -99,6 +99,7 @@ export const hoursEntries = pgTable("hours_entries", {
   startTime: text("start_time"), // Format: "HH:mm" (24-hour)
   endTime: text("end_time"), // Format: "HH:mm" (24-hour)
   breaks: jsonb("breaks"), // Array of { startTime: "HH:mm", endTime: "HH:mm" }
+  customPayRate: numeric("custom_pay_rate", { precision: 12, scale: 2 }), // Optional custom hourly rate (admin/manager only)
 });
 
 export const payrollPeriods = pgTable("payroll_periods", {
@@ -194,6 +195,9 @@ export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   breaks: z.array(breakSchema).optional(),
+  customPayRate: z.union([z.string(), z.number(), z.null(), z.undefined()]).transform(val => 
+    val === null || val === undefined ? null : String(val)
+  ).optional().nullable(),
 });
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true }).extend({
   startDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
