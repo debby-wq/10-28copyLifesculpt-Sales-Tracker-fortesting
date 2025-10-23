@@ -21,6 +21,7 @@ import { LOCATIONS } from "@shared/constants";
 import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Trash2, Coffee } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 const HOUR_TYPES = [
   { value: "regular", label: "Regular" },
@@ -47,6 +48,7 @@ interface HoursEntry {
   startTime?: string;
   endTime?: string;
   breaks?: Break[];
+  customPayRate?: string | number | null;
 }
 
 interface EditHoursDialogProps {
@@ -96,6 +98,7 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
 
 export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLocation }: EditHoursDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
@@ -109,6 +112,10 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [breaks, setBreaks] = useState<Break[]>([]);
   const [calculatedHours, setCalculatedHours] = useState(0);
   const [useTimeEntry, setUseTimeEntry] = useState(false);
+  const [customPayRate, setCustomPayRate] = useState("");
+  
+  // Check if user can edit custom pay rate
+  const canEditCustomRate = user?.isAdmin || user?.role === 'manager';
 
   useEffect(() => {
     if (entry) {
@@ -122,6 +129,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       setStartTime(entry.startTime || "");
       setEndTime(entry.endTime || "");
       setBreaks(entry.breaks || []);
+      setCustomPayRate(entry.customPayRate?.toString() || "");
       
       // Determine if time entry is being used
       const hasTimeEntry = !!(entry.startTime && entry.endTime);
@@ -210,6 +218,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       startTime: useTimeEntry && startTime ? startTime : undefined,
       endTime: useTimeEntry && endTime ? endTime : undefined,
       breaks: useTimeEntry && breaks.length > 0 ? breaks : undefined,
+      customPayRate: customPayRate ? customPayRate : null,
     };
     
     onSave(updatedEntry);
@@ -471,6 +480,31 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                 />
               </div>
             </>
+          )}
+          
+          {/* Custom Pay Rate (Admin/Manager Only) */}
+          {canEditCustomRate && (
+            <div className="space-y-2 p-4 border rounded-lg bg-muted/30">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="edit-custom-pay-rate" className="font-semibold">
+                  Custom Hourly Rate (Optional)
+                </Label>
+                <span className="text-xs text-muted-foreground">Admin/Manager Only</span>
+              </div>
+              <Input
+                id="edit-custom-pay-rate"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Leave empty to use staff's default rate"
+                value={customPayRate}
+                onChange={(e) => setCustomPayRate(e.target.value)}
+                data-testid="input-edit-custom-pay-rate"
+              />
+              <p className="text-xs text-muted-foreground">
+                Set a special hourly rate for this entry. If left empty, the staff member's default rate will be used.
+              </p>
+            </div>
           )}
           
           <div className="flex justify-end gap-2">
