@@ -315,7 +315,11 @@ export function PayrollSummary({
                 </span>
               </div>
               <div className="text-xs text-muted-foreground space-y-1">
-                {settings.payType === "hourly" ? (
+                {settings.isInsideSales ? (
+                  <div className="italic">
+                    Inside Sales Staff - Commission Only
+                  </div>
+                ) : settings.payType === "hourly" ? (
                   <>
                     <div className="flex justify-between">
                       <span>Regular Hours: {regularHours}</span>
