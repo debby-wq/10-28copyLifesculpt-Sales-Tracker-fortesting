@@ -1,7 +1,7 @@
 export const LOCATIONS = [
-  "Naperville, IL",
-  "OakBrook, IL",
-  "Mokena, IL",
-  "Arlington Heights, IL",
-  "Springville, UT",
+  "Naperville",
+  "OakBrook",
+  "Mokena",
+  "Arlington Heights",
+  "Springville",
 ] as const;
