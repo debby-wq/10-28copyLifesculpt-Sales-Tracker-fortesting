@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -49,6 +50,7 @@ interface HoursEntry {
   endTime?: string;
   breaks?: Break[];
   customPayRate?: string | number | null;
+  note?: string;
 }
 
 interface EditHoursDialogProps {
@@ -114,6 +116,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [calculatedHours, setCalculatedHours] = useState(0);
   const [useTimeEntry, setUseTimeEntry] = useState(false);
   const [customPayRate, setCustomPayRate] = useState("");
+  const [note, setNote] = useState("");
   
   // Check if user can edit custom pay rate (only for hourly employees)
   const canEditCustomRate = (user?.isAdmin || user?.role === 'manager') && staffPayType === 'hourly';
@@ -131,6 +134,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       setEndTime(entry.endTime || "");
       setBreaks(entry.breaks || []);
       setCustomPayRate(entry.customPayRate?.toString() || "");
+      setNote(entry.note || "");
       
       // Determine if time entry is being used
       const hasTimeEntry = !!(entry.startTime && entry.endTime);
@@ -207,6 +211,18 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       return;
     }
     
+    // Check if note is required (when "Other" hours > 0 or hourType is "other")
+    const hasOtherHours = Number(otherHours || 0) > 0;
+    const isOtherType = useTimeEntry && hourType === "other";
+    if ((hasOtherHours || isOtherType) && !note.trim()) {
+      toast({
+        title: "Error",
+        description: "Note is required when logging Other hours",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const updatedEntry: HoursEntry = {
       ...entry,
       location,
@@ -220,6 +236,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       endTime: useTimeEntry && endTime ? endTime : undefined,
       breaks: useTimeEntry && breaks.length > 0 ? breaks : undefined,
       customPayRate: customPayRate ? customPayRate : null,
+      note: note.trim() || undefined,
     };
     
     onSave(updatedEntry);
@@ -507,6 +524,27 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
               </p>
             </div>
           )}
+
+          {/* Note Field */}
+          <div className="space-y-2">
+            <Label htmlFor="edit-hours-note">
+              Note
+              {((Number(otherHours || 0) > 0) || (useTimeEntry && hourType === "other")) && 
+                <span className="text-destructive ml-1">*</span>
+              }
+              {((Number(otherHours || 0) > 0) || (useTimeEntry && hourType === "other")) && 
+                <span className="text-xs text-muted-foreground ml-1">(required for Other hours)</span>
+              }
+            </Label>
+            <Textarea
+              id="edit-hours-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional note..."
+              data-testid="textarea-edit-hours-note"
+              rows={3}
+            />
+          </div>
           
           <div className="flex justify-end gap-2">
             <Button 
