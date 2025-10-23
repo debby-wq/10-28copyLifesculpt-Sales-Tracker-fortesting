@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -135,6 +135,22 @@ export function AdminSettingsDialog() {
       return response.json();
     },
   });
+
+  // Sort staff, users, and locations alphabetically
+  const sortedStaffList = useMemo(() => {
+    if (!staffList) return [];
+    return [...staffList].sort((a, b) => a.name.localeCompare(b.name));
+  }, [staffList]);
+
+  const sortedUsersList = useMemo(() => {
+    if (!usersList) return [];
+    return [...usersList].sort((a, b) => a.username.localeCompare(b.username));
+  }, [usersList]);
+
+  const sortedLocationsList = useMemo(() => {
+    if (!locationsList) return [];
+    return [...locationsList].sort((a, b) => a.name.localeCompare(b.name));
+  }, [locationsList]);
 
   // Create staff mutation
   const createStaffMutation = useMutation({
@@ -640,7 +656,7 @@ export function AdminSettingsDialog() {
                       <SelectValue placeholder="Select default location" />
                     </SelectTrigger>
                     <SelectContent>
-                      {locationsList?.map((loc: any) => (
+                      {sortedLocationsList?.map((loc: any) => (
                         <SelectItem key={loc.id} value={loc.name}>
                           {loc.name}
                         </SelectItem>
@@ -762,9 +778,9 @@ export function AdminSettingsDialog() {
 
               <div className="space-y-2">
                 <h3 className="font-medium">Existing Staff Members</h3>
-                {staffList && staffList.length > 0 ? (
+                {sortedStaffList && sortedStaffList.length > 0 ? (
                   <div className="space-y-2">
-                    {staffList.map((staff) => (
+                    {sortedStaffList.map((staff) => (
                       <div
                         key={staff.id}
                         className="p-3 border rounded-lg bg-card"
@@ -783,7 +799,7 @@ export function AdminSettingsDialog() {
                                   <SelectValue placeholder="Select default location" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {locationsList?.map((loc: any) => (
+                                  {sortedLocationsList?.map((loc: any) => (
                                     <SelectItem key={loc.id} value={loc.name}>
                                       {loc.name}
                                     </SelectItem>
@@ -939,7 +955,7 @@ export function AdminSettingsDialog() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">None</SelectItem>
-                      {staffList?.map((staff: any) => (
+                      {sortedStaffList?.map((staff: any) => (
                         <SelectItem key={staff.id} value={staff.id}>
                           {staff.name}
                         </SelectItem>
@@ -989,8 +1005,8 @@ export function AdminSettingsDialog() {
                   <div className="space-y-2">
                     <Label>Assign Staff Members</Label>
                     <div className="border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
-                      {staffList && staffList.length > 0 ? (
-                        staffList.map((staff: any) => (
+                      {sortedStaffList && sortedStaffList.length > 0 ? (
+                        sortedStaffList.map((staff: any) => (
                           <div key={staff.id} className="flex items-center space-x-2">
                             <Checkbox
                               id={`manager-staff-${staff.id}`}
@@ -1028,9 +1044,9 @@ export function AdminSettingsDialog() {
 
               <div className="space-y-2">
                 <h3 className="font-medium">Existing Users</h3>
-                {usersList && usersList.length > 0 ? (
+                {sortedUsersList && sortedUsersList.length > 0 ? (
                   <div className="space-y-2">
-                    {usersList.map((user: any) => (
+                    {sortedUsersList.map((user: any) => (
                       <div 
                         key={user.id} 
                         className="p-3 border rounded-lg bg-card"
@@ -1050,7 +1066,7 @@ export function AdminSettingsDialog() {
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">None</SelectItem>
-                                  {staffList?.map((staff: any) => (
+                                  {sortedStaffList?.map((staff: any) => (
                                     <SelectItem key={staff.id} value={staff.id}>
                                       {staff.name}
                                     </SelectItem>
@@ -1087,7 +1103,7 @@ export function AdminSettingsDialog() {
                               </p>
                               {user.staffId && (
                                 <p className="text-sm text-muted-foreground">
-                                  Linked to: {staffList?.find((s: any) => s.id === user.staffId)?.name || user.staffId}
+                                  Linked to: {sortedStaffList?.find((s: any) => s.id === user.staffId)?.name || user.staffId}
                                 </p>
                               )}
                             </div>
@@ -1139,9 +1155,9 @@ export function AdminSettingsDialog() {
 
               <div className="space-y-2">
                 <h3 className="font-medium">Existing Locations</h3>
-                {locationsList && locationsList.length > 0 ? (
+                {sortedLocationsList && sortedLocationsList.length > 0 ? (
                   <div className="space-y-2">
-                    {locationsList.map((location: any) => (
+                    {sortedLocationsList.map((location: any) => (
                       <div
                         key={location.id}
                         className="p-3 border rounded-lg bg-card"

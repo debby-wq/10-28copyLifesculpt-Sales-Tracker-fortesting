@@ -8,6 +8,12 @@ A dashboard application for tracking staff sales commissions, hours, and payroll
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (October 23, 2025)
+
+- Fixed hours logging bug where manual entry mode was incorrectly persisting startTime/endTime data from previous time-based entries
+- Restricted Excel Copy and Paste import tool to admin-only access
+- Implemented alphabetical sorting for all staff, user, and location lists throughout the application
+
 ## System Architecture
 
 ### UI/UX Decisions

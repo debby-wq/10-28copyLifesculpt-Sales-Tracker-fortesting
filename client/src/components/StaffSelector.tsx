@@ -19,6 +19,8 @@ interface StaffSelectorProps {
 }
 
 export function StaffSelector({ staff, selectedStaffId, onSelectStaff }: StaffSelectorProps) {
+  const sortedStaff = [...staff].sort((a, b) => a.name.localeCompare(b.name));
+  
   return (
     <Select value={selectedStaffId} onValueChange={onSelectStaff}>
       <SelectTrigger className="w-[240px]" data-testid="select-staff">
@@ -26,7 +28,7 @@ export function StaffSelector({ staff, selectedStaffId, onSelectStaff }: StaffSe
         <SelectValue placeholder="Select staff member" />
       </SelectTrigger>
       <SelectContent>
-        {staff.map((member) => (
+        {sortedStaff.map((member) => (
           <SelectItem key={member.id} value={member.id}>
             {member.name}
           </SelectItem>
