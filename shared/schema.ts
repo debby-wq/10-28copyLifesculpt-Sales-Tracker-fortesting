@@ -160,6 +160,7 @@ export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id
   tips: z.union([z.string(), z.number(), z.undefined()]).transform(val => val === undefined ? undefined : String(val)).optional(),
   note: z.string().optional(),
   isInsideSale: z.boolean().optional(),
+  editHistory: z.any().optional(), // Array of edit history entries
 });
 export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
