@@ -28,7 +28,18 @@ The system supports biweekly payroll periods with configurable start dates. It i
 
 Data entry workflows cover sales, hours, inside sales, additional pay, and refunds. 
 
-**Hours Logging:** Staff can log hours by date, location, and type (Regular, PTO, WFH, Events, Other). Hours are stored in the database with separate columns for each type and associated with the payroll period based on their entry date. Total hours display in the top panel quick stats, and breakdown by type appears in the payroll summary. Hours can be logged for past payroll periods as long as they are not locked.
+**Hours Logging:** Staff can log hours by date, location, and type (Regular, PTO, WFH, Events, Other). The system supports two entry modes:
+
+1. **Time-based entry**: Staff log start time, end time, and breaks. The system automatically calculates total hours as (end time - start time) - total break time. Supports overnight shifts by detecting when end time is before start time. Staff must select which hour type (Regular, PTO, etc.) the calculated hours should be applied to. Multiple breaks can be added per entry.
+
+2. **Manual entry**: Staff directly enter hours for each type without time tracking.
+
+Hours are stored in the database with:
+- Separate columns for each type (regularHours, ptoHours, wfhHours, eventHours, otherHours)
+- Optional time tracking fields: startTime (text "HH:MM"), endTime (text "HH:MM"), breaks (JSONB array of {startTime, endTime} objects)
+- Associated with payroll period based on entry date
+
+The Recent Hours table displays start/end times with 12-hour AM/PM formatting and shows breaks in a tooltip badge indicating count and total duration. Hours can be edited through a dialog that supports toggling between time-based and manual entry modes (destructive toggle - switching modes clears previous values). Total hours display in the top panel quick stats, and breakdown by type appears in the payroll summary. Hours can be logged for past payroll periods as long as they are not locked.
 
 **Excel Import Matching:** The Excel import feature now uses a three-state matching system: "Matched" (green) when invoice number, total, and net total all match a sales entry; "Mismatch" (orange) when invoice is found but amounts differ; "Missing" (yellow) when invoice is not in sales. Only matched entries are excluded from the copy-to-sales option.
 
