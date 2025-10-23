@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Edit2, Trash2, Clock, Coffee } from "lucide-react";
+import { Edit2, Trash2, Clock, Coffee, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 import {
   Tooltip,
@@ -33,6 +33,7 @@ interface HoursEntry {
   startTime?: string;
   endTime?: string;
   breaks?: Break[];
+  customPayRate?: string | number | null;
 }
 
 interface HoursTableProps {
@@ -152,7 +153,24 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
                     <TableCell className="text-right">{Number(entry.wfhHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.eventHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.otherHours || 0).toFixed(1)}</TableCell>
-                    <TableCell className="text-right font-medium">{entryTotal.toFixed(1)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="font-medium">{entryTotal.toFixed(1)}</span>
+                        {entry.customPayRate && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge variant="secondary" className="cursor-pointer">
+                                <DollarSign className="h-3 w-3 mr-1" />
+                                ${Number(entry.customPayRate).toFixed(2)}/hr
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Custom hourly rate
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Tooltip>
