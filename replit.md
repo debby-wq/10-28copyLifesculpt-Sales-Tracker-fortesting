@@ -13,6 +13,11 @@ Preferred communication style: Simple, everyday language.
 - Fixed hours logging bug where manual entry mode was incorrectly persisting startTime/endTime data from previous time-based entries
 - Restricted Excel Copy and Paste import tool to admin-only access
 - Implemented alphabetical sorting for all staff, user, and location lists throughout the application
+- Enhanced PayrollSummary component with three new features:
+  - Separated inside sales totals from regular sales totals for better visibility
+  - Added custom hourly pay rate display showing date, location, hours, rate, and pay for all entries with custom rates
+  - Implemented visual highlighting (text-primary + font-medium) for hours types that have logged hours > 0
+  - Hours breakdown and custom rate information now displayed for both hourly and salaried employees
 
 ## System Architecture
 

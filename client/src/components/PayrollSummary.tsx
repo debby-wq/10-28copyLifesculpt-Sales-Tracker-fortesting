@@ -114,8 +114,32 @@ export function PayrollSummary({
   const totalHours = regularHours + ptoHours + wfhHours + eventHours + otherHours;
   let basePay = 0;
   
-  // Track custom rate entries for display
+  // Track custom rate entries for display (for all pay types)
   const customRateEntries: { hours: number; rate: number; pay: number; date: string; location: string }[] = [];
+  
+  // Process hours entries with custom rates (for display purposes, regardless of pay type)
+  hoursEntries.forEach(entry => {
+    if (entry.customPayRate) {
+      const customRate = Number(entry.customPayRate);
+      const entryHours = Number(entry.regularHours || 0) + Number(entry.ptoHours || 0) + 
+                         Number(entry.wfhHours || 0) + Number(entry.eventHours || 0) + 
+                         Number(entry.otherHours || 0);
+      const entryPay = entryHours * customRate;
+      
+      // Format date for display
+      const dateStr = typeof entry.date === 'string' 
+        ? format(parseISO(entry.date), 'MM/dd')
+        : format(entry.date, 'MM/dd');
+      
+      customRateEntries.push({ 
+        hours: entryHours, 
+        rate: customRate, 
+        pay: entryPay,
+        date: dateStr,
+        location: entry.location
+      });
+    }
+  });
   
   // Inside sales staff only receive commission, no base pay
   if (!settings.isInsideSales) {
@@ -124,30 +148,10 @@ export function PayrollSummary({
       let payWithCustomRates = 0;
       let hoursWithCustomRates = 0;
       
-      // Process hours entries with custom rates
-      hoursEntries.forEach(entry => {
-        if (entry.customPayRate) {
-          const customRate = Number(entry.customPayRate);
-          const entryHours = Number(entry.regularHours || 0) + Number(entry.ptoHours || 0) + 
-                             Number(entry.wfhHours || 0) + Number(entry.eventHours || 0) + 
-                             Number(entry.otherHours || 0);
-          const entryPay = entryHours * customRate;
-          payWithCustomRates += entryPay;
-          hoursWithCustomRates += entryHours;
-          
-          // Format date for display
-          const dateStr = typeof entry.date === 'string' 
-            ? format(parseISO(entry.date), 'MM/dd')
-            : format(entry.date, 'MM/dd');
-          
-          customRateEntries.push({ 
-            hours: entryHours, 
-            rate: customRate, 
-            pay: entryPay,
-            date: dateStr,
-            location: entry.location
-          });
-        }
+      // Process hours entries with custom rates for pay calculation
+      customRateEntries.forEach(entry => {
+        payWithCustomRates += entry.pay;
+        hoursWithCustomRates += entry.hours;
       });
       
       // Calculate pay for remaining hours at default rate
@@ -366,24 +370,6 @@ export function PayrollSummary({
                       <span>× ${settings.payRate}/hr</span>
                     </div>
                     
-                    {/* Custom Rate Information */}
-                    {customRateEntries.length > 0 && (
-                      <div className="pt-2 mt-2 border-t space-y-1">
-                        <div className="font-medium mb-1 text-primary">Custom Hourly Rates:</div>
-                        {customRateEntries.map((entry, idx) => (
-                          <div key={idx} className="text-primary space-y-0.5">
-                            <div className="flex justify-between">
-                              <span className="text-xs">{entry.date} - {entry.location}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>{entry.hours.toFixed(2)} hrs × ${entry.rate.toFixed(2)}/hr</span>
-                              <span>${entry.pay.toFixed(2)}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    
                     {/* Hours by Location */}
                     {Object.keys(hoursByLocation).length > 1 && (
                       <div className="pt-2 mt-2 border-t space-y-1">
@@ -400,9 +386,68 @@ export function PayrollSummary({
                     )}
                   </>
                 ) : (
-                  <div className="flex justify-between">
-                    <span>Biweekly Salary</span>
-                    <span>${settings.payRate.toFixed(2)}</span>
+                  <>
+                    <div className="flex justify-between">
+                      <span>Biweekly Salary</span>
+                      <span>${settings.payRate.toFixed(2)}</span>
+                    </div>
+                    {/* Show hours breakdown for salary employees too */}
+                    {totalHours > 0 && (
+                      <div className="pt-2 mt-2 border-t space-y-1">
+                        <div className="font-medium mb-1">Hours Logged:</div>
+                        {regularHours > 0 && (
+                          <div className="flex justify-between text-primary font-medium">
+                            <span>Regular Hours: {regularHours}</span>
+                          </div>
+                        )}
+                        {ptoHours > 0 && (
+                          <div className="flex justify-between text-primary font-medium">
+                            <span>PTO Hours: {ptoHours}</span>
+                          </div>
+                        )}
+                        {wfhHours > 0 && (
+                          <div className="flex justify-between text-primary font-medium">
+                            <span>WFH Hours: {wfhHours}</span>
+                          </div>
+                        )}
+                        {eventHours > 0 && (
+                          <div className="flex justify-between text-primary font-medium">
+                            <span>Event Hours: {eventHours}</span>
+                          </div>
+                        )}
+                        {otherHours > 0 && (
+                          <div className="flex justify-between text-primary font-medium">
+                            <span>Other Hours: {otherHours}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-medium">
+                          <span>Total Hours: {totalHours}</span>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+                
+                {/* Custom Rate Information - shown for all pay types */}
+                {customRateEntries.length > 0 && (
+                  <div className="pt-2 mt-2 border-t space-y-1">
+                    <div className="font-medium mb-1 text-primary">Custom Hourly Rates:</div>
+                    {customRateEntries.map((entry, idx) => (
+                      <div key={idx} className="text-primary space-y-0.5">
+                        <div className="flex justify-between">
+                          <span className="text-xs">{entry.date} - {entry.location}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{entry.hours.toFixed(2)} hrs × ${entry.rate.toFixed(2)}/hr</span>
+                          <span>${entry.pay.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {settings.payType === "salary" && (
+                      <div className="text-xs italic mt-1">
+                        (Custom rates do not affect salary-based pay)
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
