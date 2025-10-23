@@ -141,6 +141,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       password: z.string().min(6, "Password must be at least 6 characters"),
       staffId: z.string().optional(),
       isAdmin: z.boolean().default(false),
+      role: z.enum(['staff', 'manager', 'admin']).default('staff'),
+      staffAssignments: z.array(z.string()).optional(), // For managers only
     });
 
     const validated = validateSchema(createUserSchema, req.body, res);
@@ -153,6 +155,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Determine role based on isAdmin flag or explicit role
+    let finalRole = validated.role;
+    if (validated.isAdmin) {
+      finalRole = 'admin';
+    }
+
     // Hash password
     const hashedPassword = await hashPassword(validated.password);
 
@@ -162,7 +170,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       password: hashedPassword,
       staffId: validated.staffId || null,
       isAdmin: validated.isAdmin,
+      role: finalRole,
     });
+
+    // If role is manager and staff assignments provided, set them
+    if (finalRole === 'manager' && validated.staffAssignments && validated.staffAssignments.length > 0) {
+      await storage.setUserStaffAccess(newUser.id, validated.staffAssignments);
+    }
 
     // Return user without password
     const { password, ...userWithoutPassword } = newUser;
@@ -278,6 +292,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       username: z.string().min(1, "Username is required").optional(),
       staffId: z.string().nullable().optional(),
       isAdmin: z.boolean().optional(),
+      role: z.enum(['staff', 'manager', 'admin']).optional(),
+      staffAssignments: z.array(z.string()).optional(), // For managers only
     });
 
     const validated = validateSchema(updateUserSchema, req.body, res);
@@ -292,7 +308,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
 
-    const updatedUser = await storage.updateUser(req.params.id, validated);
+    // Determine role based on isAdmin flag or explicit role
+    let finalRole = validated.role;
+    if (validated.isAdmin !== undefined) {
+      finalRole = validated.isAdmin ? 'admin' : (finalRole || 'staff');
+    }
+
+    // Update user
+    const updateData: any = {};
+    if (validated.username) updateData.username = validated.username;
+    if (validated.staffId !== undefined) updateData.staffId = validated.staffId;
+    if (validated.isAdmin !== undefined) updateData.isAdmin = validated.isAdmin;
+    if (finalRole) updateData.role = finalRole;
+
+    const updatedUser = await storage.updateUser(req.params.id, updateData);
+
+    // If staff assignments provided (for managers), update them
+    if (validated.staffAssignments !== undefined) {
+      await storage.setUserStaffAccess(req.params.id, validated.staffAssignments);
+    }
     
     // Return user without password
     const { password, ...userWithoutPassword } = updatedUser;
@@ -317,6 +351,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   }));
 
+  // Get user staff assignments (admin only)
+  app.get("/api/users/:id/staff-access", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user || !user.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const accessibleStaff = await storage.getUserAccessibleStaff(req.params.id);
+    res.json(accessibleStaff);
+  }));
+
   // ===== Staff Routes =====
   app.get("/api/staff", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
@@ -325,11 +371,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Admins can see all staff, regular users can only see themselves
+    // Admins can see all staff
     if (user.isAdmin) {
       const allStaff = await storage.getAllStaff();
       res.json(allStaff);
-    } else if (user.staffId) {
+    } 
+    // Managers can see their assigned staff
+    else if (user.role === 'manager') {
+      const accessibleStaff = await storage.getUserAccessibleStaff(user.id);
+      res.json(accessibleStaff);
+    }
+    // Regular users can only see themselves
+    else if (user.staffId) {
       const staff = await storage.getStaff(user.staffId);
       res.json(staff ? [staff] : []);
     } else {
