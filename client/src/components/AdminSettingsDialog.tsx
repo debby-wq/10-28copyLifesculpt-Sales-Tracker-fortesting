@@ -354,6 +354,21 @@ export function AdminSettingsDialog() {
     },
   });
 
+  // Delete payroll period mutation
+  const deletePayrollPeriodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/payroll-periods/${id}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payroll-periods"] });
+      toast({ title: "Payroll Period Deleted", description: "Payroll period has been deleted successfully." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to delete payroll period", variant: "destructive" });
+    },
+  });
+
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStaffName || !newStaffPayType || !newStaffPayRate) {
@@ -563,6 +578,8 @@ export function AdminSettingsDialog() {
       deleteUserMutation.mutate(deleteTarget.id);
     } else if (deleteTarget.type === "location") {
       deleteLocationMutation.mutate(deleteTarget.id);
+    } else if (deleteTarget.type === "payroll period") {
+      deletePayrollPeriodMutation.mutate(deleteTarget.id);
     }
     
     setDeleteDialogOpen(false);
@@ -1270,6 +1287,15 @@ export function AdminSettingsDialog() {
                                   <Archive className="h-4 w-4" />
                                 </Button>
                               )}
+                              <Button 
+                                size="icon" 
+                                variant="ghost" 
+                                onClick={() => handleDelete("payroll period", period.id, periodLabel)} 
+                                data-testid={`button-delete-period-${period.id}`}
+                                title="Delete period"
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
                             </div>
                           </div>
                         </div>
