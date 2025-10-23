@@ -1264,7 +1264,7 @@ export default function Dashboard() {
             otherHours={hoursData.other}
             hoursEntries={hoursEntries}
             totalSales={totalSales}
-            salesEntries={entries}
+            salesEntries={allEntries}
             insideSalesEntries={insideSalesEntries}
             additionalPayEntries={additionalPayEntries}
             refundBalance={refundBalance}
