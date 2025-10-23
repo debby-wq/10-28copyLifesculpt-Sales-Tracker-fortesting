@@ -308,6 +308,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                   <Input
                     id="edit-start-time"
                     type="time"
+                    step="900"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     data-testid="input-edit-start-time"
@@ -319,6 +320,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                   <Input
                     id="edit-end-time"
                     type="time"
+                    step="900"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     data-testid="input-edit-end-time"
@@ -353,6 +355,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                         <div className="flex-1 grid grid-cols-2 gap-2">
                           <Input
                             type="time"
+                            step="900"
                             value={breakItem.startTime}
                             onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
                             placeholder="Start"
@@ -360,6 +363,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                           />
                           <Input
                             type="time"
+                            step="900"
                             value={breakItem.endTime}
                             onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
                             placeholder="End"

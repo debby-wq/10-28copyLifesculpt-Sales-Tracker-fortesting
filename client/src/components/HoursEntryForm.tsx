@@ -234,6 +234,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
               <Input
                 id="start-time"
                 type="time"
+                step="900"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 data-testid="input-start-time"
@@ -246,6 +247,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
               <Input
                 id="end-time"
                 type="time"
+                step="900"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 data-testid="input-end-time"
@@ -282,6 +284,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
                     <div className="flex-1 grid grid-cols-2 gap-2">
                       <Input
                         type="time"
+                        step="900"
                         value={breakItem.startTime}
                         onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
                         placeholder="Start"
@@ -290,6 +293,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
                       />
                       <Input
                         type="time"
+                        step="900"
                         value={breakItem.endTime}
                         onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
                         placeholder="End"
