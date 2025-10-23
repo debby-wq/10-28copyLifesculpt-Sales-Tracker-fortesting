@@ -142,6 +142,15 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
       return;
     }
 
+    if (!hourType) {
+      toast({
+        title: "Error",
+        description: "Please select an hour type (Regular, PTO, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Transform single hours/hourType into the schema format
     const hoursData = {
       staffId,

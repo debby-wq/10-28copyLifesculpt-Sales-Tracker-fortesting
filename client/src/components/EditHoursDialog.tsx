@@ -22,6 +22,14 @@ import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Trash2, Coffee } from "lucide-react";
 
+const HOUR_TYPES = [
+  { value: "regular", label: "Regular" },
+  { value: "pto", label: "PTO" },
+  { value: "wfh", label: "Work From Home" },
+  { value: "event", label: "Events" },
+  { value: "other", label: "Other" },
+];
+
 interface Break {
   startTime: string;
   endTime: string;
@@ -88,6 +96,7 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
 
 export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLocation }: EditHoursDialogProps) {
   const { toast } = useToast();
+  const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
   const [regularHours, setRegularHours] = useState("");
@@ -99,6 +108,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [endTime, setEndTime] = useState("");
   const [breaks, setBreaks] = useState<Break[]>([]);
   const [calculatedHours, setCalculatedHours] = useState(0);
+  const [useTimeEntry, setUseTimeEntry] = useState(false);
 
   useEffect(() => {
     if (entry) {
@@ -112,36 +122,49 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       setStartTime(entry.startTime || "");
       setEndTime(entry.endTime || "");
       setBreaks(entry.breaks || []);
+      
+      // Determine if time entry is being used
+      const hasTimeEntry = !!(entry.startTime && entry.endTime);
+      setUseTimeEntry(hasTimeEntry);
+      
+      // Determine which hour type has non-zero hours
+      if (hasTimeEntry) {
+        const hourValues = {
+          regular: Number(entry.regularHours || 0),
+          pto: Number(entry.ptoHours || 0),
+          wfh: Number(entry.wfhHours || 0),
+          event: Number(entry.eventHours || 0),
+          other: Number(entry.otherHours || 0),
+        };
+        
+        // Find the type with the highest value (assuming that's the intended type)
+        const maxType = Object.entries(hourValues).reduce((a, b) => a[1] > b[1] ? a : b)[0];
+        setHourType(maxType);
+      }
     }
   }, [entry, defaultLocation]);
 
   // Calculate hours whenever times or breaks change
   useEffect(() => {
-    if (startTime && endTime) {
+    if (startTime && endTime && useTimeEntry) {
       const hours = calculateHours(startTime, endTime, breaks);
       setCalculatedHours(hours);
       
-      // Determine which hour type has the most hours to update
-      const hourValues = {
-        regular: Number(regularHours || 0),
-        pto: Number(ptoHours || 0),
-        wfh: Number(wfhHours || 0),
-        event: Number(eventHours || 0),
-        other: Number(otherHours || 0),
-      };
+      // Clear all hour buckets and only populate the selected type
+      setRegularHours("0");
+      setPtoHours("0");
+      setWfhHours("0");
+      setEventHours("0");
+      setOtherHours("0");
       
-      // Find the type with the highest value
-      const maxType = Object.entries(hourValues).reduce((a, b) => a[1] > b[1] ? a : b)[0];
-      
-      // Update that type with the calculated hours
       const hoursStr = hours.toFixed(2);
-      if (maxType === 'regular') setRegularHours(hoursStr);
-      else if (maxType === 'pto') setPtoHours(hoursStr);
-      else if (maxType === 'wfh') setWfhHours(hoursStr);
-      else if (maxType === 'event') setEventHours(hoursStr);
-      else if (maxType === 'other') setOtherHours(hoursStr);
+      if (hourType === 'regular') setRegularHours(hoursStr);
+      else if (hourType === 'pto') setPtoHours(hoursStr);
+      else if (hourType === 'wfh') setWfhHours(hoursStr);
+      else if (hourType === 'event') setEventHours(hoursStr);
+      else if (hourType === 'other') setOtherHours(hoursStr);
     }
-  }, [startTime, endTime, breaks]);
+  }, [startTime, endTime, breaks, hourType, useTimeEntry]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,6 +188,16 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       return;
     }
     
+    // If using time entry, validate hour type is selected
+    if (useTimeEntry && !hourType) {
+      toast({
+        title: "Error",
+        description: "Please select an hour type (Regular, PTO, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const updatedEntry: HoursEntry = {
       ...entry,
       location,
@@ -174,9 +207,9 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       wfhHours: wfhHours || "0",
       eventHours: eventHours || "0",
       otherHours: otherHours || "0",
-      startTime: startTime || undefined,
-      endTime: endTime || undefined,
-      breaks: breaks.length > 0 ? breaks : undefined,
+      startTime: useTimeEntry && startTime ? startTime : undefined,
+      endTime: useTimeEntry && endTime ? endTime : undefined,
+      breaks: useTimeEntry && breaks.length > 0 ? breaks : undefined,
     };
     
     onSave(updatedEntry);
@@ -236,164 +269,205 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-start-time">Start Time</Label>
-              <Input
-                id="edit-start-time"
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                data-testid="input-edit-start-time"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-end-time">End Time</Label>
-              <Input
-                id="edit-end-time"
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                data-testid="input-edit-end-time"
-              />
-            </div>
+          {/* Time Entry Toggle */}
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="use-time-entry"
+              checked={useTimeEntry}
+              onChange={(e) => setUseTimeEntry(e.target.checked)}
+              className="h-4 w-4"
+              data-testid="checkbox-use-time-entry"
+            />
+            <Label htmlFor="use-time-entry" className="cursor-pointer">
+              Use start/end times instead of manual hours
+            </Label>
           </div>
 
-          {/* Breaks Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="flex items-center gap-2">
-                <Coffee className="h-4 w-4" />
-                Breaks
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addBreak}
-                data-testid="button-add-break"
-              >
-                <Plus className="h-3 w-3 mr-1" />
-                Add Break
-              </Button>
-            </div>
-            
-            {breaks.length > 0 && (
-              <div className="space-y-2 p-3 border rounded-md bg-muted/30">
-                {breaks.map((breakItem, index) => (
-                  <div key={index} className="flex gap-2 items-center">
-                    <div className="flex-1 grid grid-cols-2 gap-2">
-                      <Input
-                        type="time"
-                        value={breakItem.startTime}
-                        onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
-                        placeholder="Start"
-                        data-testid={`input-edit-break-start-${index}`}
-                      />
-                      <Input
-                        type="time"
-                        value={breakItem.endTime}
-                        onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
-                        placeholder="End"
-                        data-testid={`input-edit-break-end-${index}`}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeBreak(index)}
-                      data-testid={`button-remove-break-${index}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
+          {useTimeEntry && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="edit-hour-type">Hour Type</Label>
+                <Select value={hourType} onValueChange={setHourType} required>
+                  <SelectTrigger id="edit-hour-type" data-testid="select-edit-hour-type">
+                    <SelectValue placeholder="Select hour type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HOUR_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            )}
-          </div>
 
-          {startTime && endTime && (
-            <div className="p-3 bg-muted/50 rounded-md">
-              <p className="text-sm text-muted-foreground">
-                Calculated hours from time: <span className="font-medium text-foreground">{calculatedHours.toFixed(2)} hours</span>
-              </p>
-            </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-start-time">Start Time</Label>
+                  <Input
+                    id="edit-start-time"
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    data-testid="input-edit-start-time"
+                    required={useTimeEntry}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-end-time">End Time</Label>
+                  <Input
+                    id="edit-end-time"
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    data-testid="input-edit-end-time"
+                    required={useTimeEntry}
+                  />
+                </div>
+              </div>
+
+              {/* Breaks Section */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="flex items-center gap-2">
+                    <Coffee className="h-4 w-4" />
+                    Breaks
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addBreak}
+                    data-testid="button-add-break"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Break
+                  </Button>
+                </div>
+                
+                {breaks.length > 0 && (
+                  <div className="space-y-2 p-3 border rounded-md bg-muted/30">
+                    {breaks.map((breakItem, index) => (
+                      <div key={index} className="flex gap-2 items-center">
+                        <div className="flex-1 grid grid-cols-2 gap-2">
+                          <Input
+                            type="time"
+                            value={breakItem.startTime}
+                            onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
+                            placeholder="Start"
+                            data-testid={`input-edit-break-start-${index}`}
+                          />
+                          <Input
+                            type="time"
+                            value={breakItem.endTime}
+                            onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
+                            placeholder="End"
+                            data-testid={`input-edit-break-end-${index}`}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeBreak(index)}
+                          data-testid={`button-remove-break-${index}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {startTime && endTime && (
+                <div className="p-3 bg-muted/50 rounded-md">
+                  <p className="text-sm text-muted-foreground">
+                    Calculated hours from time: <span className="font-medium text-foreground">{calculatedHours.toFixed(2)} hours</span>
+                  </p>
+                </div>
+              )}
+
+              <Separator />
+            </>
           )}
 
-          <Separator />
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-regular-hours">Regular Hours</Label>
-              <Input
-                id="edit-regular-hours"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                value={regularHours}
-                onChange={(e) => setRegularHours(e.target.value)}
-                data-testid="input-edit-regular-hours"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-pto-hours">PTO Hours</Label>
-              <Input
-                id="edit-pto-hours"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                value={ptoHours}
-                onChange={(e) => setPtoHours(e.target.value)}
-                data-testid="input-edit-pto-hours"
-              />
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-wfh-hours">Work From Home Hours</Label>
-              <Input
-                id="edit-wfh-hours"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                value={wfhHours}
-                onChange={(e) => setWfhHours(e.target.value)}
-                data-testid="input-edit-wfh-hours"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-event-hours">Events Hours</Label>
-              <Input
-                id="edit-event-hours"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0"
-                value={eventHours}
-                onChange={(e) => setEventHours(e.target.value)}
-                data-testid="input-edit-event-hours"
-              />
-            </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="edit-other-hours">Other Hours</Label>
-            <Input
-              id="edit-other-hours"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0"
-              value={otherHours}
-              onChange={(e) => setOtherHours(e.target.value)}
-              data-testid="input-edit-other-hours"
-            />
-          </div>
+          {!useTimeEntry && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-regular-hours">Regular Hours</Label>
+                  <Input
+                    id="edit-regular-hours"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    value={regularHours}
+                    onChange={(e) => setRegularHours(e.target.value)}
+                    data-testid="input-edit-regular-hours"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-pto-hours">PTO Hours</Label>
+                  <Input
+                    id="edit-pto-hours"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    value={ptoHours}
+                    onChange={(e) => setPtoHours(e.target.value)}
+                    data-testid="input-edit-pto-hours"
+                  />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-wfh-hours">Work From Home Hours</Label>
+                  <Input
+                    id="edit-wfh-hours"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    value={wfhHours}
+                    onChange={(e) => setWfhHours(e.target.value)}
+                    data-testid="input-edit-wfh-hours"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-event-hours">Events Hours</Label>
+                  <Input
+                    id="edit-event-hours"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
+                    value={eventHours}
+                    onChange={(e) => setEventHours(e.target.value)}
+                    data-testid="input-edit-event-hours"
+                  />
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="edit-other-hours">Other Hours</Label>
+                <Input
+                  id="edit-other-hours"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0"
+                  value={otherHours}
+                  onChange={(e) => setOtherHours(e.target.value)}
+                  data-testid="input-edit-other-hours"
+                />
+              </div>
+            </>
+          )}
           
           <div className="flex justify-end gap-2">
             <Button 
