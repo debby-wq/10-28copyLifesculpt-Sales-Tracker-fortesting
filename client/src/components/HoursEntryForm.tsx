@@ -34,6 +34,8 @@ interface HoursEntryFormProps {
   disabled?: boolean;
   defaultLocation?: string;
   staffId?: string;
+  isAdmin?: boolean;
+  isManager?: boolean;
 }
 
 function calculateHours(startTime: string, endTime: string, breaks: Break[]): number {
@@ -73,7 +75,7 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
   return Math.max(0, totalMinutes / 60);
 }
 
-export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: HoursEntryFormProps) {
+export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isAdmin = false, isManager = false }: HoursEntryFormProps) {
   const { toast } = useToast();
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState(defaultLocation || "");
@@ -82,6 +84,16 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
   const [endTime, setEndTime] = useState("");
   const [breaks, setBreaks] = useState<Break[]>([]);
   const [calculatedHours, setCalculatedHours] = useState(0);
+  
+  // Manual entry mode (admin/manager only)
+  const [useManualEntry, setUseManualEntry] = useState(false);
+  const [regularHours, setRegularHours] = useState("");
+  const [ptoHours, setPtoHours] = useState("");
+  const [wfhHours, setWfhHours] = useState("");
+  const [eventHours, setEventHours] = useState("");
+  const [otherHours, setOtherHours] = useState("");
+  
+  const canUseManualEntry = isAdmin || isManager;
 
   // Update location when defaultLocation changes
   useEffect(() => {
@@ -100,9 +112,12 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/hours-entries"] });
+      const totalHours = useManualEntry 
+        ? (parseFloat(regularHours) || 0) + (parseFloat(ptoHours) || 0) + (parseFloat(wfhHours) || 0) + (parseFloat(eventHours) || 0) + (parseFloat(otherHours) || 0)
+        : calculatedHours;
       toast({
         title: "Hours Logged",
-        description: `${calculatedHours.toFixed(2)} hours recorded successfully at ${location}.`,
+        description: `${totalHours.toFixed(2)} hours recorded successfully at ${location}.`,
       });
       setLocation(defaultLocation || "");
       setHourType("");
@@ -111,6 +126,11 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
       setEndTime("");
       setBreaks([]);
       setCalculatedHours(0);
+      setRegularHours("");
+      setPtoHours("");
+      setWfhHours("");
+      setEventHours("");
+      setOtherHours("");
     },
     onError: (error: Error) => {
       toast({
@@ -133,38 +153,70 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
       return;
     }
 
-    if (calculatedHours === 0) {
-      toast({
-        title: "Error",
-        description: "Please enter start and end times",
-        variant: "destructive",
-      });
-      return;
-    }
+    let hoursData;
 
-    if (!hourType) {
-      toast({
-        title: "Error",
-        description: "Please select an hour type (Regular, PTO, etc.)",
-        variant: "destructive",
-      });
-      return;
-    }
+    if (useManualEntry) {
+      // Manual entry mode - validate at least one hour type is entered
+      const totalHours = 
+        (parseFloat(regularHours) || 0) +
+        (parseFloat(ptoHours) || 0) +
+        (parseFloat(wfhHours) || 0) +
+        (parseFloat(eventHours) || 0) +
+        (parseFloat(otherHours) || 0);
 
-    // Transform single hours/hourType into the schema format
-    const hoursData = {
-      staffId,
-      date,
-      location,
-      regularHours: hourType === "regular" ? calculatedHours.toFixed(2) : "0",
-      ptoHours: hourType === "pto" ? calculatedHours.toFixed(2) : "0",
-      wfhHours: hourType === "wfh" ? calculatedHours.toFixed(2) : "0",
-      eventHours: hourType === "event" ? calculatedHours.toFixed(2) : "0",
-      otherHours: hourType === "other" ? calculatedHours.toFixed(2) : "0",
-      startTime,
-      endTime,
-      breaks: breaks.length > 0 ? breaks : undefined,
-    };
+      if (totalHours === 0) {
+        toast({
+          title: "Error",
+          description: "Please enter hours for at least one type",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      hoursData = {
+        staffId,
+        date,
+        location,
+        regularHours: regularHours || "0",
+        ptoHours: ptoHours || "0",
+        wfhHours: wfhHours || "0",
+        eventHours: eventHours || "0",
+        otherHours: otherHours || "0",
+      };
+    } else {
+      // Time-based entry mode
+      if (calculatedHours === 0) {
+        toast({
+          title: "Error",
+          description: "Please enter start and end times",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!hourType) {
+        toast({
+          title: "Error",
+          description: "Please select an hour type (Regular, PTO, etc.)",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      hoursData = {
+        staffId,
+        date,
+        location,
+        regularHours: hourType === "regular" ? calculatedHours.toFixed(2) : "0",
+        ptoHours: hourType === "pto" ? calculatedHours.toFixed(2) : "0",
+        wfhHours: hourType === "wfh" ? calculatedHours.toFixed(2) : "0",
+        eventHours: hourType === "event" ? calculatedHours.toFixed(2) : "0",
+        otherHours: hourType === "other" ? calculatedHours.toFixed(2) : "0",
+        startTime,
+        endTime,
+        breaks: breaks.length > 0 ? breaks : undefined,
+      };
+    }
 
     createHoursMutation.mutate(hoursData);
   };
@@ -228,120 +280,237 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId }: H
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="start-time">Start Time</Label>
-              <Input
-                id="start-time"
-                type="time"
-                step="900"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                data-testid="input-start-time"
-                disabled={disabled}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="end-time">End Time</Label>
-              <Input
-                id="end-time"
-                type="time"
-                step="900"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                data-testid="input-end-time"
-                disabled={disabled}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Breaks Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="flex items-center gap-2">
-                <Coffee className="h-4 w-4" />
-                Breaks
-              </Label>
+          {/* Manual Entry Toggle (Admin/Manager only) */}
+          {canUseManualEntry && (
+            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md border">
+              <div className="flex flex-col">
+                <Label className="text-sm font-semibold">Manual Entry Mode</Label>
+                <span className="text-xs text-muted-foreground">Enter hours directly without time tracking (Admin/Manager only)</span>
+              </div>
               <Button
                 type="button"
-                variant="outline"
+                variant={useManualEntry ? "default" : "outline"}
                 size="sm"
-                onClick={addBreak}
+                onClick={() => setUseManualEntry(!useManualEntry)}
                 disabled={disabled}
-                data-testid="button-add-break"
+                data-testid="button-toggle-manual-entry"
               >
-                <Plus className="h-3 w-3 mr-1" />
-                Add Break
+                {useManualEntry ? "Manual Entry" : "Time-Based Entry"}
               </Button>
             </div>
-            
-            {breaks.length > 0 && (
-              <div className="space-y-2 p-3 border rounded-md bg-muted/30">
-                {breaks.map((breakItem, index) => (
-                  <div key={index} className="flex gap-2 items-center">
-                    <div className="flex-1 grid grid-cols-2 gap-2">
-                      <Input
-                        type="time"
-                        step="900"
-                        value={breakItem.startTime}
-                        onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
-                        placeholder="Start"
-                        disabled={disabled}
-                        data-testid={`input-break-start-${index}`}
-                      />
-                      <Input
-                        type="time"
-                        step="900"
-                        value={breakItem.endTime}
-                        onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
-                        placeholder="End"
-                        disabled={disabled}
-                        data-testid={`input-break-end-${index}`}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeBreak(index)}
-                      disabled={disabled}
-                      data-testid={`button-remove-break-${index}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+          )}
+
+          {!useManualEntry ? (
+            <>
+              {/* Time-based Entry Fields */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="start-time">Start Time</Label>
+                  <Input
+                    id="start-time"
+                    type="time"
+                    step="900"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    data-testid="input-start-time"
+                    disabled={disabled}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end-time">End Time</Label>
+                  <Input
+                    id="end-time"
+                    type="time"
+                    step="900"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    data-testid="input-end-time"
+                    disabled={disabled}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Breaks Section */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="flex items-center gap-2">
+                    <Coffee className="h-4 w-4" />
+                    Breaks
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addBreak}
+                    disabled={disabled}
+                    data-testid="button-add-break"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Break
+                  </Button>
+                </div>
+                
+                {breaks.length > 0 && (
+                  <div className="space-y-2 p-3 border rounded-md bg-muted/30">
+                    {breaks.map((breakItem, index) => (
+                      <div key={index} className="flex gap-2 items-center">
+                        <div className="flex-1 grid grid-cols-2 gap-2">
+                          <Input
+                            type="time"
+                            step="900"
+                            value={breakItem.startTime}
+                            onChange={(e) => updateBreak(index, 'startTime', e.target.value)}
+                            placeholder="Start"
+                            disabled={disabled}
+                            data-testid={`input-break-start-${index}`}
+                          />
+                          <Input
+                            type="time"
+                            step="900"
+                            value={breakItem.endTime}
+                            onChange={(e) => updateBreak(index, 'endTime', e.target.value)}
+                            placeholder="End"
+                            disabled={disabled}
+                            data-testid={`input-break-end-${index}`}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeBreak(index)}
+                          disabled={disabled}
+                          data-testid={`button-remove-break-${index}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            )}
-          </div>
 
-          <Separator />
+              <Separator />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="hour-type">Type</Label>
-              <Select value={hourType} onValueChange={setHourType} disabled={disabled} required>
-                <SelectTrigger id="hour-type" data-testid="select-hour-type">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {HOUR_TYPES.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Calculated Hours</Label>
-              <div className="h-9 px-3 py-2 border rounded-md bg-muted/50 flex items-center font-medium" data-testid="text-calculated-hours">
-                {calculatedHours.toFixed(2)} hours
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="hour-type">Type</Label>
+                  <Select value={hourType} onValueChange={setHourType} disabled={disabled} required>
+                    <SelectTrigger id="hour-type" data-testid="select-hour-type">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {HOUR_TYPES.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Calculated Hours</Label>
+                  <div className="h-9 px-3 py-2 border rounded-md bg-muted/50 flex items-center font-medium" data-testid="text-calculated-hours">
+                    {calculatedHours.toFixed(2)} hours
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            </>
+          ) : (
+            <>
+              {/* Manual Entry Fields */}
+              <div className="space-y-4 p-4 border rounded-md bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <Label className="font-semibold">Enter Hours by Type</Label>
+                  <span className="text-xs text-muted-foreground">Enter hours for each category</span>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-regular">Regular Hours</Label>
+                    <Input
+                      id="manual-regular"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={regularHours}
+                      onChange={(e) => setRegularHours(e.target.value)}
+                      placeholder="0.00"
+                      disabled={disabled}
+                      data-testid="input-manual-regular"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-pto">PTO Hours</Label>
+                    <Input
+                      id="manual-pto"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={ptoHours}
+                      onChange={(e) => setPtoHours(e.target.value)}
+                      placeholder="0.00"
+                      disabled={disabled}
+                      data-testid="input-manual-pto"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-wfh">Work From Home Hours</Label>
+                    <Input
+                      id="manual-wfh"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={wfhHours}
+                      onChange={(e) => setWfhHours(e.target.value)}
+                      placeholder="0.00"
+                      disabled={disabled}
+                      data-testid="input-manual-wfh"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-event">Event Hours</Label>
+                    <Input
+                      id="manual-event"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={eventHours}
+                      onChange={(e) => setEventHours(e.target.value)}
+                      placeholder="0.00"
+                      disabled={disabled}
+                      data-testid="input-manual-event"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-other">Other Hours</Label>
+                    <Input
+                      id="manual-other"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={otherHours}
+                      onChange={(e) => setOtherHours(e.target.value)}
+                      placeholder="0.00"
+                      disabled={disabled}
+                      data-testid="input-manual-other"
+                    />
+                  </div>
+                </div>
+                
+                <div className="pt-2 border-t">
+                  <div className="flex items-center justify-between">
+                    <Label className="font-semibold">Total Hours</Label>
+                    <div className="h-9 px-3 py-2 border rounded-md bg-background flex items-center font-medium" data-testid="text-manual-total">
+                      {((parseFloat(regularHours) || 0) + (parseFloat(ptoHours) || 0) + (parseFloat(wfhHours) || 0) + (parseFloat(eventHours) || 0) + (parseFloat(otherHours) || 0)).toFixed(2)} hours
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
 
           <Button 
             type="submit" 
