@@ -1317,6 +1317,8 @@ export default function Dashboard() {
               disabled={!canEdit}
               defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
               staffId={selectedStaffId || undefined}
+              isAdmin={isAdmin}
+              isManager={isManager}
             />
           </TabsContent>
 
