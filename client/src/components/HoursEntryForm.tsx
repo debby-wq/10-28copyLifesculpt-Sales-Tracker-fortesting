@@ -88,11 +88,8 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
   
   // Manual entry mode (admin/manager only)
   const [useManualEntry, setUseManualEntry] = useState(false);
-  const [regularHours, setRegularHours] = useState("");
-  const [ptoHours, setPtoHours] = useState("");
-  const [wfhHours, setWfhHours] = useState("");
-  const [eventHours, setEventHours] = useState("");
-  const [otherHours, setOtherHours] = useState("");
+  const [manualHours, setManualHours] = useState("");
+  const [customPayRate, setCustomPayRate] = useState("");
   
   // Note field (optional, required when "Other" type is selected)
   const [note, setNote] = useState("");
@@ -117,7 +114,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/hours-entries"] });
       const totalHours = useManualEntry 
-        ? (parseFloat(regularHours) || 0) + (parseFloat(ptoHours) || 0) + (parseFloat(wfhHours) || 0) + (parseFloat(eventHours) || 0) + (parseFloat(otherHours) || 0)
+        ? (parseFloat(manualHours) || 0)
         : calculatedHours;
       toast({
         title: "Hours Logged",
@@ -130,11 +127,8 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
       setEndTime("");
       setBreaks([]);
       setCalculatedHours(0);
-      setRegularHours("");
-      setPtoHours("");
-      setWfhHours("");
-      setEventHours("");
-      setOtherHours("");
+      setManualHours("");
+      setCustomPayRate("");
       setNote("");
     },
     onError: (error: Error) => {
@@ -158,29 +152,32 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
       return;
     }
 
+    if (!hourType) {
+      toast({
+        title: "Error",
+        description: "Please select an hour type (Regular, PTO, etc.)",
+        variant: "destructive",
+      });
+      return;
+    }
+
     let hoursData;
 
     if (useManualEntry) {
-      // Manual entry mode - validate at least one hour type is entered
-      const totalHours = 
-        (parseFloat(regularHours) || 0) +
-        (parseFloat(ptoHours) || 0) +
-        (parseFloat(wfhHours) || 0) +
-        (parseFloat(eventHours) || 0) +
-        (parseFloat(otherHours) || 0);
+      // Manual entry mode - validate hours entered
+      const hours = parseFloat(manualHours);
 
-      if (totalHours === 0) {
+      if (!manualHours || hours === 0) {
         toast({
           title: "Error",
-          description: "Please enter hours for at least one type",
+          description: "Please enter hours",
           variant: "destructive",
         });
         return;
       }
 
-      // Check if note is required (when "Other" hours > 0)
-      const hasOtherHours = (parseFloat(otherHours) || 0) > 0;
-      if (hasOtherHours && !note.trim()) {
+      // Check if note is required (when "Other" type is selected)
+      if (hourType === "other" && !note.trim()) {
         toast({
           title: "Error",
           description: "Note is required when logging Other hours",
@@ -193,11 +190,12 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         staffId,
         date,
         location,
-        regularHours: regularHours || "0",
-        ptoHours: ptoHours || "0",
-        wfhHours: wfhHours || "0",
-        eventHours: eventHours || "0",
-        otherHours: otherHours || "0",
+        regularHours: hourType === "regular" ? manualHours : "0",
+        ptoHours: hourType === "pto" ? manualHours : "0",
+        wfhHours: hourType === "wfh" ? manualHours : "0",
+        eventHours: hourType === "event" ? manualHours : "0",
+        otherHours: hourType === "other" ? manualHours : "0",
+        customPayRate: customPayRate || undefined,
         note: note.trim() || undefined,
       };
     } else {
@@ -206,15 +204,6 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         toast({
           title: "Error",
           description: "Please enter start and end times",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (!hourType) {
-        toast({
-          title: "Error",
-          description: "Please select an hour type (Regular, PTO, etc.)",
           variant: "destructive",
         });
         return;
@@ -451,90 +440,62 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
               {/* Manual Entry Fields */}
               <div className="space-y-4 p-4 border rounded-md bg-muted/30">
                 <div className="flex items-center justify-between">
-                  <Label className="font-semibold">Enter Hours by Type</Label>
-                  <span className="text-xs text-muted-foreground">Enter hours for each category</span>
+                  <Label className="font-semibold">Manual Entry</Label>
+                  <span className="text-xs text-muted-foreground">Select type and enter hours</span>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="manual-regular">Regular Hours</Label>
-                    <Input
-                      id="manual-regular"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={regularHours}
-                      onChange={(e) => setRegularHours(e.target.value)}
-                      placeholder="0.00"
-                      disabled={disabled}
-                      data-testid="input-manual-regular"
-                    />
+                    <Label htmlFor="manual-hour-type">Hour Type</Label>
+                    <Select value={hourType} onValueChange={setHourType} disabled={disabled} required>
+                      <SelectTrigger id="manual-hour-type" data-testid="select-manual-hour-type">
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {HOUR_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="manual-pto">PTO Hours</Label>
+                    <Label htmlFor="manual-hours">Hours</Label>
                     <Input
-                      id="manual-pto"
+                      id="manual-hours"
                       type="number"
                       step="0.01"
                       min="0"
-                      value={ptoHours}
-                      onChange={(e) => setPtoHours(e.target.value)}
+                      value={manualHours}
+                      onChange={(e) => setManualHours(e.target.value)}
                       placeholder="0.00"
                       disabled={disabled}
-                      data-testid="input-manual-pto"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="manual-wfh">Work From Home Hours</Label>
-                    <Input
-                      id="manual-wfh"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={wfhHours}
-                      onChange={(e) => setWfhHours(e.target.value)}
-                      placeholder="0.00"
-                      disabled={disabled}
-                      data-testid="input-manual-wfh"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="manual-event">Event Hours</Label>
-                    <Input
-                      id="manual-event"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={eventHours}
-                      onChange={(e) => setEventHours(e.target.value)}
-                      placeholder="0.00"
-                      disabled={disabled}
-                      data-testid="input-manual-event"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="manual-other">Other Hours</Label>
-                    <Input
-                      id="manual-other"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={otherHours}
-                      onChange={(e) => setOtherHours(e.target.value)}
-                      placeholder="0.00"
-                      disabled={disabled}
-                      data-testid="input-manual-other"
+                      data-testid="input-manual-hours"
+                      required
                     />
                   </div>
                 </div>
-                
-                <div className="pt-2 border-t">
-                  <div className="flex items-center justify-between">
-                    <Label className="font-semibold">Total Hours</Label>
-                    <div className="h-9 px-3 py-2 border rounded-md bg-background flex items-center font-medium" data-testid="text-manual-total">
-                      {((parseFloat(regularHours) || 0) + (parseFloat(ptoHours) || 0) + (parseFloat(wfhHours) || 0) + (parseFloat(eventHours) || 0) + (parseFloat(otherHours) || 0)).toFixed(2)} hours
-                    </div>
-                  </div>
+
+                {/* Custom Pay Rate (Admin/Manager Only) */}
+                <div className="space-y-2">
+                  <Label htmlFor="custom-pay-rate">
+                    Custom Hourly Rate (Optional)
+                  </Label>
+                  <Input
+                    id="custom-pay-rate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="Leave empty to use staff's default rate"
+                    value={customPayRate}
+                    onChange={(e) => setCustomPayRate(e.target.value)}
+                    disabled={disabled}
+                    data-testid="input-custom-pay-rate"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Set a special hourly rate for this entry. If left empty, the staff member's default rate will be used.
+                  </p>
                 </div>
               </div>
             </>
@@ -544,10 +505,10 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
           <div className="space-y-2">
             <Label htmlFor="hours-note">
               Note
-              {((useManualEntry && (parseFloat(otherHours) || 0) > 0) || (!useManualEntry && hourType === "other")) && 
+              {hourType === "other" && 
                 <span className="text-destructive ml-1">*</span>
               }
-              {((useManualEntry && (parseFloat(otherHours) || 0) > 0) || (!useManualEntry && hourType === "other")) && 
+              {hourType === "other" && 
                 <span className="text-xs text-muted-foreground ml-1">(required for Other hours)</span>
               }
             </Label>

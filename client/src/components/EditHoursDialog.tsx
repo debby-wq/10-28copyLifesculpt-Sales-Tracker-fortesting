@@ -105,11 +105,7 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
-  const [regularHours, setRegularHours] = useState("");
-  const [ptoHours, setPtoHours] = useState("");
-  const [wfhHours, setWfhHours] = useState("");
-  const [eventHours, setEventHours] = useState("");
-  const [otherHours, setOtherHours] = useState("");
+  const [manualHours, setManualHours] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [breaks, setBreaks] = useState<Break[]>([]);
@@ -118,18 +114,13 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
   const [customPayRate, setCustomPayRate] = useState("");
   const [note, setNote] = useState("");
   
-  // Check if user can edit custom pay rate (only for hourly employees)
-  const canEditCustomRate = (user?.isAdmin || user?.role === 'manager') && staffPayType === 'hourly';
+  // Check if user can use manual entry
+  const canUseManualEntry = user?.isAdmin || user?.role === 'manager';
 
   useEffect(() => {
     if (entry) {
       setLocation(entry.location || defaultLocation || "");
       setDate(dateToInputString(entry.date));
-      setRegularHours(entry.regularHours?.toString() || "0");
-      setPtoHours(entry.ptoHours?.toString() || "0");
-      setWfhHours(entry.wfhHours?.toString() || "0");
-      setEventHours(entry.eventHours?.toString() || "0");
-      setOtherHours(entry.otherHours?.toString() || "0");
       setStartTime(entry.startTime || "");
       setEndTime(entry.endTime || "");
       setBreaks(entry.breaks || []);
@@ -141,18 +132,22 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       setUseTimeEntry(hasTimeEntry);
       
       // Determine which hour type has non-zero hours
-      if (hasTimeEntry) {
-        const hourValues = {
-          regular: Number(entry.regularHours || 0),
-          pto: Number(entry.ptoHours || 0),
-          wfh: Number(entry.wfhHours || 0),
-          event: Number(entry.eventHours || 0),
-          other: Number(entry.otherHours || 0),
-        };
-        
-        // Find the type with the highest value (assuming that's the intended type)
-        const maxType = Object.entries(hourValues).reduce((a, b) => a[1] > b[1] ? a : b)[0];
-        setHourType(maxType);
+      const hourValues = {
+        regular: Number(entry.regularHours || 0),
+        pto: Number(entry.ptoHours || 0),
+        wfh: Number(entry.wfhHours || 0),
+        event: Number(entry.eventHours || 0),
+        other: Number(entry.otherHours || 0),
+      };
+      
+      // Find the type with the highest value (assuming that's the intended type)
+      const maxType = Object.entries(hourValues).reduce((a, b) => a[1] > b[1] ? a : b)[0];
+      setHourType(maxType);
+      
+      // Set manual hours to the total (since we're now using a single input)
+      if (!hasTimeEntry) {
+        const total = hourValues[maxType as keyof typeof hourValues];
+        setManualHours(total.toString());
       }
     }
   }, [entry, defaultLocation]);
@@ -162,47 +157,15 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
     if (startTime && endTime && useTimeEntry) {
       const hours = calculateHours(startTime, endTime, breaks);
       setCalculatedHours(hours);
-      
-      // Clear all hour buckets and only populate the selected type
-      setRegularHours("0");
-      setPtoHours("0");
-      setWfhHours("0");
-      setEventHours("0");
-      setOtherHours("0");
-      
-      const hoursStr = hours.toFixed(2);
-      if (hourType === 'regular') setRegularHours(hoursStr);
-      else if (hourType === 'pto') setPtoHours(hoursStr);
-      else if (hourType === 'wfh') setWfhHours(hoursStr);
-      else if (hourType === 'event') setEventHours(hoursStr);
-      else if (hourType === 'other') setOtherHours(hoursStr);
     }
-  }, [startTime, endTime, breaks, hourType, useTimeEntry]);
+  }, [startTime, endTime, breaks, useTimeEntry]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!entry) return;
     
-    // Validate at least one hour type has a value
-    const totalHours = 
-      Number(regularHours || 0) +
-      Number(ptoHours || 0) +
-      Number(wfhHours || 0) +
-      Number(eventHours || 0) +
-      Number(otherHours || 0);
-    
-    if (totalHours === 0) {
-      toast({
-        title: "Error",
-        description: "Please enter hours for at least one type or set start/end times",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // If using time entry, validate hour type is selected
-    if (useTimeEntry && !hourType) {
+    if (!hourType) {
       toast({
         title: "Error",
         description: "Please select an hour type (Regular, PTO, etc.)",
@@ -211,10 +174,51 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       return;
     }
     
-    // Check if note is required (when "Other" hours > 0 or hourType is "other")
-    const hasOtherHours = Number(otherHours || 0) > 0;
-    const isOtherType = useTimeEntry && hourType === "other";
-    if ((hasOtherHours || isOtherType) && !note.trim()) {
+    let regularHours = "0";
+    let ptoHours = "0";
+    let wfhHours = "0";
+    let eventHours = "0";
+    let otherHours = "0";
+    
+    if (useTimeEntry) {
+      // Time-based entry
+      if (calculatedHours === 0) {
+        toast({
+          title: "Error",
+          description: "Please enter start and end times",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      const hoursStr = calculatedHours.toFixed(2);
+      if (hourType === 'regular') regularHours = hoursStr;
+      else if (hourType === 'pto') ptoHours = hoursStr;
+      else if (hourType === 'wfh') wfhHours = hoursStr;
+      else if (hourType === 'event') eventHours = hoursStr;
+      else if (hourType === 'other') otherHours = hoursStr;
+    } else {
+      // Manual entry
+      const hours = parseFloat(manualHours);
+      
+      if (!manualHours || hours === 0) {
+        toast({
+          title: "Error",
+          description: "Please enter hours",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      if (hourType === 'regular') regularHours = manualHours;
+      else if (hourType === 'pto') ptoHours = manualHours;
+      else if (hourType === 'wfh') wfhHours = manualHours;
+      else if (hourType === 'event') eventHours = manualHours;
+      else if (hourType === 'other') otherHours = manualHours;
+    }
+    
+    // Check if note is required (when "Other" type is selected)
+    if (hourType === "other" && !note.trim()) {
       toast({
         title: "Error",
         description: "Note is required when logging Other hours",
@@ -227,11 +231,11 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
       ...entry,
       location,
       date,
-      regularHours: regularHours || "0",
-      ptoHours: ptoHours || "0",
-      wfhHours: wfhHours || "0",
-      eventHours: eventHours || "0",
-      otherHours: otherHours || "0",
+      regularHours,
+      ptoHours,
+      wfhHours,
+      eventHours,
+      otherHours,
       startTime: useTimeEntry && startTime ? startTime : undefined,
       endTime: useTimeEntry && endTime ? endTime : undefined,
       breaks: useTimeEntry && breaks.length > 0 ? breaks : undefined,
@@ -296,22 +300,24 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
             </div>
           </div>
 
-          {/* Time Entry Toggle */}
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="use-time-entry"
-              checked={useTimeEntry}
-              onChange={(e) => setUseTimeEntry(e.target.checked)}
-              className="h-4 w-4"
-              data-testid="checkbox-use-time-entry"
-            />
-            <Label htmlFor="use-time-entry" className="cursor-pointer">
-              Use start/end times instead of manual hours
-            </Label>
-          </div>
+          {/* Time Entry Toggle (Admin/Manager only) */}
+          {canUseManualEntry && (
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="use-time-entry"
+                checked={useTimeEntry}
+                onChange={(e) => setUseTimeEntry(e.target.checked)}
+                className="h-4 w-4"
+                data-testid="checkbox-use-time-entry"
+              />
+              <Label htmlFor="use-time-entry" className="cursor-pointer">
+                Use start/end times instead of manual hours
+              </Label>
+            </div>
+          )}
 
-          {useTimeEntry && (
+          {useTimeEntry ? (
             <>
               <div className="space-y-2">
                 <Label htmlFor="edit-hour-type">Hour Type</Label>
@@ -422,117 +428,80 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
 
               <Separator />
             </>
-          )}
-
-          {!useTimeEntry && (
+          ) : (
             <>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-regular-hours">Regular Hours</Label>
-                  <Input
-                    id="edit-regular-hours"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0"
-                    value={regularHours}
-                    onChange={(e) => setRegularHours(e.target.value)}
-                    data-testid="input-edit-regular-hours"
-                  />
+              {/* Manual Entry Fields */}
+              <div className="space-y-4 p-4 border rounded-md bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <Label className="font-semibold">Manual Entry</Label>
+                  <span className="text-xs text-muted-foreground">Select type and enter hours</span>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-pto-hours">PTO Hours</Label>
-                  <Input
-                    id="edit-pto-hours"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0"
-                    value={ptoHours}
-                    onChange={(e) => setPtoHours(e.target.value)}
-                    data-testid="input-edit-pto-hours"
-                  />
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-manual-hour-type">Hour Type</Label>
+                    <Select value={hourType} onValueChange={setHourType} required>
+                      <SelectTrigger id="edit-manual-hour-type" data-testid="select-edit-manual-hour-type">
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {HOUR_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-manual-hours">Hours</Label>
+                    <Input
+                      id="edit-manual-hours"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={manualHours}
+                      onChange={(e) => setManualHours(e.target.value)}
+                      placeholder="0.00"
+                      data-testid="input-edit-manual-hours"
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-wfh-hours">Work From Home Hours</Label>
-                  <Input
-                    id="edit-wfh-hours"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0"
-                    value={wfhHours}
-                    onChange={(e) => setWfhHours(e.target.value)}
-                    data-testid="input-edit-wfh-hours"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-event-hours">Events Hours</Label>
-                  <Input
-                    id="edit-event-hours"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0"
-                    value={eventHours}
-                    onChange={(e) => setEventHours(e.target.value)}
-                    data-testid="input-edit-event-hours"
-                  />
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="edit-other-hours">Other Hours</Label>
-                <Input
-                  id="edit-other-hours"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="0"
-                  value={otherHours}
-                  onChange={(e) => setOtherHours(e.target.value)}
-                  data-testid="input-edit-other-hours"
-                />
+
+                {/* Custom Pay Rate (Admin/Manager Only) */}
+                {canUseManualEntry && (
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-custom-pay-rate">
+                      Custom Hourly Rate (Optional)
+                    </Label>
+                    <Input
+                      id="edit-custom-pay-rate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="Leave empty to use staff's default rate"
+                      value={customPayRate}
+                      onChange={(e) => setCustomPayRate(e.target.value)}
+                      data-testid="input-edit-custom-pay-rate"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Set a special hourly rate for this entry. If left empty, the staff member's default rate will be used.
+                    </p>
+                  </div>
+                )}
               </div>
             </>
-          )}
-          
-          {/* Custom Pay Rate (Admin/Manager Only) */}
-          {canEditCustomRate && (
-            <div className="space-y-2 p-4 border rounded-lg bg-muted/30">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="edit-custom-pay-rate" className="font-semibold">
-                  Custom Hourly Rate (Optional)
-                </Label>
-                <span className="text-xs text-muted-foreground">Admin/Manager Only</span>
-              </div>
-              <Input
-                id="edit-custom-pay-rate"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="Leave empty to use staff's default rate"
-                value={customPayRate}
-                onChange={(e) => setCustomPayRate(e.target.value)}
-                data-testid="input-edit-custom-pay-rate"
-              />
-              <p className="text-xs text-muted-foreground">
-                Set a special hourly rate for this entry. If left empty, the staff member's default rate will be used.
-              </p>
-            </div>
           )}
 
           {/* Note Field */}
           <div className="space-y-2">
             <Label htmlFor="edit-hours-note">
               Note
-              {((Number(otherHours || 0) > 0) || (useTimeEntry && hourType === "other")) && 
+              {hourType === "other" && 
                 <span className="text-destructive ml-1">*</span>
               }
-              {((Number(otherHours || 0) > 0) || (useTimeEntry && hourType === "other")) && 
+              {hourType === "other" && 
                 <span className="text-xs text-muted-foreground ml-1">(required for Other hours)</span>
               }
             </Label>
