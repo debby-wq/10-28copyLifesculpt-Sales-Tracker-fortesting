@@ -56,6 +56,8 @@ export function AdminSettingsDialog() {
   const [newPassword, setNewPassword] = useState("");
   const [newStaffId, setNewStaffId] = useState("");
   const [newIsAdmin, setNewIsAdmin] = useState(false);
+  const [newIsManager, setNewIsManager] = useState(false);
+  const [newStaffAssignments, setNewStaffAssignments] = useState<string[]>([]);
 
   // New staff form state
   const [newStaffName, setNewStaffName] = useState("");
@@ -81,6 +83,8 @@ export function AdminSettingsDialog() {
   const [editUsername, setEditUsername] = useState("");
   const [editUserStaffId, setEditUserStaffId] = useState("");
   const [editUserIsAdmin, setEditUserIsAdmin] = useState(false);
+  const [editUserIsManager, setEditUserIsManager] = useState(false);
+  const [editUserStaffAssignments, setEditUserStaffAssignments] = useState<string[]>([]);
 
   // New location form state
   const [newLocationName, setNewLocationName] = useState("");
@@ -195,6 +199,8 @@ export function AdminSettingsDialog() {
       setNewPassword("");
       setNewStaffId("");
       setNewIsAdmin(false);
+      setNewIsManager(false);
+      setNewStaffAssignments([]);
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({ title: "User Created", description: "New user has been created successfully." });
     },
@@ -369,11 +375,22 @@ export function AdminSettingsDialog() {
       toast({ title: "Validation Error", description: "Username and password are required", variant: "destructive" });
       return;
     }
+    
+    // Determine role
+    let role = 'staff';
+    if (newIsAdmin) {
+      role = 'admin';
+    } else if (newIsManager) {
+      role = 'manager';
+    }
+    
     createUserMutation.mutate({
       username: newUsername,
       password: newPassword,
       staffId: newStaffId && newStaffId !== "none" ? newStaffId : undefined,
       isAdmin: newIsAdmin,
+      role: role,
+      staffAssignments: newIsManager ? newStaffAssignments : undefined,
     });
   };
 
@@ -430,20 +447,48 @@ export function AdminSettingsDialog() {
     });
   };
 
-  const handleEditUser = (user: any) => {
+  const handleEditUser = async (user: any) => {
     setEditUserId(user.id);
     setEditUsername(user.username);
     setEditUserStaffId(user.staffId || "none");
     setEditUserIsAdmin(user.isAdmin);
+    setEditUserIsManager(user.role === 'manager');
+    
+    // Fetch staff assignments if manager
+    if (user.role === 'manager') {
+      try {
+        const response = await fetch(`/api/users/${user.id}/staff-access`, {
+          credentials: 'include'
+        });
+        if (response.ok) {
+          const staffAccess = await response.json();
+          setEditUserStaffAssignments(staffAccess.map((s: any) => s.id));
+        }
+      } catch (error) {
+        console.error('Failed to fetch staff assignments:', error);
+      }
+    } else {
+      setEditUserStaffAssignments([]);
+    }
   };
 
   const handleSaveUser = (id: string) => {
+    // Determine role
+    let role = 'staff';
+    if (editUserIsAdmin) {
+      role = 'admin';
+    } else if (editUserIsManager) {
+      role = 'manager';
+    }
+    
     updateUserMutation.mutate({
       id,
       data: {
         username: editUsername,
         staffId: editUserStaffId && editUserStaffId !== "none" ? editUserStaffId : null,
         isAdmin: editUserIsAdmin,
+        role: role,
+        staffAssignments: editUserIsManager ? editUserStaffAssignments : undefined,
       },
     });
   };
@@ -843,13 +888,69 @@ export function AdminSettingsDialog() {
                   <Checkbox
                     id="new-user-admin"
                     checked={newIsAdmin}
-                    onCheckedChange={(checked) => setNewIsAdmin(checked as boolean)}
+                    onCheckedChange={(checked) => {
+                      setNewIsAdmin(checked as boolean);
+                      if (checked) {
+                        setNewIsManager(false);
+                        setNewStaffAssignments([]);
+                      }
+                    }}
                     data-testid="checkbox-new-user-admin"
                   />
                   <Label htmlFor="new-user-admin" className="text-sm font-medium">
                     Admin User
                   </Label>
                 </div>
+
+                {!newIsAdmin && (
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="new-user-manager"
+                      checked={newIsManager}
+                      onCheckedChange={(checked) => {
+                        setNewIsManager(checked as boolean);
+                        if (!checked) {
+                          setNewStaffAssignments([]);
+                        }
+                      }}
+                      data-testid="checkbox-manager"
+                    />
+                    <Label htmlFor="new-user-manager" className="text-sm font-medium">
+                      Manager
+                    </Label>
+                  </div>
+                )}
+
+                {newIsManager && !newIsAdmin && (
+                  <div className="space-y-2">
+                    <Label>Assign Staff Members</Label>
+                    <div className="border rounded-lg p-3 space-y-2 max-h-48 overflow-y-auto">
+                      {staffList && staffList.length > 0 ? (
+                        staffList.map((staff: any) => (
+                          <div key={staff.id} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`manager-staff-${staff.id}`}
+                              checked={newStaffAssignments.includes(staff.id)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setNewStaffAssignments([...newStaffAssignments, staff.id]);
+                                } else {
+                                  setNewStaffAssignments(newStaffAssignments.filter(id => id !== staff.id));
+                                }
+                              }}
+                              data-testid={`checkbox-manager-staff-${staff.id}`}
+                            />
+                            <Label htmlFor={`manager-staff-${staff.id}`} className="text-sm cursor-pointer">
+                              {staff.name}
+                            </Label>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No staff members available</p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 <Button 
                   type="submit" 
