@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Edit2, Trash2, Clock, Coffee, DollarSign } from "lucide-react";
+import { Edit2, Trash2, Clock, Coffee, DollarSign, FileText } from "lucide-react";
 import { format } from "date-fns";
 import {
   Tooltip,
@@ -34,6 +34,7 @@ interface HoursEntry {
   endTime?: string;
   breaks?: Break[];
   customPayRate?: string | number | null;
+  note?: string;
 }
 
 interface HoursTableProps {
@@ -129,10 +130,12 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
                       {entry.breaks && entry.breaks.length > 0 ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Badge variant="outline" className="cursor-pointer">
-                              <Coffee className="h-3 w-3 mr-1" />
-                              {entry.breaks.length} ({(totalBreakTime(entry.breaks) / 60).toFixed(1)}h)
-                            </Badge>
+                            <div>
+                              <Badge variant="outline" className="cursor-pointer">
+                                <Coffee className="h-3 w-3 mr-1" />
+                                {entry.breaks.length} ({(totalBreakTime(entry.breaks) / 60).toFixed(1)}h)
+                              </Badge>
+                            </div>
                           </TooltipTrigger>
                           <TooltipContent>
                             <div className="space-y-1">
@@ -152,17 +155,40 @@ export function HoursTable({ entries, onEdit, onDelete }: HoursTableProps) {
                     <TableCell className="text-right">{Number(entry.ptoHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.wfhHours || 0).toFixed(1)}</TableCell>
                     <TableCell className="text-right">{Number(entry.eventHours || 0).toFixed(1)}</TableCell>
-                    <TableCell className="text-right">{Number(entry.otherHours || 0).toFixed(1)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <span>{Number(entry.otherHours || 0).toFixed(1)}</span>
+                        {entry.note && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div>
+                                <Badge variant="outline" className="cursor-pointer">
+                                  <FileText className="h-3 w-3" />
+                                </Badge>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <div className="max-w-xs">
+                                <p className="text-xs font-semibold mb-1">Note:</p>
+                                <p className="text-xs">{entry.note}</p>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <span className="font-medium">{entryTotal.toFixed(1)}</span>
                         {entry.customPayRate && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Badge variant="secondary" className="cursor-pointer">
-                                <DollarSign className="h-3 w-3 mr-1" />
-                                ${Number(entry.customPayRate).toFixed(2)}/hr
-                              </Badge>
+                              <div>
+                                <Badge variant="secondary" className="cursor-pointer">
+                                  <DollarSign className="h-3 w-3 mr-1" />
+                                  ${Number(entry.customPayRate).toFixed(2)}/hr
+                                </Badge>
+                              </div>
                             </TooltipTrigger>
                             <TooltipContent>
                               Custom hourly rate
