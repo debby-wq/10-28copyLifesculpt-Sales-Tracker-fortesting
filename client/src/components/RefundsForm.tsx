@@ -99,6 +99,21 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       return;
     }
 
+    // Validate date is within payroll period
+    if (periodStart && periodEnd) {
+      const periodStartStr = typeof periodStart === 'string' ? periodStart : format(periodStart, 'yyyy-MM-dd');
+      const periodEndStr = typeof periodEnd === 'string' ? periodEnd : format(periodEnd, 'yyyy-MM-dd');
+      
+      if (refundDate < periodStartStr || refundDate > periodEndStr) {
+        toast({
+          title: "Date Outside Payroll Period",
+          description: `Please select a date between ${periodStartStr} and ${periodEndStr}`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const owed = parseFloat(amountOwed) || 0;
     const paidBack = parseFloat(amountPaidBack) || 0;
     

@@ -28,9 +28,11 @@ interface InsideSalesFormProps {
   onAddEntry: (entry: InsideSaleEntry) => void;
   disabled?: boolean;
   defaultLocation?: string;
+  periodStart?: string;
+  periodEnd?: string;
 }
 
-export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation }: InsideSalesFormProps) {
+export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation, periodStart, periodEnd }: InsideSalesFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -45,6 +47,18 @@ export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate date is within payroll period
+    if (periodStart && periodEnd) {
+      if (date < periodStart || date > periodEnd) {
+        toast({
+          title: "Date Outside Payroll Period",
+          description: `Please select a date between ${periodStart} and ${periodEnd}`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
     
     const commissionAmount = parseFloat(commission) || 30;
     

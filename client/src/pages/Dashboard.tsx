@@ -1320,6 +1320,8 @@ export default function Dashboard() {
               staffId={selectedStaffId || undefined}
               isAdmin={isAdmin}
               isManager={isManager}
+              periodStart={periodStart}
+              periodEnd={periodEnd}
             />
           </TabsContent>
 
@@ -1340,6 +1342,8 @@ export default function Dashboard() {
               onAddCustomType={handleAddCustomPayType}
               disabled={!canEdit}
               defaultLocation={staffList?.find(s => s.id === selectedStaffId)?.defaultLocation ?? undefined}
+              periodStart={periodStart}
+              periodEnd={periodEnd}
             />
           </TabsContent>
 

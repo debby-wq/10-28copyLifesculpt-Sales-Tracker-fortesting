@@ -37,6 +37,8 @@ interface HoursEntryFormProps {
   staffId?: string;
   isAdmin?: boolean;
   isManager?: boolean;
+  periodStart?: string;
+  periodEnd?: string;
 }
 
 function calculateHours(startTime: string, endTime: string, breaks: Break[]): number {
@@ -76,7 +78,7 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
   return Math.max(0, totalMinutes / 60);
 }
 
-export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isAdmin = false, isManager = false }: HoursEntryFormProps) {
+export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isAdmin = false, isManager = false, periodStart, periodEnd }: HoursEntryFormProps) {
   const { toast } = useToast();
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState(defaultLocation || "");
@@ -150,6 +152,18 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
         variant: "destructive",
       });
       return;
+    }
+
+    // Validate date is within payroll period
+    if (periodStart && periodEnd) {
+      if (date < periodStart || date > periodEnd) {
+        toast({
+          title: "Date Outside Payroll Period",
+          description: `Please select a date between ${periodStart} and ${periodEnd}`,
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     if (!hourType) {
