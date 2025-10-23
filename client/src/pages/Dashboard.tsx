@@ -1379,58 +1379,68 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
-            <EntriesTable 
-              entries={entries} 
-              onDelete={handleDeleteEntry} 
-              onEdit={handleEditEntry}
-              commissionRate={salesCommissionRate}
-              onReorder={handleReorderEntries}
-              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
-              onToggleInsideSale={handleToggleInsideSale}
-            />
+            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <EntriesTable 
+                entries={entries} 
+                onDelete={handleDeleteEntry} 
+                onEdit={handleEditEntry}
+                commissionRate={salesCommissionRate}
+                onReorder={handleReorderEntries}
+                insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+                onToggleInsideSale={handleToggleInsideSale}
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
             </div>
-            <EntriesTable 
-              entries={insideSalesFromRegular} 
-              onDelete={handleDeleteEntry} 
-              onEdit={handleEditEntry}
-              commissionRate={salesCommissionRate}
-              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
-              onToggleInsideSale={handleToggleInsideSale}
-            />
+            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <EntriesTable 
+                entries={insideSalesFromRegular} 
+                onDelete={handleDeleteEntry} 
+                onEdit={handleEditEntry}
+                commissionRate={salesCommissionRate}
+                insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+                onToggleInsideSale={handleToggleInsideSale}
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Hours</h2>
             </div>
-            <HoursTable 
-              entries={hoursEntries} 
-              onEdit={handleEditHours}
-              onDelete={handleDeleteHours}
-            />
+            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <HoursTable 
+                entries={hoursEntries} 
+                onEdit={handleEditHours}
+                onDelete={handleDeleteHours}
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Additional Pay</h2>
             </div>
-            <AdditionalPayTable 
-              entries={additionalPayEntries} 
-              onEdit={handleEditAdditionalPay}
-              onDelete={handleDeleteAdditionalPay}
-            />
+            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <AdditionalPayTable 
+                entries={additionalPayEntries} 
+                onEdit={handleEditAdditionalPay}
+                onDelete={handleDeleteAdditionalPay}
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Refunds</h2>
             </div>
-            <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
+            <div className="max-h-[500px] overflow-y-auto rounded-md border">
+              <RefundsTable refunds={refunds} onDelete={handleDeleteRefund} onEdit={handleEditRefund} />
+            </div>
           </div>
 
           {/* Bizzflo Entries - Only show if there are entries */}
@@ -1461,14 +1471,16 @@ export default function Dashboard() {
                   </span>
                 </div>
               </div>
-              <BizzfloEntriesTable
-                entries={bizzfloEntries}
-                salesEntries={entries}
-                onCopyToSales={handleCopyToSales}
-                onDelete={handleDeleteBizzfloEntry}
-                isAdmin={isAdmin}
-                onToggleInsideSale={handleToggleBizzfloInsideSale}
-              />
+              <div className="max-h-[500px] overflow-y-auto rounded-md border">
+                <BizzfloEntriesTable
+                  entries={bizzfloEntries}
+                  salesEntries={entries}
+                  onCopyToSales={handleCopyToSales}
+                  onDelete={handleDeleteBizzfloEntry}
+                  isAdmin={isAdmin}
+                  onToggleInsideSale={handleToggleBizzfloInsideSale}
+                />
+              </div>
             </div>
           )}
         </div>
