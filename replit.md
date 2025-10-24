@@ -10,13 +10,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 24, 2025)
 
-- **Implemented Campaigns management feature:**
-  - New Campaigns tab in main navigation for tracking marketing campaigns
-  - Full CRUD operations: create, view, update, and delete campaigns
+- **Redesigned Campaigns feature with inline spreadsheet-style editing:**
+  - Transformed from dialog-based forms to inline table editing for faster, more intuitive data entry
+  - Each editable row uses row-scoped React Hook Form instance with single Form provider per row
+  - "Add Campaign" button inserts inline editable row at top of table with Save/Cancel actions
+  - Edit mode allows inline modification of existing campaigns with per-row Save/Cancel buttons
+  - StaffSelectorPopover component enables multi-select staff assignment via popover with checkboxes
+  - Calculated fields (CPL, Goal %, Cost per Booked Appt) auto-update in real-time using form.watch()
+  - Numeric coercion (Number()) on all watched values prevents Infinity/NaN errors during calculations
+  - Loading guards prevent rendering editable rows when location/staff data is unavailable
+  - Form validation displays inline beneath cells using FormMessage components
   - Campaign tracking fields: name, location, assigned staff (multi-select), budget, spent, leads, appointment goal, appointments per week, new consults booked, closing rate, appointments from goal booked
-  - Calculated fields: CPL (cost per lead), Goal % (appointments from goal / appointment goal), Cost per Booked Appt (spent / appointments from goal booked)
   - Location-based filtering with alphabetically sorted dropdowns
-  - Form validation using react-hook-form with zodResolver for client-side validation matching server schema
   - Database schema uses JSONB array for staff IDs
   - API endpoints with proper error handling (returns 404 when updating non-existent campaigns)
   - Data-testid attributes throughout for automated testing support
