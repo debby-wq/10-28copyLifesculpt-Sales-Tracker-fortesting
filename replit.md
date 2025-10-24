@@ -10,6 +10,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 24, 2025)
 
+- **Enhanced Customer Management with Autocomplete and Admin Controls:**
+  - Restricted client deletion to admin-only access while allowing all users to edit client records
+  - Implemented CustomerAutocomplete component using Command and Popover UI with debounced search
+  - Added location-based customer filtering to prevent invalid location-customer combinations
+  - Integrated autocomplete into SalesEntryForm and EditSalesDialog, replacing plain text inputs
+  - Smart customer field reset logic clears customer only when location actually changes to a different value
+  - Comprehensive validation ensures location, invoice, and customer fields are all required before submission
+  - Backend protection: DELETE /api/customers/:id endpoint requires admin access
+  - Duplicate detection already working via findOrCreateCustomer() method for both manual entry and Excel imports
+  - Data-testid attributes added for automated testing support
+
 - **Redesigned Campaigns feature with inline spreadsheet-style editing:**
   - Transformed from dialog-based forms to inline table editing for faster, more intuitive data entry
   - Each editable row uses row-scoped React Hook Form instance with single Form provider per row
