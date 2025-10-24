@@ -8,7 +8,17 @@ A dashboard application for tracking staff sales commissions, hours, and payroll
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 23, 2025)
+## Recent Changes (October 24, 2025)
+
+- **Implemented 15-minute inactivity timeout:**
+  - Users are automatically logged out after 15 minutes of inactivity
+  - Activity is tracked via mouse movements, clicks, keypresses, scrolls, and touch events
+  - Timer resets on any user activity to keep the session alive
+  - After timeout, users are automatically redirected to the login screen
+  - Timeout only activates for authenticated users
+  - Event listeners and timers are properly cleaned up to prevent memory leaks
+
+## Previous Changes (October 23, 2025)
 
 - Fixed hours logging bug where manual entry mode was incorrectly persisting startTime/endTime data from previous time-based entries
 - Restricted Excel Copy and Paste import tool to admin-only access
