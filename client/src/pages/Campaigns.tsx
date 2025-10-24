@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -6,13 +6,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Pencil, Trash2, Plus, Save, X, Users } from "lucide-react";
 import { insertCampaignSchema, type Campaign, type Location, type Staff, type InsertCampaign } from "@shared/schema";
 import { z } from "zod";
 
@@ -26,19 +26,112 @@ const campaignFormSchema = insertCampaignSchema.extend({
   newConsultsBooked: z.coerce.number().int().min(0).default(0),
   closingRate: z.string().default("0"),
   appointmentsFromGoalBooked: z.coerce.number().int().min(0).default(0),
+  staffIds: z.array(z.string()).min(1, "At least one staff member is required"),
 });
 
 type CampaignFormValues = z.infer<typeof campaignFormSchema>;
 
-export default function Campaigns() {
-  const { toast } = useToast();
-  const [selectedLocation, setSelectedLocation] = useState<string>("all");
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+// Staff selector popover component
+function StaffSelectorPopover({
+  value,
+  onChange,
+  allStaff,
+  error,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+  allStaff: Staff[];
+  error?: string;
+}) {
+  const sortedStaff = allStaff.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const selectedNames = value
+    .map(id => allStaff.find(s => s.id === id)?.name)
+    .filter(Boolean)
+    .join(", ");
 
+  return (
+    <div className="space-y-1">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className="w-full justify-start text-left font-normal"
+            data-testid="button-staff-selector"
+          >
+            <Users className="mr-2 h-4 w-4" />
+            {value.length > 0 ? (
+              <span className="truncate">{selectedNames}</span>
+            ) : (
+              <span className="text-muted-foreground">Select staff...</span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-80" align="start">
+          <div className="space-y-2">
+            <h4 className="font-medium text-sm">Select Staff Members</h4>
+            <div className="max-h-64 overflow-y-auto space-y-2">
+              {sortedStaff.map((staff) => (
+                <div key={staff.id} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`staff-${staff.id}`}
+                    checked={value.includes(staff.id)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        onChange([...value, staff.id]);
+                      } else {
+                        onChange(value.filter(id => id !== staff.id));
+                      }
+                    }}
+                    data-testid={`checkbox-staff-${staff.id}`}
+                  />
+                  <label
+                    htmlFor={`staff-${staff.id}`}
+                    className="text-sm cursor-pointer"
+                  >
+                    {staff.name}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+// Editable row component
+function EditableCampaignRow({
+  campaign,
+  locations,
+  allStaff,
+  onSave,
+  onCancel,
+  isNew = false,
+}: {
+  campaign?: Campaign;
+  locations: Location[];
+  allStaff: Staff[];
+  onSave: (data: CampaignFormValues) => void;
+  onCancel: () => void;
+  isNew?: boolean;
+}) {
   const form = useForm<CampaignFormValues>({
     resolver: zodResolver(campaignFormSchema),
-    defaultValues: {
+    defaultValues: campaign ? {
+      name: campaign.name,
+      location: campaign.location,
+      staffIds: (campaign.staffIds as string[]) || [],
+      budget: campaign.budget.toString(),
+      spent: campaign.spent.toString(),
+      leads: campaign.leads,
+      appointmentGoal: campaign.appointmentGoal,
+      appointmentsPerWeek: campaign.appointmentsPerWeek,
+      newConsultsBooked: campaign.newConsultsBooked,
+      closingRate: campaign.closingRate.toString(),
+      appointmentsFromGoalBooked: campaign.appointmentsFromGoalBooked,
+    } : {
       name: "",
       location: "",
       staffIds: [],
@@ -52,6 +145,341 @@ export default function Campaigns() {
       appointmentsFromGoalBooked: 0,
     },
   });
+
+  const sortedLocations = locations.slice().sort((a, b) => a.name.localeCompare(b.name));
+
+  // Watch values for calculated fields
+  const watchSpent = form.watch("spent");
+  const watchLeads = form.watch("leads");
+  const watchAppointmentGoal = form.watch("appointmentGoal");
+  const watchAppointmentsFromGoal = form.watch("appointmentsFromGoalBooked");
+
+  const calculateCPL = () => {
+    const spent = Number(watchSpent) || 0;
+    const leads = Number(watchLeads) || 0;
+    if (leads === 0) return "$0.00";
+    return `$${(spent / leads).toFixed(2)}`;
+  };
+
+  const calculateGoalPercentage = () => {
+    const goal = Number(watchAppointmentGoal) || 0;
+    const fromGoal = Number(watchAppointmentsFromGoal) || 0;
+    if (goal === 0) return "0%";
+    return `${((fromGoal / goal) * 100).toFixed(1)}%`;
+  };
+
+  const calculateCostPerBookedAppt = () => {
+    const spent = Number(watchSpent) || 0;
+    const fromGoal = Number(watchAppointmentsFromGoal) || 0;
+    if (fromGoal === 0) return "$0.00";
+    return `$${(spent / fromGoal).toFixed(2)}`;
+  };
+
+  return (
+    <Form {...form}>
+      <TableRow data-testid={isNew ? "row-new-campaign" : `row-edit-${campaign?.id}`}>
+        <TableCell>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} placeholder="Campaign name" data-testid="input-name" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-location">
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {sortedLocations.map((loc) => (
+                        <SelectItem key={loc.id} value={loc.name} data-testid={`select-item-${loc.name}`}>
+                          {loc.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="staffIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <StaffSelectorPopover
+                      value={field.value}
+                      onChange={field.onChange}
+                      allStaff={allStaff}
+                      error={form.formState.errors.staffIds?.message}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="budget"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" step="0.01" placeholder="0.00" data-testid="input-budget" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="spent"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" step="0.01" placeholder="0.00" data-testid="input-spent" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="leads"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" placeholder="0" data-testid="input-leads" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell className="text-right text-muted-foreground">{calculateCPL()}</TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="appointmentGoal"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" placeholder="0" data-testid="input-appointment-goal" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="appointmentsPerWeek"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" placeholder="0" data-testid="input-appointments-per-week" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="newConsultsBooked"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" placeholder="0" data-testid="input-new-consults" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="closingRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" step="0.1" placeholder="0.0" data-testid="input-closing-rate" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell className="text-right text-muted-foreground">{calculateGoalPercentage()}</TableCell>
+          <TableCell>
+            <FormField
+              control={form.control}
+              name="appointmentsFromGoalBooked"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input {...field} type="number" placeholder="0" data-testid="input-appointments-from-goal" className="text-right" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </TableCell>
+          <TableCell className="text-right text-muted-foreground">{calculateCostPerBookedAppt()}</TableCell>
+          <TableCell>
+            <div className="flex gap-2">
+              <Button
+                size="icon"
+                variant="default"
+                onClick={form.handleSubmit(onSave)}
+                data-testid={isNew ? "button-save-new" : `button-save-${campaign?.id}`}
+              >
+                <Save className="h-4 w-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={onCancel}
+                data-testid={isNew ? "button-cancel-new" : `button-cancel-${campaign?.id}`}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </TableCell>
+      </TableRow>
+    </Form>
+  );
+}
+
+// Display row component
+function CampaignRow({
+  campaign,
+  allStaff,
+  onEdit,
+  onDelete,
+}: {
+  campaign: Campaign;
+  allStaff: Staff[];
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const getStaffNames = (staffIds: string[]) => {
+    return staffIds
+      .map(id => allStaff.find(s => s.id === id)?.name || "")
+      .filter(Boolean)
+      .join(", ");
+  };
+
+  const calculateCPL = () => {
+    const spent = parseFloat(campaign.spent) || 0;
+    if (campaign.leads === 0) return "$0.00";
+    return `$${(spent / campaign.leads).toFixed(2)}`;
+  };
+
+  const calculateGoalPercentage = () => {
+    if (campaign.appointmentGoal === 0) return "0%";
+    return `${((campaign.appointmentsFromGoalBooked / campaign.appointmentGoal) * 100).toFixed(1)}%`;
+  };
+
+  const calculateCostPerBookedAppt = () => {
+    const spent = parseFloat(campaign.spent) || 0;
+    if (campaign.appointmentsFromGoalBooked === 0) return "$0.00";
+    return `$${(spent / campaign.appointmentsFromGoalBooked).toFixed(2)}`;
+  };
+
+  return (
+    <TableRow data-testid={`row-campaign-${campaign.id}`}>
+      <TableCell className="font-medium" data-testid={`text-name-${campaign.id}`}>{campaign.name}</TableCell>
+      <TableCell data-testid={`text-location-${campaign.id}`}>{campaign.location}</TableCell>
+      <TableCell className="max-w-[200px] truncate" data-testid={`text-staff-${campaign.id}`}>
+        {getStaffNames((campaign.staffIds as string[]) || [])}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-budget-${campaign.id}`}>
+        ${parseFloat(campaign.budget).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-spent-${campaign.id}`}>
+        ${parseFloat(campaign.spent).toFixed(2)}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-leads-${campaign.id}`}>
+        {campaign.leads}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground" data-testid={`text-cpl-${campaign.id}`}>
+        {calculateCPL()}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-goal-${campaign.id}`}>
+        {campaign.appointmentGoal}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-appts-week-${campaign.id}`}>
+        {campaign.appointmentsPerWeek}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-consults-${campaign.id}`}>
+        {campaign.newConsultsBooked}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-closing-rate-${campaign.id}`}>
+        {parseFloat(campaign.closingRate).toFixed(1)}%
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground" data-testid={`text-goal-pct-${campaign.id}`}>
+        {calculateGoalPercentage()}
+      </TableCell>
+      <TableCell className="text-right" data-testid={`text-from-goal-${campaign.id}`}>
+        {campaign.appointmentsFromGoalBooked}
+      </TableCell>
+      <TableCell className="text-right text-muted-foreground" data-testid={`text-cost-booked-${campaign.id}`}>
+        {calculateCostPerBookedAppt()}
+      </TableCell>
+      <TableCell>
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            data-testid={`button-edit-${campaign.id}`}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            data-testid={`button-delete-${campaign.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export default function Campaigns() {
+  const { toast } = useToast();
+  const [selectedLocation, setSelectedLocation] = useState<string>("all");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
 
   // Fetch locations
   const { data: locations } = useQuery<Location[]>({
@@ -78,8 +506,7 @@ export default function Campaigns() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/campaigns'] });
       toast({ title: "Campaign created successfully" });
-      setIsAddDialogOpen(false);
-      form.reset();
+      setIsAddingNew(false);
     },
     onError: (error: Error) => {
       toast({ title: "Error creating campaign", description: error.message, variant: "destructive" });
@@ -95,8 +522,7 @@ export default function Campaigns() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/campaigns'] });
       toast({ title: "Campaign updated successfully" });
-      setEditingCampaign(null);
-      form.reset();
+      setEditingId(null);
     },
     onError: (error: Error) => {
       toast({ title: "Error updating campaign", description: error.message, variant: "destructive" });
@@ -117,29 +543,12 @@ export default function Campaigns() {
     },
   });
 
-  const handleSubmit = (values: CampaignFormValues) => {
-    if (editingCampaign) {
-      updateMutation.mutate({ id: editingCampaign.id, data: values });
-    } else {
-      createMutation.mutate(values);
-    }
+  const handleSaveNew = (data: CampaignFormValues) => {
+    createMutation.mutate(data);
   };
 
-  const handleEdit = (campaign: Campaign) => {
-    setEditingCampaign(campaign);
-    form.reset({
-      name: campaign.name,
-      location: campaign.location,
-      staffIds: (campaign.staffIds as string[]) || [],
-      budget: campaign.budget,
-      spent: campaign.spent,
-      leads: campaign.leads,
-      appointmentGoal: campaign.appointmentGoal,
-      appointmentsPerWeek: campaign.appointmentsPerWeek,
-      newConsultsBooked: campaign.newConsultsBooked,
-      closingRate: campaign.closingRate,
-      appointmentsFromGoalBooked: campaign.appointmentsFromGoalBooked,
-    });
+  const handleSaveEdit = (id: string, data: CampaignFormValues) => {
+    updateMutation.mutate({ id, data });
   };
 
   const handleDelete = (id: string) => {
@@ -148,48 +557,18 @@ export default function Campaigns() {
     }
   };
 
-  const handleDialogClose = (open: boolean) => {
-    if (!open) {
-      setIsAddDialogOpen(false);
-      setEditingCampaign(null);
-      form.reset();
-    }
-  };
-
-  const getStaffNames = (staffIds: string[]) => {
-    if (!allStaff) return "";
-    return staffIds
-      .map(id => allStaff.find(s => s.id === id)?.name || "")
-      .filter(Boolean)
-      .join(", ");
-  };
-
-  const calculateCPL = (spent: string, leads: number) => {
-    const spentNum = parseFloat(spent) || 0;
-    if (leads === 0) return "$0.00";
-    return `$${(spentNum / leads).toFixed(2)}`;
-  };
-
-  const calculateCostPerBookedAppt = (spent: string, appts: number) => {
-    const spentNum = parseFloat(spent) || 0;
-    if (appts === 0) return "$0.00";
-    return `$${(spentNum / appts).toFixed(2)}`;
-  };
-
-  const calculateGoalPercentage = (booked: number, goal: number) => {
-    if (goal === 0) return "0%";
-    return `${((booked / goal) * 100).toFixed(1)}%`;
-  };
-
-  const sortedStaff = allStaff?.slice().sort((a, b) => a.name.localeCompare(b.name)) || [];
   const sortedLocations = locations?.slice().sort((a, b) => a.name.localeCompare(b.name)) || [];
 
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold" data-testid="text-campaigns-title">Campaigns</h1>
-        <Button onClick={() => setIsAddDialogOpen(true)} data-testid="button-add-campaign">
-          <Plus className="h-4 w-4" />
+        <Button
+          onClick={() => setIsAddingNew(true)}
+          disabled={isAddingNew}
+          data-testid="button-add-campaign"
+        >
+          <Plus className="h-4 w-4 mr-2" />
           Add Campaign
         </Button>
       </div>
@@ -232,347 +611,55 @@ export default function Campaigns() {
                 <TableHead className="text-right">New Consults</TableHead>
                 <TableHead className="text-right">Closing %</TableHead>
                 <TableHead className="text-right">Goal %</TableHead>
+                <TableHead className="text-right">From Goal</TableHead>
                 <TableHead className="text-right">Cost/Booked</TableHead>
                 <TableHead className="w-24">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
+              {isAddingNew && locations && allStaff && (
+                <EditableCampaignRow
+                  locations={locations}
+                  allStaff={allStaff}
+                  onSave={handleSaveNew}
+                  onCancel={() => setIsAddingNew(false)}
+                  isNew={true}
+                />
+              )}
               {campaigns && campaigns.length > 0 ? (
-                campaigns.map((campaign) => (
-                  <TableRow key={campaign.id} data-testid={`row-campaign-${campaign.id}`}>
-                    <TableCell className="font-medium">{campaign.name}</TableCell>
-                    <TableCell>{campaign.location}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">
-                      {getStaffNames((campaign.staffIds as string[]) || [])}
-                    </TableCell>
-                    <TableCell className="text-right">${parseFloat(campaign.budget).toFixed(2)}</TableCell>
-                    <TableCell className="text-right">${parseFloat(campaign.spent).toFixed(2)}</TableCell>
-                    <TableCell className="text-right">{campaign.leads}</TableCell>
-                    <TableCell className="text-right">{calculateCPL(campaign.spent, campaign.leads)}</TableCell>
-                    <TableCell className="text-right">{campaign.appointmentGoal}</TableCell>
-                    <TableCell className="text-right">{campaign.appointmentsPerWeek}</TableCell>
-                    <TableCell className="text-right">{campaign.newConsultsBooked}</TableCell>
-                    <TableCell className="text-right">{parseFloat(campaign.closingRate).toFixed(1)}%</TableCell>
-                    <TableCell className="text-right">
-                      {calculateGoalPercentage(campaign.appointmentsFromGoalBooked, campaign.appointmentGoal)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {calculateCostPerBookedAppt(campaign.spent, campaign.appointmentsFromGoalBooked)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(campaign)}
-                          data-testid={`button-edit-${campaign.id}`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(campaign.id)}
-                          data-testid={`button-delete-${campaign.id}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                campaigns.map((campaign) =>
+                  editingId === campaign.id && locations && allStaff ? (
+                    <EditableCampaignRow
+                      key={campaign.id}
+                      campaign={campaign}
+                      locations={locations}
+                      allStaff={allStaff}
+                      onSave={(data) => handleSaveEdit(campaign.id, data)}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  ) : (
+                    <CampaignRow
+                      key={campaign.id}
+                      campaign={campaign}
+                      allStaff={allStaff || []}
+                      onEdit={() => setEditingId(campaign.id)}
+                      onDelete={() => handleDelete(campaign.id)}
+                    />
+                  )
+                )
+              ) : (
+                !isAddingNew && (
+                  <TableRow>
+                    <TableCell colSpan={15} className="text-center py-8 text-muted-foreground">
+                      No campaigns found. Click "Add Campaign" to create one.
                     </TableCell>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={14} className="text-center text-muted-foreground">
-                    No campaigns found
-                  </TableCell>
-                </TableRow>
+                )
               )}
             </TableBody>
           </Table>
         </div>
       )}
-
-      <Dialog open={isAddDialogOpen || !!editingCampaign} onOpenChange={handleDialogClose}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" data-testid="dialog-campaign-form">
-          <DialogHeader>
-            <DialogTitle>{editingCampaign ? "Edit Campaign" : "Add Campaign"}</DialogTitle>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className="grid gap-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Campaign Name *</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="Campaign name"
-                        data-testid="input-campaign-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="location"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Location *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-campaign-location">
-                          <SelectValue placeholder="Select location" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {sortedLocations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.name} data-testid={`select-item-${loc.name}`}>
-                            {loc.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="staffIds"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Staff Members * (Select at least one)</FormLabel>
-                    <div className="grid grid-cols-2 gap-2 mt-2 max-h-40 overflow-y-auto border rounded-md p-3">
-                      {sortedStaff.map((staff) => (
-                        <FormItem key={staff.id} className="flex flex-row items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value?.includes(staff.id)}
-                              onCheckedChange={(checked) => {
-                                const updatedValue = checked
-                                  ? [...(field.value || []), staff.id]
-                                  : field.value?.filter((id) => id !== staff.id) || [];
-                                field.onChange(updatedValue);
-                              }}
-                              data-testid={`checkbox-staff-${staff.id}`}
-                            />
-                          </FormControl>
-                          <label className="text-sm cursor-pointer" onClick={(e) => {
-                            e.preventDefault();
-                            const checkbox = e.currentTarget.previousSibling as HTMLButtonElement;
-                            checkbox?.click();
-                          }}>
-                            {staff.name}
-                          </label>
-                        </FormItem>
-                      ))}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="budget"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Budget ($)</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          data-testid="input-budget"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="spent"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Spent ($)</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          data-testid="input-spent"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="leads"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Leads</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          placeholder="0"
-                          onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseInt(e.target.value))}
-                          value={field.value}
-                          data-testid="input-leads"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="appointmentGoal"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Appointment Goal</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          placeholder="0"
-                          onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseInt(e.target.value))}
-                          value={field.value}
-                          data-testid="input-appointment-goal"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="appointmentsPerWeek"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Appointments per Week</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          placeholder="0"
-                          onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseInt(e.target.value))}
-                          value={field.value}
-                          data-testid="input-appointments-per-week"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="newConsultsBooked"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>New Consults Booked</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          placeholder="0"
-                          onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseInt(e.target.value))}
-                          value={field.value}
-                          data-testid="input-new-consults-booked"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="closingRate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Closing Rate (%)</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          data-testid="input-closing-rate"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="appointmentsFromGoalBooked"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Appointments from Goal Booked</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          placeholder="0"
-                          onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseInt(e.target.value))}
-                          value={field.value}
-                          data-testid="input-appointments-from-goal-booked"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleDialogClose(false)}
-                  data-testid="button-cancel"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={createMutation.isPending || updateMutation.isPending}
-                  data-testid="button-save-campaign"
-                >
-                  {editingCampaign ? "Update" : "Create"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
