@@ -10,6 +10,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 24, 2025)
 
+- **Implemented Campaigns management feature:**
+  - New Campaigns tab in main navigation for tracking marketing campaigns
+  - Full CRUD operations: create, view, update, and delete campaigns
+  - Campaign tracking fields: name, location, assigned staff (multi-select), budget, spent, leads, appointment goal, appointments per week, new consults booked, closing rate, appointments from goal booked
+  - Calculated fields: CPL (cost per lead), Goal % (appointments from goal / appointment goal), Cost per Booked Appt (spent / appointments from goal booked)
+  - Location-based filtering with alphabetically sorted dropdowns
+  - Form validation using react-hook-form with zodResolver for client-side validation matching server schema
+  - Database schema uses JSONB array for staff IDs
+  - API endpoints with proper error handling (returns 404 when updating non-existent campaigns)
+  - Data-testid attributes throughout for automated testing support
+  
 - **Implemented 15-minute inactivity timeout:**
   - Users are automatically logged out after 15 minutes of inactivity
   - Activity is tracked via mouse movements, clicks, keypresses, scrolls, and touch events
