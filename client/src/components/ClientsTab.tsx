@@ -30,11 +30,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { Plus, Mail, Phone, MapPin, Trash2, Pencil } from "lucide-react";
 import { format } from "date-fns";
 
 export function ClientsTab() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -345,14 +347,16 @@ export function ClientsTab() {
                         >
                           <Pencil className="w-4 h-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(customer.id)}
-                          data-testid={`button-delete-customer-${customer.id}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        {user?.isAdmin && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(customer.id)}
+                            data-testid={`button-delete-customer-${customer.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

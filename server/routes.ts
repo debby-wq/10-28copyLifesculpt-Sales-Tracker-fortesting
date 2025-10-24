@@ -1330,6 +1330,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }));
 
   app.delete("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+    
     await storage.deleteCustomer(req.params.id);
     res.json({ success: true });
   }));
