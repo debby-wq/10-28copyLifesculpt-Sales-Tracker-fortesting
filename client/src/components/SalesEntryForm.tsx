@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +69,9 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
 
+  // Track previous location to detect actual changes
+  const previousLocationRef = useRef(location);
+
   // Auto-fill sales clerk when staff member name changes
   useEffect(() => {
     setSalesClerk(staffMemberName || "");
@@ -79,12 +82,34 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     setLocation(defaultLocation ?? "");
   }, [defaultLocation]);
 
+  // Reset customer only when location actually changes to a different value
+  useEffect(() => {
+    if (previousLocationRef.current !== "" && previousLocationRef.current !== location) {
+      setCustomer("");
+    }
+    previousLocationRef.current = location;
+  }, [location]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate location field
+    if (!location.trim()) {
+      setAlertMessage("Please select a location");
+      setShowAlert(true);
+      return;
+    }
     
     // Validate invoice field
     if (!invoice.trim()) {
       setAlertMessage("Enter Invoice# or identify source");
+      setShowAlert(true);
+      return;
+    }
+    
+    // Validate customer field
+    if (!customer.trim()) {
+      setAlertMessage("Customer name is required");
       setShowAlert(true);
       return;
     }

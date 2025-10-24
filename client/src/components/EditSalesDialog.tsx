@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { CustomerAutocomplete } from "./CustomerAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import type { PayrollPeriod } from "@shared/schema";
@@ -82,6 +83,9 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
   const [alertMessage, setAlertMessage] = useState("");
   const [showAlert, setShowAlert] = useState(false);
 
+  // Track previous location to detect actual changes
+  const previousLocationRef = useRef<string>("");
+
   // Fetch payroll periods to check which period the date falls into
   const { data: payrollPeriods = [], isLoading: periodsLoading } = useQuery<PayrollPeriod[]>({
     queryKey: ["/api/payroll-periods"],
@@ -100,22 +104,44 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       setTips(entry.tips?.toString() || "");
       setNote(entry.note || "");
       setIsInsideSale(entry.isInsideSale || false);
+      previousLocationRef.current = entry.location;
     }
   }, [entry]);
+
+  // Reset customer only when location actually changes to a different value
+  useEffect(() => {
+    if (previousLocationRef.current !== "" && previousLocationRef.current !== location) {
+      setCustomer("");
+    }
+    previousLocationRef.current = location;
+  }, [location]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!entry) return;
     
-    if (!staffId) {
-      setAlertMessage("Unable to determine staff member. Please try again.");
+    // Validate required fields first (before staffId check)
+    if (!location.trim()) {
+      setAlertMessage("Please select a location");
       setShowAlert(true);
       return;
     }
     
     if (!invoice.trim()) {
       setAlertMessage("Enter Invoice# or identify source");
+      setShowAlert(true);
+      return;
+    }
+    
+    if (!customer.trim()) {
+      setAlertMessage("Customer name is required");
+      setShowAlert(true);
+      return;
+    }
+    
+    if (!staffId) {
+      setAlertMessage("Unable to determine staff member. Please try again.");
       setShowAlert(true);
       return;
     }
@@ -240,13 +266,11 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
 
               <div className="space-y-2">
                 <Label htmlFor="edit-customer">Customer</Label>
-                <Input
-                  id="edit-customer"
+                <CustomerAutocomplete
                   value={customer}
-                  onChange={(e) => setCustomer(e.target.value)}
-                  placeholder="Customer name"
-                  data-testid="input-edit-customer"
-                  required
+                  onChange={setCustomer}
+                  location={location}
+                  testId="input-edit-customer"
                 />
               </div>
             </div>
