@@ -24,6 +24,7 @@ import {
 import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
+import { CustomerAutocomplete } from "./CustomerAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { LOCATIONS } from "@shared/constants";
 
@@ -201,14 +202,12 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
               
               <div className="space-y-2">
                 <Label htmlFor="customer">Customer</Label>
-                <Input
-                  id="customer"
-                  placeholder="Customer name"
+                <CustomerAutocomplete
                   value={customer}
-                  onChange={(e) => setCustomer(e.target.value)}
-                  data-testid="input-customer"
-                  required
+                  onChange={setCustomer}
+                  location={location}
                   disabled={disabled}
+                  testId="input-customer"
                 />
               </div>
             </div>
