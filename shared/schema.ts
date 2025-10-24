@@ -151,6 +151,23 @@ export const customers = pgTable("customers", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  location: text("location").notNull(),
+  staffIds: jsonb("staff_ids").notNull(), // Array of staff IDs
+  budget: numeric("budget", { precision: 12, scale: 2 }).notNull().default('0'),
+  spent: numeric("spent", { precision: 12, scale: 2 }).notNull().default('0'),
+  leads: integer("leads").notNull().default(0),
+  appointmentGoal: integer("appointment_goal").notNull().default(0),
+  appointmentsPerWeek: integer("appointments_per_week").notNull().default(0),
+  newConsultsBooked: integer("new_consults_booked").notNull().default(0),
+  closingRate: numeric("closing_rate", { precision: 5, scale: 2 }).notNull().default('0'), // percentage
+  appointmentsFromGoalBooked: integer("appointments_from_goal_booked").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
@@ -229,6 +246,17 @@ export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSu
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 export const insertUserStaffAccessSchema = createInsertSchema(userStaffAccess).omit({ id: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
+export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  staffIds: z.array(z.string()).min(1, "At least one staff member is required"),
+  budget: z.union([z.string(), z.number()]).transform(val => String(val)),
+  spent: z.union([z.string(), z.number()]).transform(val => String(val)),
+  leads: z.number().int().min(0),
+  appointmentGoal: z.number().int().min(0),
+  appointmentsPerWeek: z.number().int().min(0),
+  newConsultsBooked: z.number().int().min(0),
+  closingRate: z.union([z.string(), z.number()]).transform(val => String(val)),
+  appointmentsFromGoalBooked: z.number().int().min(0),
+});
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -257,3 +285,5 @@ export type InsertUserStaffAccess = z.infer<typeof insertUserStaffAccessSchema>;
 export type UserStaffAccess = typeof userStaffAccess.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type Customer = typeof customers.$inferSelect;
+export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
+export type Campaign = typeof campaigns.$inferSelect;

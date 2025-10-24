@@ -32,6 +32,7 @@ import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DashboardAnalytics } from "@/components/DashboardAnalytics";
 import { ClientsTab } from "@/components/ClientsTab";
+import Campaigns from "./Campaigns";
 import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1204,6 +1205,7 @@ export default function Dashboard() {
                   <TabsList data-testid="tablist-main-nav" className="h-11 text-base">
                     <TabsTrigger value="tracker" data-testid="tab-tracker" className="text-base px-6">Commission Tracker</TabsTrigger>
                     <TabsTrigger value="clients" data-testid="tab-clients" className="text-base px-6">Clients</TabsTrigger>
+                    <TabsTrigger value="campaigns" data-testid="tab-campaigns" className="text-base px-6">Campaigns</TabsTrigger>
                     {isAdmin && <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-base px-6">Dashboard</TabsTrigger>}
                   </TabsList>
                 </div>
@@ -1502,6 +1504,12 @@ export default function Dashboard() {
         <TabsContent value="clients" className="mt-0">
           <main className="container mx-auto px-6 py-8">
             <ClientsTab />
+          </main>
+        </TabsContent>
+
+        <TabsContent value="campaigns" className="mt-0">
+          <main className="container mx-auto">
+            <Campaigns />
           </main>
         </TabsContent>
 

@@ -23,6 +23,8 @@ import {
   type InsertLocation,
   type Customer,
   type InsertCustomer,
+  type Campaign,
+  type InsertCampaign,
   users,
   staff,
   salesEntries,
@@ -35,6 +37,7 @@ import {
   monthlyCommissionSummaries,
   locations,
   customers,
+  campaigns,
   userStaffAccess,
 } from "@shared/schema";
 import { db } from "./db";
@@ -123,6 +126,13 @@ export interface IStorage {
   updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
   deleteCustomer(id: string): Promise<void>;
   findOrCreateCustomer(name: string, location: string): Promise<Customer>;
+  
+  // Campaign methods
+  getCampaigns(location?: string): Promise<Campaign[]>;
+  getCampaign(id: string): Promise<Campaign | undefined>;
+  createCampaign(campaign: InsertCampaign): Promise<Campaign>;
+  updateCampaign(id: string, campaign: Partial<InsertCampaign>): Promise<Campaign>;
+  deleteCampaign(id: string): Promise<void>;
   
   // Dashboard analytics methods
   getDashboardAnalytics(month?: string): Promise<{
@@ -593,6 +603,40 @@ export class DbStorage implements IStorage {
     
     // Create new customer if not found
     return await this.createCustomer({ name, location });
+  }
+  
+  // Campaign methods
+  async getCampaigns(location?: string): Promise<Campaign[]> {
+    let query = db.select().from(campaigns);
+    
+    if (location) {
+      query = query.where(eq(campaigns.location, location)) as any;
+    }
+    
+    return await query.orderBy(desc(campaigns.createdAt));
+  }
+  
+  async getCampaign(id: string): Promise<Campaign | undefined> {
+    const result = await db.select().from(campaigns).where(eq(campaigns.id, id)).limit(1);
+    return result[0];
+  }
+  
+  async createCampaign(campaign: InsertCampaign): Promise<Campaign> {
+    const result = await db.insert(campaigns).values(campaign).returning();
+    return result[0];
+  }
+  
+  async updateCampaign(id: string, campaign: Partial<InsertCampaign>): Promise<Campaign> {
+    const updateData = { ...campaign, updatedAt: new Date() };
+    const result = await db.update(campaigns).set(updateData).where(eq(campaigns.id, id)).returning();
+    if (!result[0]) {
+      throw new Error('Campaign not found');
+    }
+    return result[0];
+  }
+  
+  async deleteCampaign(id: string): Promise<void> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
   }
   
   async getDashboardAnalytics(month?: string) {

@@ -14,6 +14,7 @@ import {
   insertPayrollPeriodSchema,
   insertLocationSchema,
   insertCustomerSchema,
+  insertCampaignSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import { hashPassword, comparePasswords } from "./auth";
@@ -1256,6 +1257,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     await storage.deleteLocation(req.params.id);
+    res.json({ success: true });
+  }));
+
+  // ===== Campaign Routes =====
+  app.get("/api/campaigns", requireAuth, asyncHandler(async (req, res) => {
+    const location = req.query.location as string | undefined;
+    const campaigns = await storage.getCampaigns(location);
+    res.json(campaigns);
+  }));
+
+  app.get("/api/campaigns/:id", requireAuth, asyncHandler(async (req, res) => {
+    const campaign = await storage.getCampaign(req.params.id);
+    if (!campaign) {
+      res.status(404).json({ error: "Campaign not found" });
+      return;
+    }
+    res.json(campaign);
+  }));
+
+  app.post("/api/campaigns", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertCampaignSchema, req.body, res);
+    if (!validated) return;
+    
+    const campaign = await storage.createCampaign(validated);
+    res.json(campaign);
+  }));
+
+  app.patch("/api/campaigns/:id", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertCampaignSchema.partial(), req.body, res);
+    if (!validated) return;
+    
+    const campaign = await storage.updateCampaign(req.params.id, validated);
+    res.json(campaign);
+  }));
+
+  app.delete("/api/campaigns/:id", requireAuth, asyncHandler(async (req, res) => {
+    await storage.deleteCampaign(req.params.id);
     res.json({ success: true });
   }));
 
