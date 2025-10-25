@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plus, Mail, Phone, MapPin, Trash2, Pencil, FileText } from "lucide-react";
+import { Plus, Mail, Phone, MapPin, Trash2, Pencil, FileText, Search } from "lucide-react";
 import { format } from "date-fns";
 
 export function ClientsTab() {
@@ -41,6 +41,8 @@ export function ClientsTab() {
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [contactsSearch, setContactsSearch] = useState("");
+  const [invoicesSearch, setInvoicesSearch] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -154,6 +156,35 @@ export function ClientsTab() {
       deleteMutation.mutate(id);
     }
   };
+
+  // Filter clients based on search query
+  const filteredClients = clients?.filter((client) => {
+    if (!contactsSearch) return true;
+    const searchLower = contactsSearch.toLowerCase();
+    return (
+      client.name.toLowerCase().includes(searchLower) ||
+      client.email?.toLowerCase().includes(searchLower) ||
+      client.phone?.toLowerCase().includes(searchLower) ||
+      client.location.toLowerCase().includes(searchLower) ||
+      client.notes?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  // Filter invoices based on search query
+  const filteredInvoices = invoices?.filter((invoice) => {
+    if (!invoicesSearch) return true;
+    const searchLower = invoicesSearch.toLowerCase();
+    return (
+      invoice.invoice.toLowerCase().includes(searchLower) ||
+      invoice.client.toLowerCase().includes(searchLower) ||
+      invoice.location.toLowerCase().includes(searchLower) ||
+      invoice.salesClerk.toLowerCase().includes(searchLower) ||
+      invoice.itemService?.toLowerCase().includes(searchLower) ||
+      invoice.total.toString().includes(searchLower) ||
+      invoice.tax.toString().includes(searchLower) ||
+      invoice.netTotal.toString().includes(searchLower)
+    );
+  });
 
   return (
     <Tabs defaultValue="contacts" className="space-y-6">
@@ -298,20 +329,32 @@ export function ClientsTab() {
           </Dialog>
         </div>
 
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search contacts by name, email, phone, location, or notes..."
+            value={contactsSearch}
+            onChange={(e) => setContactsSearch(e.target.value)}
+            className="pl-10"
+            data-testid="input-search-contacts"
+          />
+        </div>
+
         {/* Clients List */}
         <Card>
           <CardHeader>
             <CardTitle>
               {selectedLocation ? `${selectedLocation} Clients` : "All Clients"}
-              {clients && <span className="text-muted-foreground ml-2">({clients.length})</span>}
+              {filteredClients && <span className="text-muted-foreground ml-2">({filteredClients.length})</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <p className="text-center text-muted-foreground py-8">Loading clients...</p>
-            ) : !clients || clients.length === 0 ? (
+            ) : !filteredClients || filteredClients.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
-                No clients found. Click "Add Client" to get started.
+                {contactsSearch ? "No clients match your search." : "No clients found. Click \"Add Client\" to get started."}
               </p>
             ) : (
               <Table>
@@ -327,7 +370,7 @@ export function ClientsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {clients.map((client) => (
+                  {filteredClients.map((client) => (
                     <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
                       <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell className="text-sm">
@@ -403,19 +446,31 @@ export function ClientsTab() {
 
       {/* Invoices Tab */}
       <TabsContent value="invoices" className="space-y-6">
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search invoices by invoice #, client, location, sales clerk, item/service, or amount..."
+            value={invoicesSearch}
+            onChange={(e) => setInvoicesSearch(e.target.value)}
+            className="pl-10"
+            data-testid="input-search-invoices"
+          />
+        </div>
+
         <Card>
           <CardHeader>
             <CardTitle>
               All Invoices
-              {invoices && <span className="text-muted-foreground ml-2">({invoices.length})</span>}
+              {filteredInvoices && <span className="text-muted-foreground ml-2">({filteredInvoices.length})</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoadingInvoices ? (
               <p className="text-center text-muted-foreground py-8">Loading invoices...</p>
-            ) : !invoices || invoices.length === 0 ? (
+            ) : !filteredInvoices || filteredInvoices.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
-                No invoices found.
+                {invoicesSearch ? "No invoices match your search." : "No invoices found."}
               </p>
             ) : (
               <Table>
@@ -433,7 +488,7 @@ export function ClientsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {invoices.map((invoice) => (
+                  {filteredInvoices.map((invoice) => (
                     <TableRow key={invoice.id} data-testid={`row-invoice-${invoice.id}`}>
                       <TableCell className="font-medium">{invoice.invoice}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
