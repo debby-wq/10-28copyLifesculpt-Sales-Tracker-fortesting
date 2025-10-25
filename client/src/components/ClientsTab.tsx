@@ -18,6 +18,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -43,6 +44,8 @@ export function ClientsTab() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [contactsSearch, setContactsSearch] = useState("");
   const [invoicesSearch, setInvoicesSearch] = useState("");
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
+  const [isSalesDialogOpen, setIsSalesDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -185,6 +188,17 @@ export function ClientsTab() {
       invoice.netTotal.toString().includes(searchLower)
     );
   });
+
+  // Handle client name click to show sales
+  const handleClientClick = (clientName: string) => {
+    setSelectedClientName(clientName);
+    setIsSalesDialogOpen(true);
+  };
+
+  // Filter sales for selected client
+  const clientSales = invoices?.filter(
+    (invoice) => invoice.client.toLowerCase() === selectedClientName?.toLowerCase()
+  ) || [];
 
   return (
     <Tabs defaultValue="contacts" className="space-y-6">
@@ -372,7 +386,15 @@ export function ClientsTab() {
                 <TableBody>
                   {filteredClients.map((client) => (
                     <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
-                      <TableCell className="font-medium">{client.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <button
+                          onClick={() => handleClientClick(client.name)}
+                          className="text-primary hover:underline cursor-pointer"
+                          data-testid={`button-client-name-${client.id}`}
+                        >
+                          {client.name}
+                        </button>
+                      </TableCell>
                       <TableCell className="text-sm">
                         {client.email ? (
                           <a 
@@ -494,7 +516,15 @@ export function ClientsTab() {
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(invoice.date), "MMM d, yyyy")}
                       </TableCell>
-                      <TableCell>{invoice.client}</TableCell>
+                      <TableCell>
+                        <button
+                          onClick={() => handleClientClick(invoice.client)}
+                          className="text-primary hover:underline cursor-pointer"
+                          data-testid={`button-client-name-invoice-${invoice.id}`}
+                        >
+                          {invoice.client}
+                        </button>
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
                           <MapPin className="w-3 h-3 text-muted-foreground" />
@@ -522,6 +552,79 @@ export function ClientsTab() {
           </CardContent>
         </Card>
       </TabsContent>
+
+      {/* Client Sales Dialog */}
+      <Dialog open={isSalesDialogOpen} onOpenChange={(open) => {
+        setIsSalesDialogOpen(open);
+        if (!open) {
+          setSelectedClientName(null);
+        }
+      }}>
+        <DialogContent className="max-w-5xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Sales for {selectedClientName}
+              {clientSales.length > 0 && (
+                <span className="text-muted-foreground ml-2">({clientSales.length} {clientSales.length === 1 ? 'sale' : 'sales'})</span>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              View all sales and invoices associated with this client
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4">
+            {clientSales.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                No sales found for this client.
+              </p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Invoice #</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Sales Clerk</TableHead>
+                    <TableHead>Item/Service</TableHead>
+                    <TableHead className="text-right">Net Total</TableHead>
+                    <TableHead className="text-right">Tax</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {clientSales.map((sale) => (
+                    <TableRow key={sale.id} data-testid={`row-client-sale-${sale.id}`}>
+                      <TableCell className="font-medium">{sale.invoice}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {format(new Date(sale.date), "MMM d, yyyy")}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm">
+                          <MapPin className="w-3 h-3 text-muted-foreground" />
+                          <span>{sale.location}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">{sale.salesClerk}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
+                        {sale.itemService || "-"}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        ${parseFloat(sale.netTotal).toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-right text-sm text-muted-foreground">
+                        ${parseFloat(sale.tax).toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        ${parseFloat(sale.total).toFixed(2)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Tabs>
   );
 }
