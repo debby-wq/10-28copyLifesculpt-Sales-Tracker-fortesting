@@ -27,7 +27,7 @@ import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 
 interface InsideSaleEntry {
   id: string;
-  date: Date;
+  date: Date | string;
   amount: number;
   commission: number;
   description?: string;
@@ -58,7 +58,7 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave, staffI
 
   useEffect(() => {
     if (entry) {
-      setDate(format(entry.date, 'yyyy-MM-dd'));
+      setDate(dateToInputString(entry.date));
       setAmount(entry.amount.toString());
       setCommission(entry.commission.toString());
       setDescription(entry.description || "");

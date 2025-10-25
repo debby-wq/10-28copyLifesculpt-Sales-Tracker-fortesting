@@ -27,7 +27,7 @@ import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 
 interface AdditionalPayEntry {
   id: string;
-  date: Date;
+  date: Date | string;
   amount: number;
   category: string;
   description?: string;
@@ -58,7 +58,7 @@ export function EditAdditionalPayDialog({ entry, open, onOpenChange, onSave, sta
 
   useEffect(() => {
     if (entry) {
-      setDate(format(entry.date, 'yyyy-MM-dd'));
+      setDate(dateToInputString(entry.date));
       setAmount(entry.amount.toString());
       setCategory(entry.category);
       setDescription(entry.description || "");
