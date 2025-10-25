@@ -366,6 +366,7 @@ export default function Dashboard() {
 
   // Handler for reordering entries
   const handleReorderEntries = async (reorderedEntries: any[]) => {
+    console.log('[DND] Reorder triggered with', reorderedEntries.length, 'entries');
     setManuallySortedEntries(reorderedEntries);
     setIsManualSort(true);
     
@@ -376,17 +377,28 @@ export default function Dashboard() {
         displayOrder: index,
       }));
       
-      await fetch('/api/sales-entries/update-order', {
+      console.log('[DND] Sending order updates:', orderUpdates);
+      
+      const response = await fetch('/api/sales-entries/update-order', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ updates: orderUpdates }),
       });
       
+      console.log('[DND] Response status:', response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('[DND] Error response:', errorData);
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       // Refetch to ensure consistency
       queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+      console.log('[DND] Order saved successfully');
     } catch (error) {
-      console.error('Failed to save entry order:', error);
+      console.error('[DND] Failed to save entry order:', error);
       toast({ 
         title: "Failed to save order", 
         description: "The order will be reset on refresh.",

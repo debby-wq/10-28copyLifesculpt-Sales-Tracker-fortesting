@@ -288,7 +288,11 @@ export class DbStorage implements IStorage {
       query = query.where(and(...conditions)) as any;
     }
     
-    return await query.orderBy(desc(salesEntries.date));
+    // Sort by displayOrder when set (NULLS LAST), otherwise by date descending
+    return await query.orderBy(
+      sql`${salesEntries.displayOrder} NULLS LAST`,
+      desc(salesEntries.date)
+    );
   }
 
   async createSalesEntry(entry: InsertSalesEntry): Promise<SalesEntry> {
