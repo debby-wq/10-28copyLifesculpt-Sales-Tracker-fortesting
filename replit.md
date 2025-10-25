@@ -10,6 +10,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 25, 2025)
 
+- **Implemented Weight Loss Shots Tracker:**
+  - New specialized service tracker in Clients section for tracking weight loss medication administration
+  - Database schema with weightLossShots table using jsonb for flexible dosages array storage
+  - Tracks comprehensive medication details: location, client name, amount, medication type, units sold, dates, starting weight, dose amount
+  - Dynamic dosages management allowing up to 16 dose entries per shot record (dose number, date applied, units, weight)
+  - WeightLossShotsForm component with ClientAutocomplete integration and real-time dosage array management
+  - WeightLossShotsTable component with full CRUD functionality and dosages viewer dialog
+  - Authenticated API routes (GET, POST, DELETE) with proper error handling and credentials management
+  - Location-based filtering for entries
+  - End-to-end tested and fully functional
+
 - **Implemented Staff Settings History Tracking with Effective Dates:**
   - Critical feature ensuring payment setting changes don't overwrite historical payroll data
   - Created staffSettingsHistory table tracking all payment-related setting changes (Pay Type, Rate, commissions, thresholds, isInsideSales flag)
