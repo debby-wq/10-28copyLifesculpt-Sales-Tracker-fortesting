@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Client, Location, SalesEntry } from "@shared/schema";
@@ -200,6 +200,29 @@ export function ClientsTab() {
     (invoice) => invoice.client.toLowerCase() === selectedClientName?.toLowerCase()
   ) || [];
 
+  // Memoized map of client names to their total sales (performance optimization)
+  // This prevents recalculating totals on every render
+  const clientTotalsMap = useMemo(() => {
+    if (!invoices) return new Map<string, number>();
+    
+    const totals = new Map<string, number>();
+    invoices.forEach((invoice) => {
+      const clientKey = invoice.client.toLowerCase();
+      const currentTotal = totals.get(clientKey) || 0;
+      totals.set(clientKey, currentTotal + parseFloat(invoice.total));
+    });
+    
+    return totals;
+  }, [invoices]);
+
+  // Get emoji based on client value (uses memoized totals map)
+  const getClientValueEmoji = (clientName: string): string => {
+    const totalSales = clientTotalsMap.get(clientName.toLowerCase()) || 0;
+    if (totalSales > 3000) return "💎"; // High value client
+    if (totalSales < 100) return "📌"; // Low value client
+    return "";
+  };
+
   return (
     <Tabs defaultValue="contacts" className="space-y-6">
       <TabsList data-testid="tabs-clients-subtabs">
@@ -389,9 +412,14 @@ export function ClientsTab() {
                       <TableCell className="font-medium">
                         <button
                           onClick={() => handleClientClick(client.name)}
-                          className="text-primary hover:underline cursor-pointer"
+                          className="text-primary hover:underline cursor-pointer flex items-center gap-1"
                           data-testid={`button-client-name-${client.id}`}
                         >
+                          {getClientValueEmoji(client.name) && (
+                            <span className="text-base" data-testid={`emoji-${client.id}`}>
+                              {getClientValueEmoji(client.name)}
+                            </span>
+                          )}
                           {client.name}
                         </button>
                       </TableCell>
@@ -519,9 +547,14 @@ export function ClientsTab() {
                       <TableCell>
                         <button
                           onClick={() => handleClientClick(invoice.client)}
-                          className="text-primary hover:underline cursor-pointer"
+                          className="text-primary hover:underline cursor-pointer flex items-center gap-1"
                           data-testid={`button-client-name-invoice-${invoice.id}`}
                         >
+                          {getClientValueEmoji(invoice.client) && (
+                            <span className="text-base" data-testid={`emoji-invoice-${invoice.id}`}>
+                              {getClientValueEmoji(invoice.client)}
+                            </span>
+                          )}
                           {invoice.client}
                         </button>
                       </TableCell>
