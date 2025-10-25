@@ -22,6 +22,7 @@ import {
 import { Wallet, Plus, PlusCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LOCATIONS } from "@shared/constants";
+import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 const DEFAULT_PAY_TYPES = [
   { value: "bonus", label: "Bonus" },
@@ -52,7 +53,7 @@ interface AdditionalPayFormProps {
 export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType, disabled = false, defaultLocation, periodStart, periodEnd }: AdditionalPayFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState(defaultLocation || "");
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getTodayInputString());
   const [amount, setAmount] = useState("");
   const [payType, setPayType] = useState("");
   const [description, setDescription] = useState("");
@@ -105,7 +106,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
     const newEntry: AdditionalPayEntry = {
       id: `addpay-${Date.now()}`,
       location,
-      date: new Date(date),
+      date: dateStringToLocal(date),
       amount: parseFloat(amount) || 0,
       category: selectedType?.label || payType,
       description: description.trim() || undefined,
@@ -119,7 +120,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
     });
     
     setLocation(defaultLocation || "");
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(getTodayInputString());
     setAmount("");
     setPayType("");
     setDescription("");

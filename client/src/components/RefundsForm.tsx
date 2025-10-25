@@ -17,6 +17,7 @@ import { LOCATIONS } from "@shared/constants";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { getTodayInputString } from "@/lib/dateUtils";
 
 interface RefundsFormProps {
   disabled?: boolean;
@@ -127,7 +128,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       note: note || null,
       amountOwed: owed,
       amountPaidBack: paidBack,
-      datePaid: paidBack > 0 ? new Date().toISOString().split('T')[0] : null, // "YYYY-MM-DD" format
+      datePaid: paidBack > 0 ? getTodayInputString() : null, // "YYYY-MM-DD" format
     });
   };
 

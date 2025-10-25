@@ -18,14 +18,27 @@ export function dateStringToLocal(dateStr: string): Date {
 }
 
 /**
- * Converts a Date object or ISO string to "YYYY-MM-DD" format for input fields.
+ * Converts a Date object or date string to "YYYY-MM-DD" format for input fields.
  * Preserves the local date without timezone conversion.
  * 
- * @param date - Date object or ISO date string
+ * @param date - Date object or date string (YYYY-MM-DD or ISO format)
  * @returns Date string in "YYYY-MM-DD" format
  */
 export function dateToInputString(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
+  if (typeof date === 'string') {
+    // If it's already in YYYY-MM-DD format, return as-is
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return date;
+    }
+    // If it's an ISO string, parse manually to avoid UTC conversion
+    const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return `${match[1]}-${match[2]}-${match[3]}`;
+    }
+  }
+  
+  // For Date objects, extract local date components
+  const d = date as Date;
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

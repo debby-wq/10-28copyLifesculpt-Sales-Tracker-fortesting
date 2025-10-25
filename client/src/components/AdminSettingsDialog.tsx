@@ -36,6 +36,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { format, parseISO } from "date-fns";
+import { getTodayInputString } from "@/lib/dateUtils";
 
 export function AdminSettingsDialog() {
   const { toast } = useToast();
@@ -487,8 +488,7 @@ export function AdminSettingsDialog() {
     setEditStaffInsideCommission(staff.insideSaleCommission);
     setEditStaffIsInsideSales(staff.isInsideSales || false);
     // Default to today's date for payment settings changes
-    const today = new Date().toISOString().split('T')[0];
-    setEditStaffEffectiveDate(today);
+    setEditStaffEffectiveDate(getTodayInputString());
   };
 
   const handleSaveStaff = (id: string) => {

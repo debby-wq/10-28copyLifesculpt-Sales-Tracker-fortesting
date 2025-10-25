@@ -14,6 +14,7 @@ import {
 import { ShoppingCart, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LOCATIONS } from "@shared/constants";
+import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 interface InsideSaleEntry {
   id: string;
@@ -35,7 +36,7 @@ interface InsideSalesFormProps {
 export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation, periodStart, periodEnd }: InsideSalesFormProps) {
   const { toast } = useToast();
   const [location, setLocation] = useState(defaultLocation || "");
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getTodayInputString());
   const [amount, setAmount] = useState("");
   const [commission, setCommission] = useState("30");
   const [description, setDescription] = useState("");
@@ -65,7 +66,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation,
     const newEntry: InsideSaleEntry = {
       id: `inside-${Date.now()}`,
       location,
-      date: new Date(date),
+      date: dateStringToLocal(date),
       amount: parseFloat(amount) || 0,
       commission: commissionAmount,
       description: description.trim() || undefined,
@@ -79,7 +80,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation,
     });
     
     setLocation(defaultLocation || "");
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(getTodayInputString());
     setAmount("");
     setCommission("30");
     setDescription("");

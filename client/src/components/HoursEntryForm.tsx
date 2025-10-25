@@ -17,6 +17,7 @@ import { LOCATIONS } from "@shared/constants";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Separator } from "@/components/ui/separator";
+import { getTodayInputString } from "@/lib/dateUtils";
 
 const HOUR_TYPES = [
   { value: "regular", label: "Regular" },
@@ -82,7 +83,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
   const { toast } = useToast();
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState(defaultLocation || "");
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getTodayInputString());
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [breaks, setBreaks] = useState<Break[]>([]);
@@ -124,7 +125,7 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
       });
       setLocation(defaultLocation || "");
       setHourType("");
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(getTodayInputString());
       setStartTime("");
       setEndTime("");
       setBreaks([]);

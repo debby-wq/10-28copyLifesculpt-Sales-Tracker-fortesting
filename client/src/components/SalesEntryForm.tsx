@@ -27,6 +27,7 @@ import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
 import { ClientAutocomplete } from "./ClientAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { LOCATIONS } from "@shared/constants";
+import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 interface SalesEntryFormProps {
   onAddEntry: (entry: {
@@ -56,7 +57,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState(getTodayInputString());
   const [client, setClient] = useState("");
   const [salesClerk, setSalesClerk] = useState(staffMemberName || "");
   const [itemService, setItemService] = useState("");
@@ -114,17 +115,17 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       return;
     }
     
-    const entryDate = new Date(date);
+    const entryDate = dateStringToLocal(date);
     
     // Validate date is within selected payroll period (if period is provided)
     if (periodStart && periodEnd) {
       const isValidDate = isWithinInterval(entryDate, {
-        start: new Date(periodStart),
-        end: new Date(periodEnd),
+        start: dateStringToLocal(periodStart),
+        end: dateStringToLocal(periodEnd),
       });
       
       if (!isValidDate) {
-        setAlertMessage(`Date must be between ${format(new Date(periodStart), 'MM/dd/yyyy')} and ${format(new Date(periodEnd), 'MM/dd/yyyy')}`);
+        setAlertMessage(`Date must be between ${format(dateStringToLocal(periodStart), 'MM/dd/yyyy')} and ${format(dateStringToLocal(periodEnd), 'MM/dd/yyyy')}`);
         setShowAlert(true);
         return;
       }
@@ -155,7 +156,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     
     // Reset form but keep location and sales clerk
     setInvoice("");
-    setDate(format(new Date(), 'yyyy-MM-dd'));
+    setDate(getTodayInputString());
     setClient("");
     setItemService("");
     setTotal("");
