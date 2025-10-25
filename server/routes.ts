@@ -443,9 +443,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const validated = validateSchema(insertStaffSchema.partial(), req.body, res);
+    const validated = validateSchema(insertStaffSchema.partial().extend({
+      effectiveDate: z.union([z.string(), z.date()]).optional().transform(val => 
+        val ? (typeof val === 'string' ? new Date(val) : val) : undefined
+      ),
+    }), req.body, res);
     if (!validated) return;
-    const staff = await storage.updateStaff(req.params.id, validated);
+    
+    // Extract effective date if provided (defaults to today)
+    const { effectiveDate, ...staffUpdates } = validated;
+    const effectiveDateToUse = effectiveDate || new Date();
+    
+    // Check if any payment-related settings are being updated
+    const paymentFields = ['payType', 'payRate', 'baseCommission', 'tierCommission', 'threshold', 'insideSaleCommission', 'isInsideSales'];
+    const hasPaymentUpdates = paymentFields.some(field => field in staffUpdates);
+    
+    // If payment settings are changing, create a history record
+    if (hasPaymentUpdates) {
+      // Get current staff data to fill in any missing fields
+      const currentStaff = await storage.getStaff(req.params.id);
+      if (!currentStaff) {
+        res.status(404).json({ error: "Staff member not found" });
+        return;
+      }
+      
+      // Create history record with new settings (fill in from current staff for fields not being updated)
+      await storage.createStaffSettingsHistory({
+        staffId: req.params.id,
+        effectiveDate: effectiveDateToUse,
+        payType: staffUpdates.payType || currentStaff.payType,
+        payRate: staffUpdates.payRate || currentStaff.payRate,
+        baseCommission: staffUpdates.baseCommission || currentStaff.baseCommission,
+        tierCommission: staffUpdates.tierCommission || currentStaff.tierCommission,
+        threshold: staffUpdates.threshold || currentStaff.threshold,
+        insideSaleCommission: staffUpdates.insideSaleCommission || currentStaff.insideSaleCommission,
+        isInsideSales: staffUpdates.isInsideSales !== undefined ? staffUpdates.isInsideSales : currentStaff.isInsideSales,
+        createdBy: user.username,
+      });
+    }
+    
+    // Update the staff record
+    const staff = await storage.updateStaff(req.params.id, staffUpdates);
     res.json(staff);
   }));
 

@@ -3,6 +3,8 @@ import {
   type InsertUser,
   type Staff,
   type InsertStaff,
+  type StaffSettingsHistory,
+  type InsertStaffSettingsHistory,
   type SalesEntry,
   type InsertSalesEntry,
   type InsideSalesEntry,
@@ -27,6 +29,7 @@ import {
   type InsertCampaign,
   users,
   staff,
+  staffSettingsHistory,
   salesEntries,
   insideSalesEntries,
   additionalPayEntries,
@@ -65,6 +68,10 @@ export interface IStorage {
   createStaff(staffMember: InsertStaff): Promise<Staff>;
   updateStaff(id: string, staffMember: Partial<InsertStaff>): Promise<Staff>;
   deleteStaff(id: string): Promise<void>;
+  
+  // Staff Settings History methods
+  createStaffSettingsHistory(history: InsertStaffSettingsHistory): Promise<StaffSettingsHistory>;
+  getStaffSettingsHistory(staffId: string): Promise<StaffSettingsHistory[]>;
   
   // Sales entry methods
   getSalesEntries(staffId?: string, startDate?: Date, endDate?: Date): Promise<SalesEntry[]>;
@@ -244,6 +251,18 @@ export class DbStorage implements IStorage {
 
   async deleteStaff(id: string): Promise<void> {
     await db.delete(staff).where(eq(staff.id, id));
+  }
+
+  // Staff Settings History methods
+  async createStaffSettingsHistory(history: InsertStaffSettingsHistory): Promise<StaffSettingsHistory> {
+    const result = await db.insert(staffSettingsHistory).values(history).returning();
+    return result[0];
+  }
+
+  async getStaffSettingsHistory(staffId: string): Promise<StaffSettingsHistory[]> {
+    return db.select().from(staffSettingsHistory)
+      .where(eq(staffSettingsHistory.staffId, staffId))
+      .orderBy(desc(staffSettingsHistory.effectiveDate));
   }
 
   // Sales entry methods
