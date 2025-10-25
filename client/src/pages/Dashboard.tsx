@@ -258,13 +258,6 @@ export default function Dashboard() {
     queryKey: ["/api/staff"],
   });
 
-  // Fetch historical settings for the selected staff member and period
-  // This ensures we use the settings that were in effect during the payroll period
-  const { data: historicalSettings } = useQuery({
-    queryKey: ["/api/staff", selectedStaffId, "settings-for-date", periodStart],
-    enabled: !!selectedStaffId && !!periodStart,
-  });
-
   // Sync selectedStaffId with user's staffId when user data loads
   // For admins without a staffId, auto-select the first staff member
   // For managers, don't auto-select - wait for them to choose
@@ -291,6 +284,13 @@ export default function Dashboard() {
   const activePeriod = periods?.find(p => p.id === (selectedPeriodId || currentPeriodInDb?.id));
   const periodStart = activePeriod?.startDate;
   const periodEnd = activePeriod?.endDate;
+
+  // Fetch historical settings for the selected staff member and period
+  // This ensures we use the settings that were in effect during the payroll period
+  const { data: historicalSettings } = useQuery({
+    queryKey: ["/api/staff", selectedStaffId, "settings-for-date", periodStart],
+    enabled: !!selectedStaffId && !!periodStart,
+  });
 
   // Calculate months for commission tracker (all calendar months that overlap with period)
   const commissionMonths = useMemo(() => {

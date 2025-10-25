@@ -8,7 +8,29 @@ A dashboard application for tracking staff sales commissions, hours, and payroll
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 24, 2025)
+## Recent Changes (October 25, 2025)
+
+- **Implemented Staff Settings History Tracking with Effective Dates:**
+  - Critical feature ensuring payment setting changes don't overwrite historical payroll data
+  - Created staffSettingsHistory table tracking all payment-related setting changes (Pay Type, Rate, commissions, thresholds, isInsideSales flag)
+  - All historical records have effective dates determining when settings apply
+  - Migrated existing staff settings to history table with initial effective date
+  - Backend endpoints (GET /api/staff/:staffId/settings/history and GET /api/staff/:staffId/settings/date/:date) for fetching historical settings
+  - Commission calculation now fetches all settings for a payroll period and applies correct settings to each sale based on sale date
+  - Handles mid-month settings changes correctly: sales before effective date use old settings, sales after use new settings
+  - Mid-month isInsideSales flag toggles correctly apply on per-sale basis
+  - Running total for tier threshold calculation continues across the month (not reset on settings change)
+  - Dashboard and PayrollSummary components fetch and use historical settings based on selected payroll period
+  - AdminSettingsDialog now requires effective date input when changing payment settings (defaults to today)
+  - Settings History Viewer UI allows admins to view all payment setting changes for each staff member
+  - Comprehensive testing revealed and fixed three critical bugs:
+    1. Mid-month rate changes were applying incorrect rates to all sales in the month
+    2. Inside sales flag changes mid-month weren't being applied per-sale date
+    3. Total sales accumulation bug for inside sales staff (showing $0 despite recorded sales)
+  - Architecture ensures changes only affect future periods based on effective dates, preserving historical accuracy
+  - Next steps for production: Add regression tests, backfill existing monthly summaries, monitor production logs
+
+## Previous Changes (October 24, 2025)
 
 - **Enhanced Customer Management with Autocomplete and Admin Controls:**
   - Restricted client deletion to admin-only access while allowing all users to edit client records
@@ -72,6 +94,8 @@ The frontend is a single-page application with a dark mode default, focusing on 
 The frontend uses React 18+, TypeScript, Vite, Wouter for routing, Shadcn/UI (Radix UI), and Tailwind CSS. TanStack Query manages server state, and React Hook Form with Zod handles form validation. The backend is an Express.js server in TypeScript, providing a RESTful API and using session-based architecture with PostgreSQL for session storage. Date handling is timezone-safe, treating `<input type="date">` as "YYYY-MM-DD" strings to prevent UTC conversion issues.
 
 The system supports biweekly payroll periods with configurable start dates and implements a tiered commission structure with monthly reset cycles. The Commission Tracker displays cumulative monthly running totals and updates in real-time. Data entry workflows cover sales, hours, inside sales, additional pay, and refunds. Hours logging supports both time-based (with automatic calculation for breaks and overnight shifts) and manual entry (admin/manager only) modes, with options for custom hourly rates. Inside sales are tracked separately with fixed commissions and do not count towards tiered commission thresholds. Staff can be designated as "Inside Sales" employees, meaning all their sales use a fixed commission rate. The Payroll Summary provides location breakdowns for hours and sales. Refund management allows logging and tracking refunds, with balances deducted from total pay. Admins have access to an Analytics Dashboard for system-wide metrics, a Customer Management system (Clients tab) for full CRUD operations on customer records, and an Excel Copy and Paste import tool for bulk data entry from spreadsheets (admin-only), with automatic customer and location creation on sales entry.
+
+**Staff Settings History System:** All payment setting changes (Pay Type, Rate, base/tier commissions, thresholds, Inside Sales flag) are tracked with effective dates in a staffSettingsHistory table. When calculating commissions or generating payroll summaries, the system fetches historical settings for the relevant payroll period and applies the correct settings to each sale based on its date. This ensures mid-month settings changes are handled accurately: sales before the effective date use old settings, sales after use new settings. The running total for tier threshold calculation continues across the month without resetting on settings changes. Admins can view the complete history of payment setting changes for each staff member through the Settings History Viewer in the Admin Settings dialog.
 
 ### System Design Choices
 

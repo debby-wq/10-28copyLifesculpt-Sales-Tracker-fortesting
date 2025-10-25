@@ -200,9 +200,11 @@ export function AdminSettingsDialog() {
       const res = await apiRequest("PATCH", `/api/staff/${id}`, data);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       setEditStaffId(null);
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      // Invalidate settings history for the updated staff member
+      queryClient.invalidateQueries({ queryKey: ["/api/staff", variables.id, "settings-history"] });
       toast({ title: "Staff Updated", description: "Staff member has been updated successfully." });
     },
     onError: (error: any) => {
