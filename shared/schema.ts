@@ -60,7 +60,7 @@ export const salesEntries = pgTable("sales_entries", {
   location: text("location").notNull(),
   invoice: text("invoice").notNull(),
   date: timestamp("date").notNull(),
-  customer: text("customer").notNull(),
+  client: text("client").notNull(),
   salesClerk: text("sales_clerk").notNull(),
   itemService: text("item_service"),
   total: numeric("total", { precision: 12, scale: 2 }).notNull(),
@@ -98,7 +98,7 @@ export const refunds = pgTable("refunds", {
   location: text("location").notNull(),
   invoice: text("invoice").notNull(),
   refundDate: timestamp("refund_date").notNull(),
-  customer: text("customer").notNull(),
+  client: text("client").notNull(),
   salesClerk: text("sales_clerk").notNull(),
   note: text("note"),
   amountOwed: numeric("amount_owed", { precision: 12, scale: 2 }).notNull(),
@@ -161,7 +161,7 @@ export const locations = pgTable("locations", {
   displayOrder: integer("display_order").notNull().default(0),
 });
 
-export const customers = pgTable("customers", {
+export const clients = pgTable("clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   email: text("email"),
@@ -273,7 +273,7 @@ export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSu
 });
 export const insertLocationSchema = createInsertSchema(locations).omit({ id: true });
 export const insertUserStaffAccessSchema = createInsertSchema(userStaffAccess).omit({ id: true });
-export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
+export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true });
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, createdAt: true, updatedAt: true }).extend({
   staffIds: z.array(z.string()).min(1, "At least one staff member is required"),
   budget: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -313,7 +313,7 @@ export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type Location = typeof locations.$inferSelect;
 export type InsertUserStaffAccess = z.infer<typeof insertUserStaffAccessSchema>;
 export type UserStaffAccess = typeof userStaffAccess.$inferSelect;
-export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
-export type Customer = typeof customers.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Client = typeof clients.$inferSelect;
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 export type Campaign = typeof campaigns.$inferSelect;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Customer, Location, SalesEntry } from "@shared/schema";
+import type { Client, Location, SalesEntry } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,7 @@ export function ClientsTab() {
   const { user } = useAuth();
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -54,10 +54,10 @@ export function ClientsTab() {
     queryKey: ['/api/locations'],
   });
 
-  // Fetch customers
-  const { data: customers, isLoading } = useQuery<Customer[]>({
-    queryKey: ['/api/customers', selectedLocation],
-    queryFn: () => fetch(`/api/customers${selectedLocation ? `?location=${encodeURIComponent(selectedLocation)}` : ''}`).then(res => res.json()),
+  // Fetch clients
+  const { data: clients, isLoading } = useQuery<Client[]>({
+    queryKey: ['/api/clients', selectedLocation],
+    queryFn: () => fetch(`/api/clients${selectedLocation ? `?location=${encodeURIComponent(selectedLocation)}` : ''}`).then(res => res.json()),
   });
 
   // Fetch all sales entries (invoices)
@@ -66,51 +66,51 @@ export function ClientsTab() {
     queryFn: () => fetch('/api/sales-entries').then(res => res.json()),
   });
 
-  // Create customer mutation
+  // Create client mutation
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const res = await apiRequest('POST', '/api/customers', data);
+      const res = await apiRequest('POST', '/api/clients', data);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
-      toast({ title: "Customer added successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      toast({ title: "Client added successfully" });
       setIsAddDialogOpen(false);
       resetForm();
     },
     onError: (error: Error) => {
-      toast({ title: "Error adding customer", description: error.message, variant: "destructive" });
+      toast({ title: "Error adding client", description: error.message, variant: "destructive" });
     },
   });
 
-  // Update customer mutation
+  // Update client mutation
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<typeof formData> }) => {
-      const res = await apiRequest('PATCH', `/api/customers/${id}`, data);
+      const res = await apiRequest('PATCH', `/api/clients/${id}`, data);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
-      toast({ title: "Customer updated successfully" });
-      setEditingCustomer(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      toast({ title: "Client updated successfully" });
+      setEditingClient(null);
       resetForm();
     },
     onError: (error: Error) => {
-      toast({ title: "Error updating customer", description: error.message, variant: "destructive" });
+      toast({ title: "Error updating client", description: error.message, variant: "destructive" });
     },
   });
 
-  // Delete customer mutation
+  // Delete client mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest('DELETE', `/api/customers/${id}`);
+      await apiRequest('DELETE', `/api/clients/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/customers'] });
-      toast({ title: "Customer deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/clients'] });
+      toast({ title: "Client deleted successfully" });
     },
     onError: (error: Error) => {
-      toast({ title: "Error deleting customer", description: error.message, variant: "destructive" });
+      toast({ title: "Error deleting client", description: error.message, variant: "destructive" });
     },
   });
 
@@ -131,26 +131,26 @@ export function ClientsTab() {
       return;
     }
 
-    if (editingCustomer) {
-      updateMutation.mutate({ id: editingCustomer.id, data: formData });
+    if (editingClient) {
+      updateMutation.mutate({ id: editingClient.id, data: formData });
     } else {
       createMutation.mutate(formData);
     }
   };
 
-  const handleEdit = (customer: Customer) => {
-    setEditingCustomer(customer);
+  const handleEdit = (client: Client) => {
+    setEditingClient(client);
     setFormData({
-      name: customer.name,
-      email: customer.email || "",
-      phone: customer.phone || "",
-      location: customer.location,
-      notes: customer.notes || "",
+      name: client.name,
+      email: client.email || "",
+      phone: client.phone || "",
+      location: client.location,
+      notes: client.notes || "",
     });
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this customer?")) {
+    if (confirm("Are you sure you want to delete this client?")) {
       deleteMutation.mutate(id);
     }
   };
@@ -188,22 +188,22 @@ export function ClientsTab() {
             </Select>
           </div>
 
-          <Dialog open={isAddDialogOpen || editingCustomer !== null} onOpenChange={(open) => {
+          <Dialog open={isAddDialogOpen || editingClient !== null} onOpenChange={(open) => {
             if (!open) {
               setIsAddDialogOpen(false);
-              setEditingCustomer(null);
+              setEditingClient(null);
               resetForm();
             }
           }}>
             <DialogTrigger asChild>
-              <Button onClick={() => setIsAddDialogOpen(true)} data-testid="button-add-customer">
+              <Button onClick={() => setIsAddDialogOpen(true)} data-testid="button-add-client">
                 <Plus className="w-4 h-4 mr-2" />
-                Add Customer
+                Add Client
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{editingCustomer ? "Edit Customer" : "Add New Customer"}</DialogTitle>
+                <DialogTitle>{editingClient ? "Edit Client" : "Add New Client"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
@@ -212,8 +212,8 @@ export function ClientsTab() {
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Customer name"
-                    data-testid="input-customer-name"
+                    placeholder="Client name"
+                    data-testid="input-client-name"
                     required
                   />
                 </div>
@@ -225,8 +225,8 @@ export function ClientsTab() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="customer@example.com"
-                    data-testid="input-customer-email"
+                    placeholder="client@example.com"
+                    data-testid="input-client-email"
                   />
                 </div>
 
@@ -237,7 +237,7 @@ export function ClientsTab() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="(555) 123-4567"
-                    data-testid="input-customer-phone"
+                    data-testid="input-client-phone"
                   />
                 </div>
 
@@ -247,7 +247,7 @@ export function ClientsTab() {
                     value={formData.location} 
                     onValueChange={(value) => setFormData({ ...formData, location: value })}
                   >
-                    <SelectTrigger data-testid="select-customer-location">
+                    <SelectTrigger data-testid="select-client-location">
                       <SelectValue placeholder="Select location" />
                     </SelectTrigger>
                     <SelectContent>
@@ -267,7 +267,7 @@ export function ClientsTab() {
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Additional notes..."
-                    data-testid="input-customer-notes"
+                    data-testid="input-client-notes"
                     rows={3}
                   />
                 </div>
@@ -278,19 +278,19 @@ export function ClientsTab() {
                     variant="outline" 
                     onClick={() => {
                       setIsAddDialogOpen(false);
-                      setEditingCustomer(null);
+                      setEditingClient(null);
                       resetForm();
                     }}
-                    data-testid="button-cancel-customer"
+                    data-testid="button-cancel-client"
                   >
                     Cancel
                   </Button>
                   <Button 
                     type="submit" 
                     disabled={createMutation.isPending || updateMutation.isPending}
-                    data-testid="button-save-customer"
+                    data-testid="button-save-client"
                   >
-                    {editingCustomer ? "Update" : "Add"} Customer
+                    {editingClient ? "Update" : "Add"} Client
                   </Button>
                 </div>
               </form>
@@ -298,20 +298,20 @@ export function ClientsTab() {
           </Dialog>
         </div>
 
-        {/* Customers List */}
+        {/* Clients List */}
         <Card>
           <CardHeader>
             <CardTitle>
-              {selectedLocation ? `${selectedLocation} Customers` : "All Customers"}
-              {customers && <span className="text-muted-foreground ml-2">({customers.length})</span>}
+              {selectedLocation ? `${selectedLocation} Clients` : "All Clients"}
+              {clients && <span className="text-muted-foreground ml-2">({clients.length})</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <p className="text-center text-muted-foreground py-8">Loading customers...</p>
-            ) : !customers || customers.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">Loading clients...</p>
+            ) : !clients || clients.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
-                No customers found. Click "Add Customer" to get started.
+                No clients found. Click "Add Client" to get started.
               </p>
             ) : (
               <Table>
@@ -326,21 +326,21 @@ export function ClientsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {customers.map((customer) => (
-                    <TableRow key={customer.id} data-testid={`row-customer-${customer.id}`}>
-                      <TableCell className="font-medium">{customer.name}</TableCell>
+                  {clients.map((client) => (
+                    <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
+                      <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1 text-sm">
-                          {customer.email && (
+                          {client.email && (
                             <div className="flex items-center gap-1 text-muted-foreground">
                               <Mail className="w-3 h-3" />
-                              <span>{customer.email}</span>
+                              <span>{client.email}</span>
                             </div>
                           )}
-                          {customer.phone && (
+                          {client.phone && (
                             <div className="flex items-center gap-1 text-muted-foreground">
                               <Phone className="w-3 h-3" />
-                              <span>{customer.phone}</span>
+                              <span>{client.phone}</span>
                             </div>
                           )}
                         </div>
@@ -348,22 +348,22 @@ export function ClientsTab() {
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
                           <MapPin className="w-3 h-3 text-muted-foreground" />
-                          <span>{customer.location}</span>
+                          <span>{client.location}</span>
                         </div>
                       </TableCell>
                       <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                        {customer.notes || "-"}
+                        {client.notes || "-"}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(customer.createdAt), "MMM d, yyyy")}
+                        {format(new Date(client.createdAt), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleEdit(customer)}
-                            data-testid={`button-edit-customer-${customer.id}`}
+                            onClick={() => handleEdit(client)}
+                            data-testid={`button-edit-client-${client.id}`}
                           >
                             <Pencil className="w-4 h-4" />
                           </Button>
@@ -371,8 +371,8 @@ export function ClientsTab() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => handleDelete(customer.id)}
-                              data-testid={`button-delete-customer-${customer.id}`}
+                              onClick={() => handleDelete(client.id)}
+                              data-testid={`button-delete-client-${client.id}`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -410,7 +410,7 @@ export function ClientsTab() {
                   <TableRow>
                     <TableHead>Invoice #</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead>Customer</TableHead>
+                    <TableHead>Client</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Sales Clerk</TableHead>
                     <TableHead>Item/Service</TableHead>
@@ -426,7 +426,7 @@ export function ClientsTab() {
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(invoice.date), "MMM d, yyyy")}
                       </TableCell>
-                      <TableCell>{invoice.customer}</TableCell>
+                      <TableCell>{invoice.client}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
                           <MapPin className="w-3 h-3 text-muted-foreground" />

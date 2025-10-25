@@ -31,7 +31,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [refundDate, setRefundDate] = useState("");
-  const [customer, setCustomer] = useState("");
+  const [client, setClient] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
@@ -72,7 +72,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       } else {
         setRefundDate(format(new Date(), 'yyyy-MM-dd'));
       }
-      setCustomer("");
+      setClient("");
       setSalesClerk("");
       setNote("");
       setAmountOwed("");
@@ -122,7 +122,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       location,
       invoice,
       refundDate, // Keep as "YYYY-MM-DD" string
-      customer,
+      client,
       salesClerk,
       note: note || null,
       amountOwed: owed,
@@ -190,13 +190,13 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="refund-customer">Customer</Label>
+              <Label htmlFor="refund-client">Client</Label>
               <Input
-                id="refund-customer"
-                placeholder="Customer name"
-                value={customer}
-                onChange={(e) => setCustomer(e.target.value)}
-                data-testid="input-refund-customer"
+                id="refund-client"
+                placeholder="Client name"
+                value={client}
+                onChange={(e) => setClient(e.target.value)}
+                data-testid="input-refund-client"
                 disabled={disabled}
                 required
               />

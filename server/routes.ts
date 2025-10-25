@@ -13,7 +13,7 @@ import {
   insertHoursEntrySchema,
   insertPayrollPeriodSchema,
   insertLocationSchema,
-  insertCustomerSchema,
+  insertClientSchema,
   insertCampaignSchema,
 } from "@shared/schema";
 import { z } from "zod";
@@ -605,9 +605,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Auto-create customer if doesn't exist
-    if (validated.customer && validated.location) {
-      await storage.findOrCreateCustomer(validated.customer, validated.location);
+    // Auto-create client if doesn't exist
+    if (validated.client && validated.location) {
+      await storage.findOrCreateClient(validated.client, validated.location);
     }
 
     const entry = await storage.createSalesEntry(validated);
@@ -649,16 +649,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Auto-create customer if customer name or location changed
-    const customerName = validated.customer || existingEntry.customer;
+    // Auto-create client if client name or location changed
+    const clientName = validated.client || existingEntry.client;
     const location = validated.location || existingEntry.location;
-    if (customerName && location) {
-      await storage.findOrCreateCustomer(customerName, location);
+    if (clientName && location) {
+      await storage.findOrCreateClient(clientName, location);
     }
 
     // Track changes for edit history
     const changes: Record<string, { from: any, to: any }> = {};
-    const fieldsToTrack = ['location', 'invoice', 'date', 'customer', 'salesClerk', 'itemService', 'total', 'tax', 'netTotal', 'tips', 'note', 'isInsideSale'] as const;
+    const fieldsToTrack = ['location', 'invoice', 'date', 'client', 'salesClerk', 'itemService', 'total', 'tax', 'netTotal', 'tips', 'note', 'isInsideSale'] as const;
     
     for (const field of fieldsToTrack) {
       if ((validated as any)[field] !== undefined) {
@@ -1378,46 +1378,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   }));
 
-  // ===== Customer Routes =====
-  app.get("/api/customers", requireAuth, asyncHandler(async (req, res) => {
+  // ===== Client Routes =====
+  app.get("/api/clients", requireAuth, asyncHandler(async (req, res) => {
     const location = req.query.location as string | undefined;
-    const customers = await storage.getCustomers(location);
-    res.json(customers);
+    const clients = await storage.getClients(location);
+    res.json(clients);
   }));
 
-  app.get("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
-    const customer = await storage.getCustomer(req.params.id);
-    if (!customer) {
-      res.status(404).json({ error: "Customer not found" });
+  app.get("/api/clients/:id", requireAuth, asyncHandler(async (req, res) => {
+    const client = await storage.getClient(req.params.id);
+    if (!client) {
+      res.status(404).json({ error: "Client not found" });
       return;
     }
-    res.json(customer);
+    res.json(client);
   }));
 
-  app.post("/api/customers", requireAuth, asyncHandler(async (req, res) => {
-    const validated = validateSchema(insertCustomerSchema, req.body, res);
+  app.post("/api/clients", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertClientSchema, req.body, res);
     if (!validated) return;
     
-    const customer = await storage.createCustomer(validated);
-    res.json(customer);
+    const client = await storage.createClient(validated);
+    res.json(client);
   }));
 
-  app.patch("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
-    const validated = validateSchema(insertCustomerSchema.partial(), req.body, res);
+  app.patch("/api/clients/:id", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertClientSchema.partial(), req.body, res);
     if (!validated) return;
     
-    const customer = await storage.updateCustomer(req.params.id, validated);
-    res.json(customer);
+    const client = await storage.updateClient(req.params.id, validated);
+    res.json(client);
   }));
 
-  app.delete("/api/customers/:id", requireAuth, asyncHandler(async (req, res) => {
+  app.delete("/api/clients/:id", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
     if (!user?.isAdmin) {
       res.status(403).json({ error: "Admin access required" });
       return;
     }
     
-    await storage.deleteCustomer(req.params.id);
+    await storage.deleteClient(req.params.id);
     res.json({ success: true });
   }));
 

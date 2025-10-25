@@ -23,8 +23,8 @@ import {
   type InsertMonthlySummary,
   type Location,
   type InsertLocation,
-  type Customer,
-  type InsertCustomer,
+  type Client,
+  type InsertClient,
   type Campaign,
   type InsertCampaign,
   users,
@@ -39,7 +39,7 @@ import {
   payrollCompletion,
   monthlyCommissionSummaries,
   locations,
-  customers,
+  clients,
   campaigns,
   userStaffAccess,
 } from "@shared/schema";
@@ -126,13 +126,13 @@ export interface IStorage {
   deleteLocation(id: string): Promise<void>;
   findOrCreateLocation(name: string): Promise<Location>;
   
-  // Customer methods
-  getCustomers(location?: string): Promise<Customer[]>;
-  getCustomer(id: string): Promise<Customer | undefined>;
-  createCustomer(customer: InsertCustomer): Promise<Customer>;
-  updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
-  deleteCustomer(id: string): Promise<void>;
-  findOrCreateCustomer(name: string, location: string): Promise<Customer>;
+  // Client methods
+  getClients(location?: string): Promise<Client[]>;
+  getClient(id: string): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: string, client: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: string): Promise<void>;
+  findOrCreateClient(name: string, location: string): Promise<Client>;
   
   // Campaign methods
   getCampaigns(location?: string): Promise<Campaign[]>;
@@ -573,46 +573,46 @@ export class DbStorage implements IStorage {
     return newLocation;
   }
   
-  // Customer methods
-  async getCustomers(location?: string): Promise<Customer[]> {
-    let query = db.select().from(customers);
+  // Client methods
+  async getClients(location?: string): Promise<Client[]> {
+    let query = db.select().from(clients);
     
     if (location) {
-      query = query.where(eq(customers.location, location)) as any;
+      query = query.where(eq(clients.location, location)) as any;
     }
     
-    return await query.orderBy(desc(customers.createdAt));
+    return await query.orderBy(desc(clients.createdAt));
   }
   
-  async getCustomer(id: string): Promise<Customer | undefined> {
-    const result = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
+  async getClient(id: string): Promise<Client | undefined> {
+    const result = await db.select().from(clients).where(eq(clients.id, id)).limit(1);
     return result[0];
   }
   
-  async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    const result = await db.insert(customers).values(customer).returning();
+  async createClient(client: InsertClient): Promise<Client> {
+    const result = await db.insert(clients).values(client).returning();
     return result[0];
   }
   
-  async updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer> {
-    const result = await db.update(customers).set(customer).where(eq(customers.id, id)).returning();
+  async updateClient(id: string, client: Partial<InsertClient>): Promise<Client> {
+    const result = await db.update(clients).set(client).where(eq(clients.id, id)).returning();
     return result[0];
   }
   
-  async deleteCustomer(id: string): Promise<void> {
-    await db.delete(customers).where(eq(customers.id, id));
+  async deleteClient(id: string): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
   }
   
-  async findOrCreateCustomer(name: string, location: string): Promise<Customer> {
+  async findOrCreateClient(name: string, location: string): Promise<Client> {
     // First ensure the location exists
     await this.findOrCreateLocation(location);
     
-    // Try to find existing customer with this name and location
+    // Try to find existing client with this name and location
     const existing = await db.select()
-      .from(customers)
+      .from(clients)
       .where(and(
-        eq(customers.name, name),
-        eq(customers.location, location)
+        eq(clients.name, name),
+        eq(clients.location, location)
       ))
       .limit(1);
     
@@ -620,8 +620,8 @@ export class DbStorage implements IStorage {
       return existing[0];
     }
     
-    // Create new customer if not found
-    return await this.createCustomer({ name, location });
+    // Create new client if not found
+    return await this.createClient({ name, location });
   }
   
   // Campaign methods

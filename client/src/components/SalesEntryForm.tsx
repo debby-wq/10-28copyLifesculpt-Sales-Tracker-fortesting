@@ -24,7 +24,7 @@ import {
 import { DollarSign, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
-import { CustomerAutocomplete } from "./CustomerAutocomplete";
+import { ClientAutocomplete } from "./ClientAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { LOCATIONS } from "@shared/constants";
 
@@ -34,7 +34,7 @@ interface SalesEntryFormProps {
     location: string;
     invoice: string;
     date: Date;
-    customer: string;
+    client: string;
     salesClerk: string;
     itemService: string;
     total: number;
@@ -57,7 +57,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [customer, setCustomer] = useState("");
+  const [client, setClient] = useState("");
   const [salesClerk, setSalesClerk] = useState(staffMemberName || "");
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
@@ -82,10 +82,10 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     setLocation(defaultLocation ?? "");
   }, [defaultLocation]);
 
-  // Reset customer only when location actually changes to a different value
+  // Reset client only when location actually changes to a different value
   useEffect(() => {
     if (previousLocationRef.current !== "" && previousLocationRef.current !== location) {
-      setCustomer("");
+      setClient("");
     }
     previousLocationRef.current = location;
   }, [location]);
@@ -107,9 +107,9 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       return;
     }
     
-    // Validate customer field
-    if (!customer.trim()) {
-      setAlertMessage("Customer name is required");
+    // Validate client field
+    if (!client.trim()) {
+      setAlertMessage("Client name is required");
       setShowAlert(true);
       return;
     }
@@ -140,7 +140,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       location,
       invoice,
       date: entryDate,
-      customer,
+      client,
       salesClerk,
       itemService,
       total: totalAmount,
@@ -156,7 +156,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
     // Reset form but keep location and sales clerk
     setInvoice("");
     setDate(format(new Date(), 'yyyy-MM-dd'));
-    setCustomer("");
+    setClient("");
     setItemService("");
     setTotal("");
     setTax("");
@@ -226,13 +226,13 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="customer">Customer</Label>
-                <CustomerAutocomplete
-                  value={customer}
-                  onChange={setCustomer}
+                <Label htmlFor="client">Client</Label>
+                <ClientAutocomplete
+                  value={client}
+                  onChange={setClient}
                   location={location}
                   disabled={disabled}
-                  testId="input-customer"
+                  testId="input-client"
                 />
               </div>
             </div>
