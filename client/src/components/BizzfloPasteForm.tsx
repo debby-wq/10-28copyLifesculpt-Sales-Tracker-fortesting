@@ -104,7 +104,15 @@ export function BizzfloPasteForm({ onEntriesParsed, isAdmin }: BizzfloPasteFormP
           
           date = new Date(year, month - 1, day);
         } else if (dateStr.includes('-')) {
-          date = new Date(dateStr);
+          // Format: YYYY-MM-DD - parse manually to avoid UTC conversion
+          const parts = dateStr.split('-');
+          if (parts.length !== 3) {
+            throw new Error(`Invalid date format: ${dateStr}`);
+          }
+          const year = parseInt(parts[0]);
+          const month = parseInt(parts[1]);
+          const day = parseInt(parts[2]);
+          date = new Date(year, month - 1, day);
         } else {
           throw new Error(`Invalid date format: ${dateStr}`);
         }

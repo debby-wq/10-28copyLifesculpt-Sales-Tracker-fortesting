@@ -10,10 +10,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 25, 2025)
 
+- **Fixed Date Timezone Issues in Excel Import:**
+  - Fixed date parsing in BizzfloPasteForm to use `new Date(year, month - 1, day)` for YYYY-MM-DD format dates instead of `new Date(dateStr)` which causes UTC conversion
+  - Fixed date conversion in handleCopyToSales to format as "YYYY-MM-DD" string instead of using `toISOString()` which shifts dates by one day
+  - Dates are now preserved exactly as entered throughout the import → display → copy to sales workflow
+  - All supported date formats (MM/DD/YYYY, M/DD, YYYY-MM-DD) now maintain the correct calendar date without timezone-related shifts
+
 - **Fixed "Copy to Sales" Bug in Excel Import Tool:**
   - Added missing `credentials: 'include'` to fetch request for authentication
   - Fixed field mapping: `customer` field from Bizzflo entries now correctly maps to `client` field in sales entries
   - Added missing `getPayrollSettingsForPeriod` function in staffSettingsHistory.ts to support commission calculation during sales entry creation
+  - Improved getPayrollSettingsForPeriod to return only relevant settings for the requested period (most recent pre-period setting + all in-period changes)
   - Copy to sales functionality now works correctly with proper data persistence and commission updates
 
 - **Implemented Role-Based Access Control for Tabs:**

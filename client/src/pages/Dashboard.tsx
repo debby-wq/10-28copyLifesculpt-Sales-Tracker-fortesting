@@ -744,10 +744,21 @@ export default function Dashboard() {
     try {
       const { id, customer, ...entryData } = bizzfloEntry;
       
+      // Format date as YYYY-MM-DD to avoid timezone conversion
+      let dateString: string;
+      if (entryData.date instanceof Date) {
+        const year = entryData.date.getFullYear();
+        const month = String(entryData.date.getMonth() + 1).padStart(2, '0');
+        const day = String(entryData.date.getDate()).padStart(2, '0');
+        dateString = `${year}-${month}-${day}`;
+      } else {
+        dateString = entryData.date;
+      }
+      
       const salesData = {
         ...entryData,
         client: customer, // Map customer field to client field
-        date: entryData.date instanceof Date ? entryData.date.toISOString() : entryData.date,
+        date: dateString,
         staffId: selectedStaffId,
         note: entryData.note || "Copied from Excel import"
       };
