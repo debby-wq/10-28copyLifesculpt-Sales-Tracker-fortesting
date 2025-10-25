@@ -27,6 +27,8 @@ import {
   type InsertClient,
   type Campaign,
   type InsertCampaign,
+  type WeightLossShot,
+  type InsertWeightLossShot,
   users,
   staff,
   staffSettingsHistory,
@@ -41,6 +43,7 @@ import {
   locations,
   clients,
   campaigns,
+  weightLossShots,
   userStaffAccess,
 } from "@shared/schema";
 import { db } from "./db";
@@ -140,6 +143,13 @@ export interface IStorage {
   createCampaign(campaign: InsertCampaign): Promise<Campaign>;
   updateCampaign(id: string, campaign: Partial<InsertCampaign>): Promise<Campaign>;
   deleteCampaign(id: string): Promise<void>;
+  
+  // Weight Loss Shots methods
+  getWeightLossShots(location?: string): Promise<WeightLossShot[]>;
+  getWeightLossShot(id: string): Promise<WeightLossShot | undefined>;
+  createWeightLossShot(shot: InsertWeightLossShot): Promise<WeightLossShot>;
+  updateWeightLossShot(id: string, shot: Partial<InsertWeightLossShot>): Promise<WeightLossShot>;
+  deleteWeightLossShot(id: string): Promise<void>;
   
   // Dashboard analytics methods
   getDashboardAnalytics(month?: string): Promise<{
@@ -656,6 +666,39 @@ export class DbStorage implements IStorage {
   
   async deleteCampaign(id: string): Promise<void> {
     await db.delete(campaigns).where(eq(campaigns.id, id));
+  }
+  
+  // Weight Loss Shots methods
+  async getWeightLossShots(location?: string): Promise<WeightLossShot[]> {
+    let query = db.select().from(weightLossShots);
+    
+    if (location) {
+      query = query.where(eq(weightLossShots.location, location)) as any;
+    }
+    
+    return await query.orderBy(desc(weightLossShots.createdAt));
+  }
+  
+  async getWeightLossShot(id: string): Promise<WeightLossShot | undefined> {
+    const result = await db.select().from(weightLossShots).where(eq(weightLossShots.id, id)).limit(1);
+    return result[0];
+  }
+  
+  async createWeightLossShot(shot: InsertWeightLossShot): Promise<WeightLossShot> {
+    const result = await db.insert(weightLossShots).values(shot).returning();
+    return result[0];
+  }
+  
+  async updateWeightLossShot(id: string, shot: Partial<InsertWeightLossShot>): Promise<WeightLossShot> {
+    const result = await db.update(weightLossShots).set(shot).where(eq(weightLossShots.id, id)).returning();
+    if (!result[0]) {
+      throw new Error('Weight loss shot entry not found');
+    }
+    return result[0];
+  }
+  
+  async deleteWeightLossShot(id: string): Promise<void> {
+    await db.delete(weightLossShots).where(eq(weightLossShots.id, id));
   }
   
   async getDashboardAnalytics(month?: string) {

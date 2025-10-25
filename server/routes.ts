@@ -15,6 +15,7 @@ import {
   insertLocationSchema,
   insertClientSchema,
   insertCampaignSchema,
+  insertWeightLossShotSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import { hashPassword, comparePasswords } from "./auth";
@@ -1375,6 +1376,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/campaigns/:id", requireAuth, asyncHandler(async (req, res) => {
     await storage.deleteCampaign(req.params.id);
+    res.json({ success: true });
+  }));
+
+  // ===== Weight Loss Shots Routes =====
+  app.get("/api/weight-loss-shots", requireAuth, asyncHandler(async (req, res) => {
+    const location = req.query.location as string | undefined;
+    const shots = await storage.getWeightLossShots(location);
+    res.json(shots);
+  }));
+
+  app.get("/api/weight-loss-shots/:id", requireAuth, asyncHandler(async (req, res) => {
+    const shot = await storage.getWeightLossShot(req.params.id);
+    if (!shot) {
+      res.status(404).json({ error: "Weight loss shot entry not found" });
+      return;
+    }
+    res.json(shot);
+  }));
+
+  app.post("/api/weight-loss-shots", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertWeightLossShotSchema, req.body, res);
+    if (!validated) return;
+    
+    const shot = await storage.createWeightLossShot(validated);
+    res.json(shot);
+  }));
+
+  app.patch("/api/weight-loss-shots/:id", requireAuth, asyncHandler(async (req, res) => {
+    const validated = validateSchema(insertWeightLossShotSchema.partial(), req.body, res);
+    if (!validated) return;
+    
+    const shot = await storage.updateWeightLossShot(req.params.id, validated);
+    res.json(shot);
+  }));
+
+  app.delete("/api/weight-loss-shots/:id", requireAuth, asyncHandler(async (req, res) => {
+    await storage.deleteWeightLossShot(req.params.id);
     res.json({ success: true });
   }));
 

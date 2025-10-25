@@ -188,6 +188,21 @@ export const campaigns = pgTable("campaigns", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const weightLossShots = pgTable("weight_loss_shots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  location: text("location").notNull(),
+  clientName: text("client_name").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  medication: text("medication").notNull(),
+  unitsSold: numeric("units_sold", { precision: 10, scale: 2 }).notNull(),
+  dateSold: date("date_sold").notNull(),
+  drVisitDate: date("dr_visit_date").notNull(),
+  startingWeight: numeric("starting_weight", { precision: 6, scale: 2 }).notNull(),
+  doseAmount: numeric("dose_amount", { precision: 10, scale: 2 }).notNull(),
+  dosages: jsonb("dosages").notNull(), // Array of { doseNumber: number, dateApplied: string, units: number, weight: number }
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
@@ -286,6 +301,23 @@ export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: tru
   appointmentsFromGoalBooked: z.number().int().min(0),
 });
 
+const dosageSchema = z.object({
+  doseNumber: z.number().int().min(1).max(16),
+  dateApplied: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? val : val.toISOString()),
+  units: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val),
+  weight: z.union([z.string(), z.number()]).transform(val => typeof val === 'string' ? parseFloat(val) : val),
+});
+
+export const insertWeightLossShotSchema = createInsertSchema(weightLossShots).omit({ id: true, createdAt: true }).extend({
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  unitsSold: z.union([z.string(), z.number()]).transform(val => String(val)),
+  dateSold: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  drVisitDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  startingWeight: z.union([z.string(), z.number()]).transform(val => String(val)),
+  doseAmount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  dosages: z.array(dosageSchema),
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -317,3 +349,5 @@ export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 export type Campaign = typeof campaigns.$inferSelect;
+export type InsertWeightLossShot = z.infer<typeof insertWeightLossShotSchema>;
+export type WeightLossShot = typeof weightLossShots.$inferSelect;

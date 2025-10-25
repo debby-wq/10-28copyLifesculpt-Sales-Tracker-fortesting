@@ -34,6 +34,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Plus, Mail, Phone, MapPin, Trash2, Pencil, FileText, Search, Syringe, ShoppingBag, Zap, Droplet } from "lucide-react";
+import { WeightLossShotsForm } from "./WeightLossShotsForm";
+import { WeightLossShotsTable } from "./WeightLossShotsTable";
 import { format } from "date-fns";
 
 export function ClientsTab() {
@@ -604,16 +606,8 @@ export function ClientsTab() {
 
       {/* Weight Loss Shots Tracker Tab */}
       <TabsContent value="weight-loss-shots" className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Weight Loss Shots Tracker</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-center text-muted-foreground py-8">
-              Weight Loss Shots tracking functionality coming soon.
-            </p>
-          </CardContent>
-        </Card>
+        <WeightLossShotsForm />
+        <WeightLossShotsTable location={selectedLocation || undefined} />
       </TabsContent>
 
       {/* Add On's Tab */}
