@@ -41,6 +41,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
 import { format } from "date-fns";
+import { normalizeDate } from "@/lib/dateUtils";
 import lifeSculptLogo from "@assets/Black LifeSculpt Logo_1761173293808.jpg";
 
 // Shared Entry type
@@ -377,7 +378,13 @@ export default function Dashboard() {
   // Fetch real data from API - filtered by staffId and period
   const { data: entriesRaw = [] } = useQuery<any[]>({
     queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
-    queryFn: () => fetch(`/api/sales-entries?${queryString}`).then(res => res.json()),
+    queryFn: () => fetch(`/api/sales-entries?${queryString}`).then(res => res.json()).then(entries => 
+      // Normalize dates from ISO strings to local Date objects at the fetch boundary
+      entries.map((entry: any) => ({
+        ...entry,
+        date: normalizeDate(entry.date)
+      }))
+    ),
     enabled: !!selectedStaffId && !!periodStart && !!periodEnd,
   });
 

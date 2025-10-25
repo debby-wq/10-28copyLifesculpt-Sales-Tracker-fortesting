@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Trash2, Pencil, GripVertical, Info } from "lucide-react";
 import { format, startOfMonth } from "date-fns";
+import { normalizeDate } from "@/lib/dateUtils";
 import {
   DndContext,
   closestCenter,
@@ -46,7 +47,7 @@ interface Entry {
   id: string;
   location: string;
   invoice: string;
-  date: Date;
+  date: Date; // Normalized to Date at fetch boundary
   client: string;
   salesClerk: string;
   itemService: string;
@@ -148,7 +149,7 @@ function SortableRow({ entry, runningTotal, entryCommission, commissionRateDispl
         </div>
       </TableCell>
       <TableCell className="font-mono text-sm">
-        {format(entry.date, 'MMM d, yyyy')}
+        {format(normalizeDate(entry.date), 'MMM d, yyyy')}
       </TableCell>
       <TableCell>{entry.client}</TableCell>
       <TableCell>{entry.salesClerk}</TableCell>
@@ -294,7 +295,7 @@ export function EntriesTable({
   // Calculate commission for each entry accounting for threshold crossings
   // Running totals reset at the start of each new month
   const entriesWithCommission = entries.map((entry, index) => {
-    const entryMonth = format(startOfMonth(entry.date), 'yyyy-MM');
+    const entryMonth = format(startOfMonth(normalizeDate(entry.date)), 'yyyy-MM');
     
     // Get the starting running total for this month (from sales before the payroll period)
     const monthStartingTotal = monthStartingTotals.get(entryMonth) || 0;
@@ -303,7 +304,7 @@ export function EntriesTable({
     let previousTotal = monthStartingTotal;
     for (let i = 0; i < index; i++) {
       const prevEntry = entries[i];
-      const prevMonth = format(startOfMonth(prevEntry.date), 'yyyy-MM');
+      const prevMonth = format(startOfMonth(normalizeDate(prevEntry.date)), 'yyyy-MM');
       
       // Only count previous entries from the same month (running total resets each month)
       if (prevMonth === entryMonth && !prevEntry.isInsideSale) {
