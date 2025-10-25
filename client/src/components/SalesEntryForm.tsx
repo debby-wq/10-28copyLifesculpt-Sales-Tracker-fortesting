@@ -26,7 +26,8 @@ import { useToast } from "@/hooks/use-toast";
 import { getCurrentPayrollPeriod } from "./PayrollPeriodDisplay";
 import { ClientAutocomplete } from "./ClientAutocomplete";
 import { format, isWithinInterval } from "date-fns";
-import { LOCATIONS } from "@shared/constants";
+import { useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 interface SalesEntryFormProps {
@@ -54,6 +55,11 @@ interface SalesEntryFormProps {
 
 export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, periodEnd, defaultLocation, staffMemberName }: SalesEntryFormProps) {
   const { toast } = useToast();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
   
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
@@ -190,9 +196,9 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {LOCATIONS.map((loc) => (
-                      <SelectItem key={loc} value={loc}>
-                        {loc}
+                    {locations.map((loc) => (
+                      <SelectItem key={loc.id} value={loc.name}>
+                        {loc.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

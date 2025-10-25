@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { LOCATIONS } from "@shared/constants";
+import { useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
 import { Separator } from "@/components/ui/separator";
 import { Plus, Trash2, Coffee } from "lucide-react";
@@ -102,6 +103,12 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
 export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLocation, staffPayType }: EditHoursDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+  
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState("");
   const [date, setDate] = useState("");
@@ -279,9 +286,9 @@ export function EditHoursDialog({ entry, open, onOpenChange, onSave, defaultLoca
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.name}>
+                      {loc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

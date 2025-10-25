@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/select";
 import { ShoppingCart, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { LOCATIONS } from "@shared/constants";
+import { useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 interface InsideSaleEntry {
@@ -35,6 +36,12 @@ interface InsideSalesFormProps {
 
 export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation, periodStart, periodEnd }: InsideSalesFormProps) {
   const { toast } = useToast();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+  
   const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(getTodayInputString());
   const [amount, setAmount] = useState("");
@@ -109,9 +116,9 @@ export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation,
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.name}>
+                      {loc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

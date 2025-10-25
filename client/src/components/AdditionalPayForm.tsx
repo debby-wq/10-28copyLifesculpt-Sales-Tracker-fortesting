@@ -21,7 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { Wallet, Plus, PlusCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { LOCATIONS } from "@shared/constants";
+import { useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 
 const DEFAULT_PAY_TYPES = [
@@ -52,6 +53,12 @@ interface AdditionalPayFormProps {
 
 export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType, disabled = false, defaultLocation, periodStart, periodEnd }: AdditionalPayFormProps) {
   const { toast } = useToast();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+  
   const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(getTodayInputString());
   const [amount, setAmount] = useState("");
@@ -149,9 +156,9 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.name}>
+                      {loc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

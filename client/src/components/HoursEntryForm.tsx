@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/select";
 import { Clock, Plus, Trash2, Coffee } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { LOCATIONS } from "@shared/constants";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Separator } from "@/components/ui/separator";
 import { getTodayInputString } from "@/lib/dateUtils";
@@ -81,6 +81,12 @@ function calculateHours(startTime: string, endTime: string, breaks: Break[]): nu
 
 export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isAdmin = false, isManager = false, periodStart, periodEnd }: HoursEntryFormProps) {
   const { toast } = useToast();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+  
   const [hourType, setHourType] = useState("");
   const [location, setLocation] = useState(defaultLocation || "");
   const [date, setDate] = useState(getTodayInputString());
@@ -294,9 +300,9 @@ export function HoursEntryForm({ disabled = false, defaultLocation, staffId, isA
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.name}>
+                      {loc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

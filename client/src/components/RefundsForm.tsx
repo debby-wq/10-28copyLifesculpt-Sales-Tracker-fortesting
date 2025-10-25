@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/select";
 import { RotateCcw, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { LOCATIONS } from "@shared/constants";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Location } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { getTodayInputString } from "@/lib/dateUtils";
@@ -29,6 +29,12 @@ interface RefundsFormProps {
 
 export function RefundsForm({ disabled = false, defaultLocation, staffId, periodStart, periodEnd }: RefundsFormProps) {
   const { toast } = useToast();
+  
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+  
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [refundDate, setRefundDate] = useState("");
@@ -155,9 +161,9 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LOCATIONS.map((loc) => (
-                    <SelectItem key={loc} value={loc}>
-                      {loc}
+                  {locations.map((loc) => (
+                    <SelectItem key={loc.id} value={loc.name}>
+                      {loc.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

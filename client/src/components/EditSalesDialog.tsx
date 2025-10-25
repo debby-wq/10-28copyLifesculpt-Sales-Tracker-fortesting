@@ -31,16 +31,8 @@ import { useToast } from "@/hooks/use-toast";
 import { CustomerAutocomplete } from "./CustomerAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import type { PayrollPeriod } from "@shared/schema";
+import type { PayrollPeriod, Location } from "@shared/schema";
 import { dateStringToLocal, dateToInputString } from "@/lib/dateUtils";
-
-const LOCATIONS = [
-  "Naperville, IL",
-  "OakBrook, IL",
-  "Mokena, IL",
-  "Arlington Heights, IL",
-  "Springville, UT",
-];
 
 interface Entry {
   id: string;
@@ -85,6 +77,11 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
 
   // Track previous location to detect actual changes
   const previousLocationRef = useRef<string>("");
+
+  // Fetch locations from admin settings
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
 
   // Fetch payroll periods to check which period the date falls into
   const { data: payrollPeriods = [], isLoading: periodsLoading } = useQuery<PayrollPeriod[]>({
@@ -231,8 +228,8 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {LOCATIONS.map((loc) => (
-                      <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                    {locations.map((loc) => (
+                      <SelectItem key={loc.id} value={loc.name}>{loc.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
