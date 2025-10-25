@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings, Pencil, Trash2, KeyRound, Copy, Check, Eye, EyeOff, Archive, ArchiveRestore } from "lucide-react";
+import { Settings, Pencil, Trash2, KeyRound, Copy, Check, Eye, EyeOff, Archive, ArchiveRestore, History } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -80,6 +80,11 @@ export function AdminSettingsDialog() {
   const [editStaffThreshold, setEditStaffThreshold] = useState("");
   const [editStaffInsideCommission, setEditStaffInsideCommission] = useState("");
   const [editStaffIsInsideSales, setEditStaffIsInsideSales] = useState(false);
+  const [editStaffEffectiveDate, setEditStaffEffectiveDate] = useState("");
+
+  // Settings history dialog state
+  const [settingsHistoryDialogOpen, setSettingsHistoryDialogOpen] = useState(false);
+  const [selectedStaffForHistory, setSelectedStaffForHistory] = useState<string | null>(null);
 
   // Edit user form state
   const [editUsername, setEditUsername] = useState("");
@@ -132,6 +137,19 @@ export function AdminSettingsDialog() {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('Failed to fetch payroll periods');
+      return response.json();
+    },
+  });
+
+  // Fetch staff settings history for selected staff member
+  const { data: staffSettingsHistory } = useQuery<any[]>({
+    queryKey: ["/api/staff", selectedStaffForHistory, "settings-history"],
+    enabled: !!selectedStaffForHistory,
+    queryFn: async () => {
+      const response = await fetch(`/api/staff/${selectedStaffForHistory}/settings-history`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch settings history');
       return response.json();
     },
   });
@@ -466,12 +484,19 @@ export function AdminSettingsDialog() {
     setEditStaffThreshold(staff.threshold);
     setEditStaffInsideCommission(staff.insideSaleCommission);
     setEditStaffIsInsideSales(staff.isInsideSales || false);
+    // Default to today's date for payment settings changes
+    const today = new Date().toISOString().split('T')[0];
+    setEditStaffEffectiveDate(today);
   };
 
   const handleSaveStaff = (id: string) => {
     // Pay rate is optional for inside sales staff (can be 0)
     if (!editStaffName || !editStaffPayType || (!editStaffPayRate && !editStaffIsInsideSales)) {
       toast({ title: "Validation Error", description: "Name and pay type are required. Pay rate is required unless Inside Sales Staff is checked.", variant: "destructive" });
+      return;
+    }
+    if (!editStaffEffectiveDate) {
+      toast({ title: "Validation Error", description: "Effective date is required for payment settings changes", variant: "destructive" });
       return;
     }
     updateStaffMutation.mutate({
@@ -486,6 +511,7 @@ export function AdminSettingsDialog() {
         threshold: editStaffThreshold,
         insideSaleCommission: editStaffInsideCommission,
         isInsideSales: editStaffIsInsideSales,
+        effectiveDate: editStaffEffectiveDate,
       },
     });
   };
@@ -859,6 +885,22 @@ export function AdminSettingsDialog() {
                                 Inside Sales Staff (uses only inside sales commission, no base/tier)
                               </Label>
                             </div>
+                            <div className="space-y-2 p-3 border rounded-md bg-primary/5">
+                              <Label htmlFor={`edit-staff-effective-date-${staff.id}`}>
+                                Effective Date <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                id={`edit-staff-effective-date-${staff.id}`}
+                                type="date"
+                                value={editStaffEffectiveDate}
+                                onChange={(e) => setEditStaffEffectiveDate(e.target.value)}
+                                data-testid={`input-edit-staff-effective-date-${staff.id}`}
+                                required
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                Payment settings changes (pay type, rate, commissions, thresholds) will take effect from this date forward. Historical payroll data will remain unchanged.
+                              </p>
+                            </div>
                             <div className="flex gap-2">
                               <Button size="sm" onClick={() => handleSaveStaff(staff.id)} data-testid={`button-save-staff-${staff.id}`}>Save</Button>
                               <Button size="sm" variant="outline" onClick={() => setEditStaffId(null)} data-testid={`button-cancel-staff-${staff.id}`}>Cancel</Button>
@@ -884,6 +926,18 @@ export function AdminSettingsDialog() {
                               </p>
                             </div>
                             <div className="flex gap-1">
+                              <Button 
+                                size="icon" 
+                                variant="ghost" 
+                                onClick={() => {
+                                  setSelectedStaffForHistory(staff.id);
+                                  setSettingsHistoryDialogOpen(true);
+                                }} 
+                                data-testid={`button-view-history-${staff.id}`}
+                                title="View Settings History"
+                              >
+                                <History className="h-4 w-4" />
+                              </Button>
                               <Button size="icon" variant="ghost" onClick={() => handleEditStaff(staff)} data-testid={`button-edit-staff-${staff.id}`}>
                                 <Pencil className="h-4 w-4" />
                               </Button>
@@ -1394,6 +1448,70 @@ export function AdminSettingsDialog() {
         title="Archive Payroll Period"
         description="This will archive the payroll period, hiding it from normal views while preserving all data. Enter your password to confirm."
       />
+
+      <Dialog open={settingsHistoryDialogOpen} onOpenChange={setSettingsHistoryDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Payment Settings History</DialogTitle>
+            <DialogDescription>
+              View all historical changes to payment settings for {sortedStaffList?.find(s => s.id === selectedStaffForHistory)?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {staffSettingsHistory && staffSettingsHistory.length > 0 ? (
+              staffSettingsHistory.map((record: any, index: number) => (
+                <div key={record.id} className="p-4 border rounded-lg bg-card space-y-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-medium text-sm">
+                        Effective Date: {format(parseISO(record.effectiveDate), 'MMM dd, yyyy')}
+                        {index === 0 && <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Current</span>}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Changed by {record.createdBy} on {format(parseISO(record.createdAt), 'MMM dd, yyyy h:mm a')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Pay Type:</span>{' '}
+                      <span className="font-medium">{record.payType === 'hourly' ? 'Hourly' : 'Biweekly Salary'}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Pay Rate:</span>{' '}
+                      <span className="font-medium">${Number(record.payRate).toFixed(2)}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Base Commission:</span>{' '}
+                      <span className="font-medium">{Number(record.baseCommission).toFixed(2)}%</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Tier Commission:</span>{' '}
+                      <span className="font-medium">{Number(record.tierCommission).toFixed(2)}%</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Threshold:</span>{' '}
+                      <span className="font-medium">${Number(record.threshold).toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Inside Sale Commission:</span>{' '}
+                      <span className="font-medium">${Number(record.insideSaleCommission).toFixed(2)}</span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-muted-foreground">Inside Sales Staff:</span>{' '}
+                      <span className="font-medium">{record.isInsideSales ? 'Yes' : 'No'}</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No settings history available for this staff member.
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
