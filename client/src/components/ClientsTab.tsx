@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plus, Mail, Phone, MapPin, Trash2, Pencil, FileText, Search } from "lucide-react";
+import { Plus, Mail, Phone, MapPin, Trash2, Pencil, FileText, Search, Syringe, ShoppingBag, Zap, Droplet } from "lucide-react";
 import { format } from "date-fns";
 
 export function ClientsTab() {
@@ -233,6 +233,22 @@ export function ClientsTab() {
         <TabsTrigger value="invoices" data-testid="tab-invoices">
           <FileText className="w-4 h-4 mr-2" />
           Invoices
+        </TabsTrigger>
+        <TabsTrigger value="weight-loss-shots" data-testid="tab-weight-loss-shots">
+          <Syringe className="w-4 h-4 mr-2" />
+          Weight Loss Shots Tracker
+        </TabsTrigger>
+        <TabsTrigger value="add-ons" data-testid="tab-add-ons">
+          <ShoppingBag className="w-4 h-4 mr-2" />
+          Add On's
+        </TabsTrigger>
+        <TabsTrigger value="inmode" data-testid="tab-inmode">
+          <Zap className="w-4 h-4 mr-2" />
+          Inmode
+        </TabsTrigger>
+        <TabsTrigger value="lipo-melt" data-testid="tab-lipo-melt">
+          <Droplet className="w-4 h-4 mr-2" />
+          Lipo Melt
         </TabsTrigger>
       </TabsList>
 
@@ -582,6 +598,62 @@ export function ClientsTab() {
                 </TableBody>
               </Table>
             )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Weight Loss Shots Tracker Tab */}
+      <TabsContent value="weight-loss-shots" className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Weight Loss Shots Tracker</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-center text-muted-foreground py-8">
+              Weight Loss Shots tracking functionality coming soon.
+            </p>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Add On's Tab */}
+      <TabsContent value="add-ons" className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add On's</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-center text-muted-foreground py-8">
+              Add-on services tracking functionality coming soon.
+            </p>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Inmode Tab */}
+      <TabsContent value="inmode" className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Inmode</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-center text-muted-foreground py-8">
+              Inmode tracking functionality coming soon.
+            </p>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* Lipo Melt Tab */}
+      <TabsContent value="lipo-melt" className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Lipo Melt</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-center text-muted-foreground py-8">
+              Lipo Melt tracking functionality coming soon.
+            </p>
           </CardContent>
         </Card>
       </TabsContent>
