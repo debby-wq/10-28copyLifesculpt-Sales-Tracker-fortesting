@@ -41,6 +41,8 @@ import { format } from "date-fns";
 export function ClientsTab() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const isAdmin = user?.isAdmin || false;
+  const isManager = user?.role === 'manager';
   const [selectedLocation, setSelectedLocation] = useState<string>("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -236,22 +238,26 @@ export function ClientsTab() {
           <FileText className="w-4 h-4 mr-2" />
           Invoices
         </TabsTrigger>
-        <TabsTrigger value="weight-loss-shots" data-testid="tab-weight-loss-shots">
-          <Syringe className="w-4 h-4 mr-2" />
-          Weight Loss Shots Tracker
-        </TabsTrigger>
-        <TabsTrigger value="add-ons" data-testid="tab-add-ons">
-          <ShoppingBag className="w-4 h-4 mr-2" />
-          Add On's
-        </TabsTrigger>
-        <TabsTrigger value="inmode" data-testid="tab-inmode">
-          <Zap className="w-4 h-4 mr-2" />
-          Inmode
-        </TabsTrigger>
-        <TabsTrigger value="lipo-melt" data-testid="tab-lipo-melt">
-          <Droplet className="w-4 h-4 mr-2" />
-          Lipo Melt
-        </TabsTrigger>
+        {(isAdmin || isManager) && (
+          <>
+            <TabsTrigger value="weight-loss-shots" data-testid="tab-weight-loss-shots">
+              <Syringe className="w-4 h-4 mr-2" />
+              Weight Loss Shots Tracker
+            </TabsTrigger>
+            <TabsTrigger value="add-ons" data-testid="tab-add-ons">
+              <ShoppingBag className="w-4 h-4 mr-2" />
+              Add On's
+            </TabsTrigger>
+            <TabsTrigger value="inmode" data-testid="tab-inmode">
+              <Zap className="w-4 h-4 mr-2" />
+              Inmode
+            </TabsTrigger>
+            <TabsTrigger value="lipo-melt" data-testid="tab-lipo-melt">
+              <Droplet className="w-4 h-4 mr-2" />
+              Lipo Melt
+            </TabsTrigger>
+          </>
+        )}
       </TabsList>
 
       {/* Contacts Tab */}
