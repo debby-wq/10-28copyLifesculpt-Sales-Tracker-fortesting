@@ -358,8 +358,8 @@ export function EntriesTable({
     };
   });
 
-  // Track cumulative running total including all sales (even inside sales for display)
-  let cumulativeTotal = 0;
+  // Note: We no longer use a separate cumulative total
+  // The runningTotal from entriesWithCommission already includes month-aware logic
 
   return (
     <TooltipProvider>
@@ -403,21 +403,18 @@ export function EntriesTable({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  entriesWithCommission.map(({ entry, runningTotal, entryCommission, commissionRateDisplay }) => {
-                    cumulativeTotal += Number(entry.netTotal);
-                    return (
-                      <SortableRow
-                        key={entry.id}
-                        entry={entry}
-                        runningTotal={cumulativeTotal}
-                        entryCommission={entryCommission}
-                        commissionRateDisplay={commissionRateDisplay}
-                        onDelete={onDelete}
-                        onEdit={onEdit}
-                        onToggleInsideSale={onToggleInsideSale}
-                      />
-                    );
-                  })
+                  entriesWithCommission.map(({ entry, runningTotal, entryCommission, commissionRateDisplay }) => (
+                    <SortableRow
+                      key={entry.id}
+                      entry={entry}
+                      runningTotal={runningTotal}
+                      entryCommission={entryCommission}
+                      commissionRateDisplay={commissionRateDisplay}
+                      onDelete={onDelete}
+                      onEdit={onEdit}
+                      onToggleInsideSale={onToggleInsideSale}
+                    />
+                  ))
                 )}
               </TableBody>
             </SortableContext>
