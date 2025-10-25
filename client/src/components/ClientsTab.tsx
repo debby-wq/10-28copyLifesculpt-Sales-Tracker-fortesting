@@ -318,7 +318,8 @@ export function ClientsTab() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Contact</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Phone</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Notes</TableHead>
                     <TableHead>Added</TableHead>
@@ -329,21 +330,33 @@ export function ClientsTab() {
                   {clients.map((client) => (
                     <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
                       <TableCell className="font-medium">{client.name}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1 text-sm">
-                          {client.email && (
-                            <div className="flex items-center gap-1 text-muted-foreground">
-                              <Mail className="w-3 h-3" />
-                              <span>{client.email}</span>
-                            </div>
-                          )}
-                          {client.phone && (
-                            <div className="flex items-center gap-1 text-muted-foreground">
-                              <Phone className="w-3 h-3" />
-                              <span>{client.phone}</span>
-                            </div>
-                          )}
-                        </div>
+                      <TableCell className="text-sm">
+                        {client.email ? (
+                          <a 
+                            href={`mailto:${client.email}`} 
+                            className="text-primary hover:underline flex items-center gap-1"
+                            data-testid={`link-email-${client.id}`}
+                          >
+                            <Mail className="w-3 h-3" />
+                            {client.email}
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {client.phone ? (
+                          <a 
+                            href={`tel:${client.phone}`} 
+                            className="text-primary hover:underline flex items-center gap-1"
+                            data-testid={`link-phone-${client.id}`}
+                          >
+                            <Phone className="w-3 h-3" />
+                            {client.phone}
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm">
