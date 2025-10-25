@@ -16,7 +16,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Trash2, Pencil, GripVertical, Info } from "lucide-react";
-import { format } from "date-fns";
+import { format, startOfMonth } from "date-fns";
 import {
   DndContext,
   closestCenter,
@@ -70,6 +70,7 @@ interface EntriesTableProps {
   onReorder?: (entries: Entry[]) => void;
   insideSaleCommission?: number; // fixed commission for inside sales
   onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
+  monthStartingTotals?: Map<string, number>; // Running totals from start of each month (YYYY-MM -> total)
 }
 
 interface SortableRowProps {
@@ -258,7 +259,8 @@ export function EntriesTable({
   threshold, 
   onReorder, 
   insideSaleCommission, 
-  onToggleInsideSale 
+  onToggleInsideSale,
+  monthStartingTotals = new Map()
 }: EntriesTableProps) {
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -290,12 +292,24 @@ export function EntriesTable({
   };
 
   // Calculate commission for each entry accounting for threshold crossings
+  // Running totals reset at the start of each new month
   const entriesWithCommission = entries.map((entry, index) => {
-    // Calculate running total up to but not including this entry
-    const previousTotal = entries
-      .slice(0, index)
-      .filter(e => !e.isInsideSale)
-      .reduce((sum, e) => sum + Number(e.netTotal), 0);
+    const entryMonth = format(startOfMonth(entry.date), 'yyyy-MM');
+    
+    // Get the starting running total for this month (from sales before the payroll period)
+    const monthStartingTotal = monthStartingTotals.get(entryMonth) || 0;
+    
+    // Calculate running total up to but not including this entry, within this month only
+    let previousTotal = monthStartingTotal;
+    for (let i = 0; i < index; i++) {
+      const prevEntry = entries[i];
+      const prevMonth = format(startOfMonth(prevEntry.date), 'yyyy-MM');
+      
+      // Only count previous entries from the same month (running total resets each month)
+      if (prevMonth === entryMonth && !prevEntry.isInsideSale) {
+        previousTotal += Number(prevEntry.netTotal);
+      }
+    }
     
     const runningTotalAfter = previousTotal + (entry.isInsideSale ? 0 : Number(entry.netTotal));
     
