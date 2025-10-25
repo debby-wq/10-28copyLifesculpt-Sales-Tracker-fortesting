@@ -34,6 +34,26 @@ export const staff = pgTable("staff", {
   isInsideSales: boolean("is_inside_sales").notNull().default(false), // inside sales staff only use inside sales commission
 });
 
+// Track all changes to staff payment settings with effective dates
+// This ensures historical payroll data uses the correct settings that were in effect at that time
+export const staffSettingsHistory = pgTable("staff_settings_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  effectiveDate: date("effective_date").notNull(), // When these settings take effect
+  payType: text("pay_type").notNull(), // 'hourly' or 'salary'
+  payRate: numeric("pay_rate", { precision: 12, scale: 2 }).notNull(), // hourly rate or biweekly salary
+  baseCommission: numeric("base_commission", { precision: 5, scale: 2 }).notNull(), // percentage
+  tierCommission: numeric("tier_commission", { precision: 5, scale: 2 }).notNull(), // percentage
+  threshold: numeric("threshold", { precision: 12, scale: 2 }).notNull(), // sales threshold in dollars
+  insideSaleCommission: numeric("inside_sale_commission", { precision: 12, scale: 2 }).notNull(), // fixed dollar amount per inside sale entry
+  isInsideSales: boolean("is_inside_sales").notNull().default(false), // inside sales staff only use inside sales commission
+  createdAt: timestamp("created_at").notNull().defaultNow(), // When this record was created
+  createdBy: text("created_by"), // Username who made the change
+}, (table) => ({
+  // Index for efficient lookups by staff and effective date
+  staffDateIdx: uniqueIndex("staff_settings_history_staff_date_idx").on(table.staffId, table.effectiveDate),
+}));
+
 export const salesEntries = pgTable("sales_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
@@ -171,6 +191,14 @@ export const campaigns = pgTable("campaigns", {
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
+export const insertStaffSettingsHistorySchema = createInsertSchema(staffSettingsHistory).omit({ id: true, createdAt: true }).extend({
+  effectiveDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  payRate: z.union([z.string(), z.number()]).transform(val => String(val)),
+  baseCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+  tierCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+  threshold: z.union([z.string(), z.number()]).transform(val => String(val)),
+  insideSaleCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
 export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id: true }).extend({
   date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
   total: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -263,6 +291,8 @@ export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type Staff = typeof staff.$inferSelect;
+export type InsertStaffSettingsHistory = z.infer<typeof insertStaffSettingsHistorySchema>;
+export type StaffSettingsHistory = typeof staffSettingsHistory.$inferSelect;
 export type InsertSalesEntry = z.infer<typeof insertSalesEntrySchema>;
 export type SalesEntry = typeof salesEntries.$inferSelect;
 export type InsertInsideSalesEntry = z.infer<typeof insertInsideSalesEntrySchema>;
