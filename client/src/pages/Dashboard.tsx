@@ -318,6 +318,62 @@ export default function Dashboard() {
   if (periodEnd) queryParams.append('endDate', periodEnd);
   const queryString = queryParams.toString();
 
+  // Fetch all sales for the affected months (for running total calculation)
+  const { data: allMonthSales = [] } = useQuery<any[]>({
+    queryKey: ['/api/sales-entries-for-months', selectedStaffId, ...commissionMonths],
+    queryFn: async () => {
+      if (!selectedStaffId || commissionMonths.length === 0) return [];
+      
+      // Fetch sales for each month
+      const salesByMonth = await Promise.all(
+        commissionMonths.map(async (month) => {
+          const monthStart = `${month}-01`;
+          const monthEndDate = endOfMonth(parseISO(monthStart));
+          const monthEnd = format(monthEndDate, 'yyyy-MM-dd');
+          
+          const response = await fetch(
+            `/api/sales-entries?staffId=${selectedStaffId}&startDate=${monthStart}&endDate=${monthEnd}`
+          );
+          return response.json();
+        })
+      );
+      
+      // Flatten all sales
+      return salesByMonth.flat();
+    },
+    enabled: !!selectedStaffId && commissionMonths.length > 0,
+  });
+  
+  // Calculate starting running totals for each month (from sales before payroll period)
+  const monthStartingTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    
+    if (!periodStart || allMonthSales.length === 0) return totals;
+    
+    const periodStartDate = typeof periodStart === 'string' ? parseISO(periodStart) : new Date(periodStart);
+    
+    // For each month, calculate the running total from sales before the payroll period start
+    commissionMonths.forEach(month => {
+      const monthSales = allMonthSales.filter(sale => {
+        const saleDate = typeof sale.date === 'string' ? parseISO(sale.date) : new Date(sale.date);
+        const saleMonth = format(startOfMonth(saleDate), 'yyyy-MM');
+        return saleMonth === month && saleDate < periodStartDate && !sale.isInsideSale;
+      });
+      
+      // Sort by date to ensure correct running total
+      monthSales.sort((a, b) => {
+        const dateA = typeof a.date === 'string' ? parseISO(a.date) : new Date(a.date);
+        const dateB = typeof b.date === 'string' ? parseISO(b.date) : new Date(b.date);
+        return dateA.getTime() - dateB.getTime();
+      });
+      
+      const total = monthSales.reduce((sum, sale) => sum + Number(sale.netTotal || 0), 0);
+      totals.set(month, total);
+    });
+    
+    return totals;
+  }, [allMonthSales, periodStart, commissionMonths]);
+
   // Fetch real data from API - filtered by staffId and period
   const { data: entriesRaw = [] } = useQuery<any[]>({
     queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
@@ -1475,6 +1531,7 @@ export default function Dashboard() {
                 onReorder={handleReorderEntries}
                 insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
                 onToggleInsideSale={handleToggleInsideSale}
+                monthStartingTotals={monthStartingTotals}
               />
             </div>
           </div>
@@ -1494,6 +1551,7 @@ export default function Dashboard() {
                 threshold={actualStaffSettings.threshold}
                 insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
                 onToggleInsideSale={handleToggleInsideSale}
+                monthStartingTotals={monthStartingTotals}
               />
             </div>
           </div>
