@@ -258,6 +258,13 @@ export default function Dashboard() {
     queryKey: ["/api/staff"],
   });
 
+  // Fetch historical settings for the selected staff member and period
+  // This ensures we use the settings that were in effect during the payroll period
+  const { data: historicalSettings } = useQuery({
+    queryKey: ["/api/staff", selectedStaffId, "settings-for-date", periodStart],
+    enabled: !!selectedStaffId && !!periodStart,
+  });
+
   // Sync selectedStaffId with user's staffId when user data loads
   // For admins without a staffId, auto-select the first staff member
   // For managers, don't auto-select - wait for them to choose
@@ -1121,8 +1128,9 @@ export default function Dashboard() {
   const totalHours = hoursData.regular + hoursData.pto + hoursData.wfh + hoursData.event + hoursData.other;
   
   // Get actual staff member settings from database (not mock data!)
+  // Use historical settings if available (when viewing past periods), otherwise use current settings
   const selectedStaff = staffList?.find(s => s.id === selectedStaffId);
-  const actualStaffSettings = selectedStaff ? {
+  const actualStaffSettings = historicalSettings || (selectedStaff ? {
     payType: selectedStaff.payType as "hourly" | "salary",
     payRate: Number(selectedStaff.payRate),
     baseCommission: Number(selectedStaff.baseCommission),
@@ -1130,7 +1138,7 @@ export default function Dashboard() {
     threshold: Number(selectedStaff.threshold),
     insideSaleCommission: Number(selectedStaff.insideSaleCommission),
     isInsideSales: selectedStaff.isInsideSales,
-  } : mockStaffSettings; // Fallback to mock only if no staff selected
+  } : mockStaffSettings); // Fallback to mock only if no staff selected
   
   // Calculate commission
   const salesCommissionRate = totalSales >= actualStaffSettings.threshold 

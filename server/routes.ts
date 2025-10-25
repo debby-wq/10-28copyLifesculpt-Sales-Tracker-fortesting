@@ -498,6 +498,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   }));
 
+  // Get staff settings for a specific date (returns historical settings)
+  app.get("/api/staff/:id/settings-for-date", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Check authorization
+    if (!user.isAdmin && user.staffId !== req.params.id) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    const effectiveDate = req.query.date as string;
+    if (!effectiveDate) {
+      res.status(400).json({ error: "Date parameter is required" });
+      return;
+    }
+
+    const { getPayrollSettingsForDate } = await import('./services/staffSettingsHistory');
+    const settings = await getPayrollSettingsForDate(req.params.id, effectiveDate);
+    
+    if (!settings) {
+      res.status(404).json({ error: "No settings found for this staff member on the specified date" });
+      return;
+    }
+    
+    res.json(settings);
+  }));
+
+  // Get staff settings history
+  app.get("/api/staff/:id/settings-history", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const history = await storage.getStaffSettingsHistory(req.params.id);
+    res.json(history);
+  }));
+
   // ===== Sales Entry Routes =====
   app.get("/api/sales-entries", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
