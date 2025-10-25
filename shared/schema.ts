@@ -208,7 +208,13 @@ export const weightLossShots = pgTable("weight_loss_shots", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertStaffSchema = createInsertSchema(staff).omit({ id: true });
 export const insertStaffSettingsHistorySchema = createInsertSchema(staffSettingsHistory).omit({ id: true, createdAt: true }).extend({
-  effectiveDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  effectiveDate: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   payRate: z.union([z.string(), z.number()]).transform(val => String(val)),
   baseCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
   tierCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -216,7 +222,14 @@ export const insertStaffSettingsHistorySchema = createInsertSchema(staffSettings
   insideSaleCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id: true }).extend({
-  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  date: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      // Parse YYYY-MM-DD as local date to avoid UTC conversion
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   total: z.union([z.string(), z.number()]).transform(val => String(val)),
   tax: z.union([z.string(), z.number()]).transform(val => String(val)),
   netTotal: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -226,21 +239,44 @@ export const insertSalesEntrySchema = createInsertSchema(salesEntries).omit({ id
   editHistory: z.any().optional(), // Array of edit history entries
 });
 export const insertInsideSalesEntrySchema = createInsertSchema(insideSalesEntries).omit({ id: true }).extend({
-  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  date: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
   commission: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 export const insertAdditionalPayEntrySchema = createInsertSchema(additionalPayEntries).omit({ id: true }).extend({
-  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  date: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true }).extend({
-  refundDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  refundDate: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   amountOwed: z.union([z.string(), z.number()]).transform(val => String(val)),
   amountPaidBack: z.union([z.string(), z.number()]).transform(val => String(val)),
-  datePaid: z.union([z.string(), z.date(), z.null(), z.undefined()]).transform(val => 
-    val === null || val === undefined ? null : (typeof val === 'string' ? new Date(val) : val)
-  ).optional().nullable(),
+  datePaid: z.union([z.string(), z.date(), z.null(), z.undefined()]).transform(val => {
+    if (val === null || val === undefined) return null;
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }).optional().nullable(),
 });
 const breakSchema = z.object({
   startTime: z.string(),
@@ -248,7 +284,13 @@ const breakSchema = z.object({
 });
 
 export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id: true }).extend({
-  date: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  date: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
   regularHours: z.union([z.string(), z.number()]).transform(val => String(val)),
   ptoHours: z.union([z.string(), z.number()]).transform(val => String(val)),
   wfhHours: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -275,9 +317,27 @@ export const insertHoursEntrySchema = createInsertSchema(hoursEntries).omit({ id
   }
 );
 export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit({ id: true }).extend({
-  startDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
-  endDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
-  payDate: z.union([z.string(), z.date()]).transform(val => typeof val === 'string' ? new Date(val) : val),
+  startDate: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
+  endDate: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
+  payDate: z.union([z.string(), z.date()]).transform(val => {
+    if (typeof val === 'string') {
+      const [year, month, day] = val.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return val;
+  }),
 });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
 export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSummaries).omit({ id: true, lastUpdated: true }).extend({

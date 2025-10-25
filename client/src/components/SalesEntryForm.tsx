@@ -121,10 +121,9 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       return;
     }
     
-    const entryDate = dateStringToLocal(date);
-    
     // Validate date is within selected payroll period (if period is provided)
     if (periodStart && periodEnd) {
+      const entryDate = dateStringToLocal(date);
       const isValidDate = isWithinInterval(entryDate, {
         start: dateStringToLocal(periodStart),
         end: dateStringToLocal(periodEnd),
@@ -146,7 +145,7 @@ export function SalesEntryForm({ onAddEntry, disabled = false, periodStart, peri
       id: `sale-${Date.now()}`,
       location,
       invoice,
-      date: entryDate,
+      date: date, // Send as YYYY-MM-DD string to avoid timezone issues
       client,
       salesClerk,
       itemService,
