@@ -113,7 +113,7 @@ export function EditInsideSaleDialog({ entry, open, onOpenChange, onSave, staffI
     
     const updatedEntry: InsideSaleEntry = {
       ...entry,
-      date: entryDate,
+      date: date, // Send as YYYY-MM-DD string to avoid timezone issues
       amount: parseFloat(amount) || 0,
       commission: parseFloat(commission) || 30,
       description: description.trim() || undefined,

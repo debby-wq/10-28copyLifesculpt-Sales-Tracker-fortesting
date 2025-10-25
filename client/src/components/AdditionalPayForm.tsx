@@ -35,7 +35,7 @@ const DEFAULT_PAY_TYPES = [
 interface AdditionalPayEntry {
   id: string;
   location: string;
-  date: Date;
+  date: Date | string;
   amount: number;
   category: string;
   description?: string;
@@ -113,7 +113,7 @@ export function AdditionalPayForm({ onAddEntry, customPayTypes, onAddCustomType,
     const newEntry: AdditionalPayEntry = {
       id: `addpay-${Date.now()}`,
       location,
-      date: dateStringToLocal(date),
+      date: date, // Send as YYYY-MM-DD string to avoid timezone issues
       amount: parseFloat(amount) || 0,
       category: selectedType?.label || payType,
       description: description.trim() || undefined,

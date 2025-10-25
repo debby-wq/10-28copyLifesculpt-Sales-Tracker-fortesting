@@ -35,7 +35,7 @@ interface SalesEntryFormProps {
     id: string;
     location: string;
     invoice: string;
-    date: Date;
+    date: Date | string;
     client: string;
     salesClerk: string;
     itemService: string;

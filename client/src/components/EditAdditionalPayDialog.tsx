@@ -113,7 +113,7 @@ export function EditAdditionalPayDialog({ entry, open, onOpenChange, onSave, sta
     
     const updatedEntry: AdditionalPayEntry = {
       ...entry,
-      date: entryDate,
+      date: date, // Send as YYYY-MM-DD string to avoid timezone issues
       amount: parseFloat(amount) || 0,
       category,
       description: description.trim() || undefined,

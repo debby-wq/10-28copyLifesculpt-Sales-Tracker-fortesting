@@ -20,7 +20,7 @@ import { getTodayInputString, dateStringToLocal } from "@/lib/dateUtils";
 interface InsideSaleEntry {
   id: string;
   location: string;
-  date: Date;
+  date: Date | string;
   amount: number;
   commission: number;
   description?: string;
@@ -73,7 +73,7 @@ export function InsideSalesForm({ onAddEntry, disabled = false, defaultLocation,
     const newEntry: InsideSaleEntry = {
       id: `inside-${Date.now()}`,
       location,
-      date: dateStringToLocal(date),
+      date: date, // Send as YYYY-MM-DD string to avoid timezone issues
       amount: parseFloat(amount) || 0,
       commission: commissionAmount,
       description: description.trim() || undefined,
