@@ -128,6 +128,10 @@ export async function getPayrollSettingsForDate(
  * Get all staff settings that were effective during a period
  * Returns an array of settings with their effective dates
  * Used for commission calculations that span multiple settings changes
+ * 
+ * Returns:
+ * 1. The most recent settings effective at or before the period start (if different from settings during period)
+ * 2. All settings that have effective dates within the period
  */
 export async function getPayrollSettingsForPeriod(
   staffId: string,
@@ -140,8 +144,8 @@ export async function getPayrollSettingsForPeriod(
   const startDateString = format(startDateObj, 'yyyy-MM-dd');
   const endDateString = format(endDateObj, 'yyyy-MM-dd');
   
-  // Get all settings that were effective during this period
-  const settingsDuringPeriod = await db
+  // Get all settings with effective dates within the period or the most recent before the period
+  const allSettings = await db
     .select()
     .from(staffSettingsHistory)
     .where(
@@ -152,9 +156,33 @@ export async function getPayrollSettingsForPeriod(
     )
     .orderBy(desc(staffSettingsHistory.effectiveDate));
   
-  // Convert to payroll settings format and add effective date
-  return settingsDuringPeriod.map(settings => ({
+  if (allSettings.length === 0) {
+    return [];
+  }
+  
+  const result: Array<StaffPayrollSettings & { effectiveDate: string }> = [];
+  
+  // Include all settings with effective dates >= startDate (within the period)
+  const settingsInPeriod = allSettings.filter(s => s.effectiveDate >= startDateString);
+  
+  // If the first setting in period is not at the start, include the most recent pre-period setting
+  if (settingsInPeriod.length === 0 || settingsInPeriod[settingsInPeriod.length - 1].effectiveDate > startDateString) {
+    // Find the most recent setting before the period start
+    const prePeriodSetting = allSettings.find(s => s.effectiveDate < startDateString);
+    if (prePeriodSetting) {
+      result.push({
+        ...convertToPayrollSettings(prePeriodSetting),
+        effectiveDate: prePeriodSetting.effectiveDate,
+      });
+    }
+  }
+  
+  // Add all settings from within the period
+  result.push(...settingsInPeriod.map(settings => ({
     ...convertToPayrollSettings(settings),
     effectiveDate: settings.effectiveDate,
-  }));
+  })));
+  
+  // Sort by effective date (earliest first) for commission calculation
+  return result.sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
 }

@@ -10,6 +10,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 25, 2025)
 
+- **Fixed "Copy to Sales" Bug in Excel Import Tool:**
+  - Added missing `credentials: 'include'` to fetch request for authentication
+  - Fixed field mapping: `customer` field from Bizzflo entries now correctly maps to `client` field in sales entries
+  - Added missing `getPayrollSettingsForPeriod` function in staffSettingsHistory.ts to support commission calculation during sales entry creation
+  - Copy to sales functionality now works correctly with proper data persistence and commission updates
+
 - **Implemented Role-Based Access Control for Tabs:**
   - Restricted specialized service tracker tabs in Clients section (Weight Loss Shots, Add On's, Inmode, Lipo Melt) to managers and admins only
   - Staff members can only access Contacts and Invoices tabs in the Clients section
