@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { CustomerAutocomplete } from "./CustomerAutocomplete";
+import { ClientAutocomplete } from "./ClientAutocomplete";
 import { format, isWithinInterval } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import type { PayrollPeriod, Location } from "@shared/schema";
@@ -39,7 +39,7 @@ interface Entry {
   location: string;
   invoice: string;
   date: Date;
-  customer: string;
+  client: string;
   salesClerk: string;
   itemService: string;
   total: number;
@@ -63,7 +63,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
   const [location, setLocation] = useState("");
   const [invoice, setInvoice] = useState("");
   const [date, setDate] = useState("");
-  const [customer, setCustomer] = useState("");
+  const [client, setClient] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
   const [itemService, setItemService] = useState("");
   const [total, setTotal] = useState("");
@@ -93,7 +93,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       setLocation(entry.location);
       setInvoice(entry.invoice);
       setDate(dateToInputString(entry.date));
-      setCustomer(entry.customer);
+      setClient(entry.client);
       setSalesClerk(entry.salesClerk);
       setItemService(entry.itemService);
       setTotal(entry.total.toString());
@@ -105,10 +105,10 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
     }
   }, [entry]);
 
-  // Reset customer only when location actually changes to a different value
+  // Reset client only when location actually changes to a different value
   useEffect(() => {
     if (previousLocationRef.current !== "" && previousLocationRef.current !== location) {
-      setCustomer("");
+      setClient("");
     }
     previousLocationRef.current = location;
   }, [location]);
@@ -131,8 +131,8 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       return;
     }
     
-    if (!customer.trim()) {
-      setAlertMessage("Customer name is required");
+    if (!client.trim()) {
+      setAlertMessage("Client name is required");
       setShowAlert(true);
       return;
     }
@@ -188,7 +188,7 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
       location,
       invoice,
       date: entryDate,
-      customer,
+      client,
       salesClerk,
       itemService,
       total: totalAmount,
@@ -262,12 +262,12 @@ export function EditSalesDialog({ entry, open, onOpenChange, onSave, staffId }: 
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-customer">Customer</Label>
-                <CustomerAutocomplete
-                  value={customer}
-                  onChange={setCustomer}
+                <Label htmlFor="edit-client">Client</Label>
+                <ClientAutocomplete
+                  value={client}
+                  onChange={setClient}
                   location={location}
-                  testId="input-edit-customer"
+                  testId="input-edit-client"
                 />
               </div>
             </div>

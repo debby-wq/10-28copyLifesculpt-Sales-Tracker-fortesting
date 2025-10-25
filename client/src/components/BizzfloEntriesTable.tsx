@@ -22,7 +22,7 @@ interface BizzfloEntry {
   location: string;
   invoice: string;
   date: Date;
-  customer: string;
+  customer: string;  // Keep as 'customer' for imported data
   salesClerk: string;
   itemService: string;
   total: number;
@@ -37,7 +37,7 @@ interface SalesEntry {
   location: string;
   invoice: string;
   date: Date;
-  customer: string;
+  client: string;  // Changed to 'client' to match database
   salesClerk: string;
   itemService: string;
   total: number;

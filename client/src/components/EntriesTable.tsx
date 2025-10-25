@@ -47,7 +47,7 @@ interface Entry {
   location: string;
   invoice: string;
   date: Date;
-  customer: string;
+  client: string;
   salesClerk: string;
   itemService: string;
   total: number;
@@ -149,7 +149,7 @@ function SortableRow({ entry, runningTotal, entryCommission, commissionRateDispl
       <TableCell className="font-mono text-sm">
         {format(entry.date, 'MMM d, yyyy')}
       </TableCell>
-      <TableCell>{entry.customer}</TableCell>
+      <TableCell>{entry.client}</TableCell>
       <TableCell>{entry.salesClerk}</TableCell>
       <TableCell className="max-w-[200px] truncate">{entry.itemService}</TableCell>
       <TableCell className="max-w-[150px]">
