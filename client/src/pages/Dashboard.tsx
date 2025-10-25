@@ -329,9 +329,21 @@ export default function Dashboard() {
   const [manuallySortedEntries, setManuallySortedEntries] = useState<any[]>([]);
   const [isManualSort, setIsManualSort] = useState(false);
 
-  // Sort entries by date (ascending) then invoice (ascending) - chronological order
+  // Sort entries by displayOrder (if set), otherwise by date (ascending) then invoice (ascending)
   const chronologicalEntries = useMemo(() => {
+    const hasManualOrder = entriesRaw.some(e => e.displayOrder != null);
+    
     return [...entriesRaw].sort((a, b) => {
+      // If any entry has a displayOrder, use that for all entries
+      if (hasManualOrder) {
+        const orderA = a.displayOrder ?? 999999;
+        const orderB = b.displayOrder ?? 999999;
+        if (orderA !== orderB) {
+          return orderA - orderB;
+        }
+      }
+      
+      // Otherwise use chronological order
       const dateA = new Date(a.date).getTime();
       const dateB = new Date(b.date).getTime();
       
@@ -353,9 +365,34 @@ export default function Dashboard() {
   const insideSalesFromRegular = allEntries.filter(entry => entry.isInsideSale);
 
   // Handler for reordering entries
-  const handleReorderEntries = (reorderedEntries: any[]) => {
+  const handleReorderEntries = async (reorderedEntries: any[]) => {
     setManuallySortedEntries(reorderedEntries);
     setIsManualSort(true);
+    
+    // Save order to backend
+    try {
+      const orderUpdates = reorderedEntries.map((entry, index) => ({
+        id: entry.id,
+        displayOrder: index,
+      }));
+      
+      await fetch('/api/sales-entries/update-order', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ updates: orderUpdates }),
+      });
+      
+      // Refetch to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd] });
+    } catch (error) {
+      console.error('Failed to save entry order:', error);
+      toast({ 
+        title: "Failed to save order", 
+        description: "The order will be reset on refresh.",
+        variant: "destructive" 
+      });
+    }
   };
 
   // Reset manual sort when raw data changes (new entry added, deleted, or period changed)
@@ -1420,6 +1457,9 @@ export default function Dashboard() {
                 onDelete={handleDeleteEntry} 
                 onEdit={handleEditEntry}
                 commissionRate={salesCommissionRate}
+                baseCommissionRate={actualStaffSettings.baseCommission}
+                tierCommissionRate={actualStaffSettings.tierCommission}
+                threshold={actualStaffSettings.threshold}
                 onReorder={handleReorderEntries}
                 insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
                 onToggleInsideSale={handleToggleInsideSale}
@@ -1437,6 +1477,9 @@ export default function Dashboard() {
                 onDelete={handleDeleteEntry} 
                 onEdit={handleEditEntry}
                 commissionRate={salesCommissionRate}
+                baseCommissionRate={actualStaffSettings.baseCommission}
+                tierCommissionRate={actualStaffSettings.tierCommission}
+                threshold={actualStaffSettings.threshold}
                 insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
                 onToggleInsideSale={handleToggleInsideSale}
               />

@@ -63,7 +63,10 @@ interface EntriesTableProps {
   entries: Entry[];
   onDelete: (id: string) => void;
   onEdit: (entry: Entry) => void;
-  commissionRate: number; // percentage
+  commissionRate: number; // current percentage (base or tier)
+  baseCommissionRate?: number; // base percentage
+  tierCommissionRate?: number; // tier percentage
+  threshold?: number; // sales threshold
   onReorder?: (entries: Entry[]) => void;
   insideSaleCommission?: number; // fixed commission for inside sales
   onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
@@ -72,14 +75,14 @@ interface EntriesTableProps {
 interface SortableRowProps {
   entry: Entry;
   runningTotal: number;
-  commissionRate: number;
+  entryCommission: number;
+  commissionRateDisplay: string;
   onDelete: (id: string) => void;
   onEdit: (entry: Entry) => void;
-  insideSaleCommission?: number;
   onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
 }
 
-function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, insideSaleCommission, onToggleInsideSale }: SortableRowProps) {
+function SortableRow({ entry, runningTotal, entryCommission, commissionRateDisplay, onDelete, onEdit, onToggleInsideSale }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -94,11 +97,6 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, in
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
-
-  // Calculate commission: fixed for inside sales, percentage for regular sales
-  const entryCommission = entry.isInsideSale 
-    ? (insideSaleCommission || 30) 
-    : Number(entry.netTotal) * (commissionRate / 100);
 
   return (
     <TableRow
@@ -183,7 +181,7 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, in
         {entry.tips && Number(entry.tips) > 0 ? `$${Number(entry.tips).toFixed(2)}` : '-'}
       </TableCell>
       <TableCell className="text-right font-mono text-muted-foreground" data-testid={`text-commission-rate-${entry.id}`}>
-        {entry.isInsideSale ? 'Fixed' : `${commissionRate}%`}
+        {commissionRateDisplay}
       </TableCell>
       <TableCell className="text-right font-mono font-medium text-chart-2" data-testid={`text-commission-amount-${entry.id}`}>
         ${entryCommission.toFixed(2)}
@@ -250,7 +248,18 @@ function SortableRow({ entry, runningTotal, commissionRate, onDelete, onEdit, in
   );
 }
 
-export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReorder, insideSaleCommission, onToggleInsideSale }: EntriesTableProps) {
+export function EntriesTable({ 
+  entries, 
+  onDelete, 
+  onEdit, 
+  commissionRate, 
+  baseCommissionRate, 
+  tierCommissionRate, 
+  threshold, 
+  onReorder, 
+  insideSaleCommission, 
+  onToggleInsideSale 
+}: EntriesTableProps) {
   const sensors = useSensors(
     useSensor(MouseSensor, {
       activationConstraint: {
@@ -280,7 +289,63 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReor
     }
   };
 
-  let runningTotal = 0;
+  // Calculate commission for each entry accounting for threshold crossings
+  const entriesWithCommission = entries.map((entry, index) => {
+    // Calculate running total up to but not including this entry
+    const previousTotal = entries
+      .slice(0, index)
+      .filter(e => !e.isInsideSale)
+      .reduce((sum, e) => sum + Number(e.netTotal), 0);
+    
+    const runningTotalAfter = previousTotal + (entry.isInsideSale ? 0 : Number(entry.netTotal));
+    
+    let entryCommission = 0;
+    let commissionRateDisplay = '';
+    
+    if (entry.isInsideSale) {
+      // Inside sales get fixed commission
+      entryCommission = insideSaleCommission || 30;
+      commissionRateDisplay = 'Fixed';
+    } else if (!threshold || !baseCommissionRate || !tierCommissionRate) {
+      // Fallback to simple calculation if threshold data not available
+      entryCommission = Number(entry.netTotal) * (commissionRate / 100);
+      commissionRateDisplay = `${commissionRate}%`;
+    } else {
+      const saleAmount = Number(entry.netTotal);
+      const base = baseCommissionRate;
+      const tier = tierCommissionRate;
+      
+      if (previousTotal >= threshold) {
+        // Already past threshold, use tier rate
+        entryCommission = saleAmount * (tier / 100);
+        commissionRateDisplay = `${tier}%`;
+      } else if (runningTotalAfter <= threshold) {
+        // Still below threshold, use base rate
+        entryCommission = saleAmount * (base / 100);
+        commissionRateDisplay = `${base}%`;
+      } else {
+        // This sale crosses the threshold - split commission
+        const amountAtBase = threshold - previousTotal;
+        const amountAtTier = runningTotalAfter - threshold;
+        
+        const basePortionCommission = amountAtBase * (base / 100);
+        const tierPortionCommission = amountAtTier * (tier / 100);
+        
+        entryCommission = basePortionCommission + tierPortionCommission;
+        commissionRateDisplay = `${base}%/${tier}%`;
+      }
+    }
+    
+    return {
+      entry,
+      runningTotal: runningTotalAfter,
+      entryCommission,
+      commissionRateDisplay,
+    };
+  });
+
+  // Track cumulative running total including all sales (even inside sales for display)
+  let cumulativeTotal = 0;
 
   return (
     <TooltipProvider>
@@ -317,24 +382,24 @@ export function EntriesTable({ entries, onDelete, onEdit, commissionRate, onReor
               strategy={verticalListSortingStrategy}
             >
               <TableBody>
-                {entries.length === 0 ? (
+                {entriesWithCommission.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={17} className="text-center text-muted-foreground h-24">
                       No entries yet. Start tracking above!
                     </TableCell>
                   </TableRow>
                 ) : (
-                  entries.map((entry) => {
-                    runningTotal += Number(entry.netTotal);
+                  entriesWithCommission.map(({ entry, runningTotal, entryCommission, commissionRateDisplay }) => {
+                    cumulativeTotal += Number(entry.netTotal);
                     return (
                       <SortableRow
                         key={entry.id}
                         entry={entry}
-                        runningTotal={runningTotal}
-                        commissionRate={commissionRate}
+                        runningTotal={cumulativeTotal}
+                        entryCommission={entryCommission}
+                        commissionRateDisplay={commissionRateDisplay}
                         onDelete={onDelete}
                         onEdit={onEdit}
-                        insideSaleCommission={insideSaleCommission}
                         onToggleInsideSale={onToggleInsideSale}
                       />
                     );

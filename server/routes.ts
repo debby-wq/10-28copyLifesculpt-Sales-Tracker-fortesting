@@ -706,6 +706,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(entry);
   }));
 
+  // Update display order for multiple entries (for drag-and-drop reordering)
+  app.patch("/api/sales-entries/update-order", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const { updates } = req.body as { updates: Array<{ id: string; displayOrder: number }> };
+    
+    if (!Array.isArray(updates)) {
+      res.status(400).json({ error: "Invalid request format" });
+      return;
+    }
+
+    // Verify user can access all entries
+    const existing = await storage.getSalesEntries(undefined, undefined, undefined);
+    for (const update of updates) {
+      const entry = existing.find(e => e.id === update.id);
+      if (!entry) {
+        res.status(404).json({ error: `Entry ${update.id} not found` });
+        return;
+      }
+      if (!await canAccessStaffData(user, entry.staffId)) {
+        res.status(403).json({ error: "Cannot update these entries" });
+        return;
+      }
+    }
+
+    // Update display order for all entries
+    for (const update of updates) {
+      await storage.updateSalesEntry(update.id, { displayOrder: update.displayOrder });
+    }
+
+    res.json({ success: true });
+  }));
+
   app.delete("/api/sales-entries/:id", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);
     if (!user?.isAdmin) {

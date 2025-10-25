@@ -69,6 +69,7 @@ export const salesEntries = pgTable("sales_entries", {
   tips: numeric("tips", { precision: 12, scale: 2 }),
   note: text("note"),
   isInsideSale: boolean("is_inside_sale").notNull().default(false),
+  displayOrder: integer("display_order"), // Manual sort order (null = chronological)
   editHistory: jsonb("edit_history"), // Array of { editedAt: timestamp, editedBy: username, changes: {...} }
 });
 
