@@ -10,6 +10,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 25, 2025)
 
+- **Implemented Role-Based Access Control for Tabs:**
+  - Restricted specialized service tracker tabs in Clients section (Weight Loss Shots, Add On's, Inmode, Lipo Melt) to managers and admins only
+  - Staff members can only access Contacts and Invoices tabs in the Clients section
+  - Restricted Campaigns tab to admin-only access in main navigation
+  - Dashboard tab remains admin-only (existing behavior)
+  - Test users created: john (staff), sarah (manager), admin (admin) - all with password "password123"
+  - Comprehensive end-to-end testing verified correct tab visibility for all three user roles
+  - Implementation follows existing authentication patterns using isAdmin and role checks from AuthContext
+
 - **Implemented Weight Loss Shots Tracker:**
   - New specialized service tracker in Clients section for tracking weight loss medication administration
   - Database schema with weightLossShots table using jsonb for flexible dosages array storage
