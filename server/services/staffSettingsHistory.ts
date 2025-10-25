@@ -123,3 +123,38 @@ export async function getPayrollSettingsForDate(
   const settings = await getSettingsForDate(staffId, effectiveDate);
   return settings ? convertToPayrollSettings(settings) : null;
 }
+
+/**
+ * Get all staff settings that were effective during a period
+ * Returns an array of settings with their effective dates
+ * Used for commission calculations that span multiple settings changes
+ */
+export async function getPayrollSettingsForPeriod(
+  staffId: string,
+  startDate: Date | string,
+  endDate: Date | string
+): Promise<Array<StaffPayrollSettings & { effectiveDate: string }>> {
+  const startDateObj = typeof startDate === 'string' ? new Date(startDate) : startDate;
+  const endDateObj = typeof endDate === 'string' ? new Date(endDate) : endDate;
+  
+  const startDateString = format(startDateObj, 'yyyy-MM-dd');
+  const endDateString = format(endDateObj, 'yyyy-MM-dd');
+  
+  // Get all settings that were effective during this period
+  const settingsDuringPeriod = await db
+    .select()
+    .from(staffSettingsHistory)
+    .where(
+      and(
+        eq(staffSettingsHistory.staffId, staffId),
+        lte(staffSettingsHistory.effectiveDate, endDateString)
+      )
+    )
+    .orderBy(desc(staffSettingsHistory.effectiveDate));
+  
+  // Convert to payroll settings format and add effective date
+  return settingsDuringPeriod.map(settings => ({
+    ...convertToPayrollSettings(settings),
+    effectiveDate: settings.effectiveDate,
+  }));
+}

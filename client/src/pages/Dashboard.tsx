@@ -742,10 +742,11 @@ export default function Dashboard() {
   const handleCopyToSales = async (bizzfloEntry: any) => {
     if (!selectedStaffId) return;
     try {
-      const { id, ...entryData } = bizzfloEntry;
+      const { id, customer, ...entryData } = bizzfloEntry;
       
       const salesData = {
         ...entryData,
+        client: customer, // Map customer field to client field
         date: entryData.date instanceof Date ? entryData.date.toISOString() : entryData.date,
         staffId: selectedStaffId,
         note: entryData.note || "Copied from Excel import"
@@ -755,6 +756,7 @@ export default function Dashboard() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(salesData),
+        credentials: 'include',
       });
 
       if (!response.ok) {
