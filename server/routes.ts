@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { passport } from "./passport";
 import type { User } from "@shared/schema";
-import { updateAffectedMonthlySummaries } from "./services/commission";
+import { updateAffectedMonthlySummaries, updateMonthlySummary } from "./services/commission";
 import {
   insertStaffSchema,
   insertSalesEntrySchema,
@@ -1213,6 +1213,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const monthArray = months.split(',').filter(m => m.trim());
     const summaries = await storage.getMonthlySummaries(staffId, monthArray);
     res.json(summaries);
+  }));
+
+  // Recalculate all monthly summaries (admin only)
+  app.post("/api/monthly-summaries/recalculate", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user?.isAdmin) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    // Get all staff members
+    const allStaff = await storage.getStaff();
+    
+    // For each staff member, get all their sales and group by month
+    let totalMonthsRecalculated = 0;
+    
+    for (const staff of allStaff) {
+      // Get all sales entries for this staff member (no date filter)
+      const allSales = await storage.getSalesEntries(staff.id);
+      
+      // Group by month (YYYY-MM format)
+      const monthsSet = new Set<string>();
+      allSales.forEach(sale => {
+        const saleDate = new Date(sale.date);
+        const monthKey = `${saleDate.getFullYear()}-${String(saleDate.getMonth() + 1).padStart(2, '0')}`;
+        monthsSet.add(monthKey);
+      });
+      
+      // Recalculate each month
+      for (const month of monthsSet) {
+        await updateMonthlySummary(storage, staff.id, month);
+        totalMonthsRecalculated++;
+      }
+    }
+    
+    res.json({ 
+      success: true, 
+      message: `Recalculated ${totalMonthsRecalculated} monthly summaries for ${allStaff.length} staff members` 
+    });
   }));
 
   // ===== Payroll Period Routes =====
