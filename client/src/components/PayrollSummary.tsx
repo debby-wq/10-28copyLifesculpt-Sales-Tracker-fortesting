@@ -234,13 +234,12 @@ export function PayrollSummary({
         const saleAmount = Number(entry.netTotal || 0);
         
         if (entry.isInsideSale) {
-          // Inside sale: fixed commission, but counts towards running total
+          // Inside sale: fixed commission, does NOT count towards running total or tier threshold
           monthInsideCommission += settings.insideSaleCommission;
           insideSalesCommissionFromEntries += settings.insideSaleCommission;
           insideSalesCount++;
           monthInsideCount++;
           insideSalesTotalAmount += saleAmount;
-          runningTotal += saleAmount;
         } else {
           // Regular sale: tiered commission based on running total for THIS MONTH
           const previousTotal = runningTotal;
