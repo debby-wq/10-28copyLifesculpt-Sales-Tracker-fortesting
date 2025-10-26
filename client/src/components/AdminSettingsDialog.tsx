@@ -1407,19 +1407,18 @@ export function AdminSettingsDialog() {
                   <Button
                     onClick={async () => {
                       try {
-                        const response = await apiRequest('/api/monthly-summaries/recalculate', {
-                          method: 'POST',
-                        });
-                        toast({
-                          title: "Success",
-                          description: response.message || "Monthly summaries recalculated successfully",
-                        });
+                        const response = await apiRequest('POST', '/api/monthly-summaries/recalculate');
+                        const data = await response.json();
                         queryClient.invalidateQueries({ queryKey: ['/api/monthly-summaries'] });
+                        toast({
+                          title: "Recalculation Complete",
+                          description: data?.message || "All monthly summaries have been recalculated successfully",
+                        });
                       } catch (error: any) {
                         toast({
                           variant: "destructive",
-                          title: "Error",
-                          description: error.message || "Failed to recalculate monthly summaries",
+                          title: "Recalculation Failed",
+                          description: error?.message || "Failed to recalculate monthly summaries. Please try again.",
                         });
                       }
                     }}

@@ -1224,7 +1224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     // Get all staff members
-    const allStaff = await storage.getStaff();
+    const allStaff = await storage.getAllStaff();
     
     // For each staff member, get all their sales and group by month
     let totalMonthsRecalculated = 0;
