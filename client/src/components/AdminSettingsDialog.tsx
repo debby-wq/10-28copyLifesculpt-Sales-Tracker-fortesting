@@ -654,11 +654,12 @@ export function AdminSettingsDialog() {
           </DialogHeader>
 
           <Tabs defaultValue="staff" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="staff">Staff Settings</TabsTrigger>
               <TabsTrigger value="users">Users</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
               <TabsTrigger value="periods">Payroll Periods</TabsTrigger>
+              <TabsTrigger value="system">System</TabsTrigger>
             </TabsList>
 
             <TabsContent value="staff" className="space-y-4">
@@ -1389,6 +1390,44 @@ export function AdminSettingsDialog() {
                     {showArchivedPeriods ? "No payroll periods (including archived)." : "No active payroll periods. Create one above or enable 'Show Archived' to see archived periods."}
                   </p>
                 )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="system" className="space-y-4">
+              <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+                <div className="space-y-3">
+                  <h3 className="font-medium">Commission Recalculation</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Recalculate all monthly commission summaries using the current commission calculation logic. 
+                    This will update all stored monthly summaries for all staff members based on their sales data.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Use this after fixing commission calculation bugs to update historical data.
+                  </p>
+                  <Button
+                    onClick={async () => {
+                      try {
+                        const response = await apiRequest('/api/monthly-summaries/recalculate', {
+                          method: 'POST',
+                        });
+                        toast({
+                          title: "Success",
+                          description: response.message || "Monthly summaries recalculated successfully",
+                        });
+                        queryClient.invalidateQueries({ queryKey: ['/api/monthly-summaries'] });
+                      } catch (error: any) {
+                        toast({
+                          variant: "destructive",
+                          title: "Error",
+                          description: error.message || "Failed to recalculate monthly summaries",
+                        });
+                      }
+                    }}
+                    data-testid="button-recalculate-commissions"
+                  >
+                    Recalculate All Monthly Summaries
+                  </Button>
+                </div>
               </div>
             </TabsContent>
           </Tabs>
