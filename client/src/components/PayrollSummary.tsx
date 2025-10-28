@@ -200,11 +200,6 @@ export function PayrollSummary({
     return acc;
   }, {} as Record<string, { total: number; count: number }>);
   
-  // Calculate regular sales total (non-inside sales)
-  const regularSalesTotal = salesEntries
-    .filter(entry => !entry.isInsideSale)
-    .reduce((sum, entry) => sum + Number(entry.netTotal || 0), 0);
-  
   // Group sales entries by calendar month for commission calculation
   // Commission tiers reset monthly, so each month is calculated separately
   const monthlyGroups = new Map<string, SalesEntry[]>();
@@ -469,14 +464,6 @@ export function PayrollSummary({
               </div>
               {monthlyCommissionBreakdown.length > 0 && (
                 <div className="text-xs text-muted-foreground space-y-1">
-                  {/* Total Regular Sales */}
-                  {regularSalesTotal > 0 && (
-                    <div className="flex justify-between font-medium pb-1">
-                      <span>Regular Sales Total:</span>
-                      <span>${regularSalesTotal.toLocaleString()}</span>
-                    </div>
-                  )}
-                  
                   {monthlyCommissionBreakdown.map((breakdown, idx) => (
                     breakdown.regularCommission > 0 && (
                       <div key={breakdown.month} className="flex justify-between">
