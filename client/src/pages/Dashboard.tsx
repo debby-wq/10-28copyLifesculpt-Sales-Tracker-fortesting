@@ -1523,41 +1523,37 @@ export default function Dashboard() {
               </div>
             )}
             
-            <div className="max-h-[500px] overflow-auto rounded-md border">
-              <EntriesTable 
-                entries={entries} 
-                onDelete={handleDeleteEntry} 
-                onEdit={handleEditEntry}
-                commissionRate={salesCommissionRate}
-                baseCommissionRate={actualStaffSettings.baseCommission}
-                tierCommissionRate={actualStaffSettings.tierCommission}
-                threshold={actualStaffSettings.threshold}
-                onReorder={handleReorderEntries}
-                insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
-                onToggleInsideSale={handleToggleInsideSale}
-                monthStartingTotals={monthStartingTotals}
-              />
-            </div>
+            <EntriesTable 
+              entries={entries} 
+              onDelete={handleDeleteEntry} 
+              onEdit={handleEditEntry}
+              commissionRate={salesCommissionRate}
+              baseCommissionRate={actualStaffSettings.baseCommission}
+              tierCommissionRate={actualStaffSettings.tierCommission}
+              threshold={actualStaffSettings.threshold}
+              onReorder={handleReorderEntries}
+              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+              onToggleInsideSale={handleToggleInsideSale}
+              monthStartingTotals={monthStartingTotals}
+            />
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between table-headline-bar">
               <h2 className="text-xl font-semibold">Recent Inside Sales</h2>
             </div>
-            <div className="max-h-[500px] overflow-auto rounded-md border">
-              <EntriesTable 
-                entries={insideSalesFromRegular} 
-                onDelete={handleDeleteEntry} 
-                onEdit={handleEditEntry}
-                commissionRate={salesCommissionRate}
-                baseCommissionRate={actualStaffSettings.baseCommission}
-                tierCommissionRate={actualStaffSettings.tierCommission}
-                threshold={actualStaffSettings.threshold}
-                insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
-                onToggleInsideSale={handleToggleInsideSale}
-                monthStartingTotals={monthStartingTotals}
-              />
-            </div>
+            <EntriesTable 
+              entries={insideSalesFromRegular} 
+              onDelete={handleDeleteEntry} 
+              onEdit={handleEditEntry}
+              commissionRate={salesCommissionRate}
+              baseCommissionRate={actualStaffSettings.baseCommission}
+              tierCommissionRate={actualStaffSettings.tierCommission}
+              threshold={actualStaffSettings.threshold}
+              insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
+              onToggleInsideSale={handleToggleInsideSale}
+              monthStartingTotals={monthStartingTotals}
+            />
           </div>
 
           <div className="space-y-4">
