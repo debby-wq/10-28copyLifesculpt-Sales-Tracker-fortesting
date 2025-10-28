@@ -81,7 +81,7 @@ interface PayrollSummaryProps {
   additionalPayEntries: AdditionalPayEntry[];
   
   // Refunds
-  refundBalance: number; // total owed - total paid back
+  refundBalance: number; // total amount paid back (deducted from pay)
   refundEntries: RefundEntry[]; // For detailed breakdown
   
   // Tips
@@ -619,14 +619,14 @@ export function PayrollSummary({
                               <span className="text-muted-foreground ml-2">
                                 ({refundDateStr}{paidDateStr && `, Paid: ${paidDateStr}`})
                               </span>
-                              {paidBack > 0 && (
+                              {balance > 0 && (
                                 <span className="text-muted-foreground ml-2">
-                                  [${owed.toFixed(2)} - ${paidBack.toFixed(2)} paid back]
+                                  [Remaining: ${balance.toFixed(2)} of ${owed.toFixed(2)}]
                                 </span>
                               )}
                             </span>
                             <span className="text-destructive ml-2">
-                              -${balance.toFixed(2)}
+                              -${paidBack.toFixed(2)}
                             </span>
                           </div>
                         );

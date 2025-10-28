@@ -951,7 +951,7 @@ export default function Dashboard() {
         const totalSales = staffEntries.reduce((sum, entry) => sum + entry.netTotal, 0);
         const totalTips = staffEntries.reduce((sum, entry) => sum + (entry.tips || 0), 0);
         const totalHours = staffHours.regular + staffHours.pto + staffHours.wfh + staffHours.event + staffHours.other;
-        const refundBalance = staffRefunds.reduce((sum, refund) => sum + (refund.amountOwed - refund.amountPaidBack), 0);
+        const refundBalance = staffRefunds.reduce((sum, refund) => sum + Number(refund.amountPaidBack || 0), 0);
         const insideSalesCommission = staffInsideSales.reduce((sum, entry) => sum + entry.commission, 0);
         const additionalPay = staffAdditionalPay.reduce((sum, entry) => sum + entry.amount, 0);
         
@@ -1238,7 +1238,7 @@ export default function Dashboard() {
   // 'bizzfloEntries' are for review only and do NOT affect pay until copied to Sales
   const totalSales = entries.reduce((sum, entry) => sum + Number(entry.netTotal || 0), 0);
   const totalTips = entries.reduce((sum, entry) => sum + Number(entry.tips || 0), 0);
-  const refundBalance = refunds.reduce((sum, refund) => sum + (Number(refund.amountOwed || 0) - Number(refund.amountPaidBack || 0)), 0);
+  const refundBalance = refunds.reduce((sum, refund) => sum + Number(refund.amountPaidBack || 0), 0);
   const totalInsideSales = insideSalesEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
   const totalAdditionalPay = additionalPayEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
   
