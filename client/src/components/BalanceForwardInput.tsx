@@ -51,10 +51,7 @@ export function BalanceForwardInput({ staffId, periodId, month }: BalanceForward
   // Mutation to save balance forward
   const saveMutation = useMutation({
     mutationFn: async (amount: string) => {
-      return await apiRequest(`/api/balance-forward/${staffId}/${periodId}/${month}`, {
-        method: 'PUT',
-        body: { amount: amount || '0' },
-      });
+      return await apiRequest('PUT', `/api/balance-forward/${staffId}/${periodId}/${month}`, { amount: amount || '0' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/balance-forward', staffId, periodId] });
