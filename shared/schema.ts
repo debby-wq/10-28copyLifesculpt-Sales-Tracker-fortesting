@@ -141,6 +141,18 @@ export const payrollCompletion = pgTable("payroll_completion", {
   uniqueStaffPeriod: uniqueIndex("payroll_completion_staff_period_unique").on(table.staffId, table.periodId),
 }));
 
+export const balanceForward = pgTable("balance_forward", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  periodId: varchar("period_id").notNull().references(() => payrollPeriods.id),
+  month: varchar("month", { length: 7 }).notNull(), // Format: "2025-10"
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull().default('0'),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  uniqueStaffPeriodMonth: uniqueIndex("balance_forward_unique").on(table.staffId, table.periodId, table.month),
+}));
+
 export const payrollNotes = pgTable("payroll_notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
@@ -350,6 +362,9 @@ export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit
   }),
 });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
+export const insertBalanceForwardSchema = createInsertSchema(balanceForward).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+});
 export const insertPayrollNoteSchema = createInsertSchema(payrollNotes).omit({ id: true, createdBy: true, createdAt: true, updatedAt: true });
 export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSummaries).omit({ id: true, lastUpdated: true }).extend({
   totalSales: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -411,6 +426,8 @@ export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
 export type InsertPayrollCompletion = z.infer<typeof insertPayrollCompletionSchema>;
 export type PayrollCompletion = typeof payrollCompletion.$inferSelect;
+export type InsertBalanceForward = z.infer<typeof insertBalanceForwardSchema>;
+export type BalanceForward = typeof balanceForward.$inferSelect;
 export type InsertPayrollNote = z.infer<typeof insertPayrollNoteSchema>;
 export type PayrollNote = typeof payrollNotes.$inferSelect;
 export type InsertMonthlySummary = z.infer<typeof insertMonthlySummarySchema>;
