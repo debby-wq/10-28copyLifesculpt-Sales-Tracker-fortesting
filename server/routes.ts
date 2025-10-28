@@ -1336,6 +1336,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(completion);
   }));
 
+  // ===== Balance Forward Routes =====
+  app.get("/api/balance-forward/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    if (!await canAccessStaffData(user, req.params.staffId)) {
+      res.status(403).json({ error: "Cannot access balance forward for this staff member" });
+      return;
+    }
+
+    const balances = await storage.getBalanceForwardsForPeriod(req.params.staffId, req.params.periodId);
+    res.json(balances);
+  }));
+
+  app.put("/api/balance-forward/:staffId/:periodId/:month", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    if (!await canAccessStaffData(user, req.params.staffId)) {
+      res.status(403).json({ error: "Cannot update balance forward for this staff member" });
+      return;
+    }
+
+    const validated = validateSchema(z.object({ amount: z.union([z.string(), z.number()]).transform(val => String(val)) }), req.body, res);
+    if (!validated) return;
+
+    const balance = await storage.upsertBalanceForward(
+      req.params.staffId,
+      req.params.periodId,
+      req.params.month,
+      validated.amount
+    );
+    res.json(balance);
+  }));
+
   // ===== Payroll Notes Routes =====
   app.get("/api/payroll-notes/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
     const user = getCurrentUser(req);

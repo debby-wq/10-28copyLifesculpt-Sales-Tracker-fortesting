@@ -33,6 +33,7 @@ import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { DashboardAnalytics } from "@/components/DashboardAnalytics";
 import { ClientsTab } from "@/components/ClientsTab";
+import { BalanceForwardInput } from "@/components/BalanceForwardInput";
 import Campaigns from "./Campaigns";
 import { DollarSign, Clock, TrendingUp, Download, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -320,62 +321,6 @@ export default function Dashboard() {
   if (periodEnd) queryParams.append('endDate', periodEnd);
   const queryString = queryParams.toString();
 
-  // Fetch all sales for the affected months (for running total calculation)
-  const { data: allMonthSales = [] } = useQuery<any[]>({
-    queryKey: ['/api/sales-entries-for-months', selectedStaffId, ...commissionMonths],
-    queryFn: async () => {
-      if (!selectedStaffId || commissionMonths.length === 0) return [];
-      
-      // Fetch sales for each month
-      const salesByMonth = await Promise.all(
-        commissionMonths.map(async (month) => {
-          const monthStart = `${month}-01`;
-          const monthEndDate = endOfMonth(parseISO(monthStart));
-          const monthEnd = format(monthEndDate, 'yyyy-MM-dd');
-          
-          const response = await fetch(
-            `/api/sales-entries?staffId=${selectedStaffId}&startDate=${monthStart}&endDate=${monthEnd}`
-          );
-          return response.json();
-        })
-      );
-      
-      // Flatten all sales
-      return salesByMonth.flat();
-    },
-    enabled: !!selectedStaffId && commissionMonths.length > 0,
-  });
-  
-  // Calculate starting running totals for each month (from sales before payroll period)
-  const monthStartingTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    
-    if (!periodStart || allMonthSales.length === 0) return totals;
-    
-    const periodStartDate = typeof periodStart === 'string' ? parseISO(periodStart) : new Date(periodStart);
-    
-    // For each month, calculate the running total from sales before the payroll period start
-    commissionMonths.forEach(month => {
-      const monthSales = allMonthSales.filter(sale => {
-        const saleDate = typeof sale.date === 'string' ? parseISO(sale.date) : new Date(sale.date);
-        const saleMonth = format(startOfMonth(saleDate), 'yyyy-MM');
-        return saleMonth === month && saleDate < periodStartDate && !sale.isInsideSale;
-      });
-      
-      // Sort by date to ensure correct running total
-      monthSales.sort((a, b) => {
-        const dateA = typeof a.date === 'string' ? parseISO(a.date) : new Date(a.date);
-        const dateB = typeof b.date === 'string' ? parseISO(b.date) : new Date(b.date);
-        return dateA.getTime() - dateB.getTime();
-      });
-      
-      const total = monthSales.reduce((sum, sale) => sum + Number(sale.netTotal || 0), 0);
-      totals.set(month, total);
-    });
-    
-    return totals;
-  }, [allMonthSales, periodStart, commissionMonths]);
-
   // Fetch real data from API - filtered by staffId and period
   const { data: entriesRaw = [] } = useQuery<any[]>({
     queryKey: ['/api/sales-entries', selectedStaffId, periodStart, periodEnd],
@@ -508,6 +453,37 @@ export default function Dashboard() {
     queryFn: () => fetch(`/api/payroll-completion/${selectedStaffId}/${activePeriodId}`).then(res => res.json()),
     enabled: !!selectedStaffId && !!activePeriodId,
   });
+
+  // Fetch manual balance forward values for the payroll period
+  const { data: balanceForwards = [] } = useQuery<any[]>({
+    queryKey: ['/api/balance-forward', selectedStaffId, activePeriodId],
+    queryFn: async () => {
+      if (!selectedStaffId || !activePeriodId) return [];
+      const response = await fetch(`/api/balance-forward/${selectedStaffId}/${activePeriodId}`);
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: !!selectedStaffId && !!activePeriodId,
+  });
+  
+  // Convert balance forwards to a Map for easy lookup (same format as before)
+  const monthStartingTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    
+    balanceForwards.forEach(bf => {
+      const amount = parseFloat(bf.amount || '0');
+      totals.set(bf.month, amount);
+    });
+    
+    // For any months without a balance forward, default to 0
+    commissionMonths.forEach(month => {
+      if (!totals.has(month)) {
+        totals.set(month, 0);
+      }
+    });
+    
+    return totals;
+  }, [balanceForwards, commissionMonths]);
 
   // Determine if user can edit based on completion status and admin rights
   const isPayrollComplete = payrollCompletionData?.isComplete || false;
@@ -1528,6 +1504,25 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
+            
+            {/* Balance Forward Manual Input */}
+            {commissionMonths.length > 0 && selectedStaffId && activePeriodId && (
+              <div className="bg-muted p-4 rounded-md space-y-3">
+                <h3 className="text-sm font-medium">Balance Forward from Previous Period</h3>
+                <p className="text-xs text-muted-foreground">
+                  Enter the running balance carried over from the previous payroll period for each month in this period. This will be added to the first sale of each month.
+                </p>
+                {commissionMonths.map((month) => (
+                  <BalanceForwardInput
+                    key={month}
+                    staffId={selectedStaffId}
+                    periodId={activePeriodId}
+                    month={month}
+                  />
+                ))}
+              </div>
+            )}
+            
             <div className="max-h-[500px] overflow-auto rounded-md border">
               <EntriesTable 
                 entries={entries} 

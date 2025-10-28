@@ -19,6 +19,8 @@ import {
   type InsertPayrollPeriod,
   type PayrollCompletion,
   type InsertPayrollCompletion,
+  type BalanceForward,
+  type InsertBalanceForward,
   type PayrollNote,
   type InsertPayrollNote,
   type MonthlySummary,
@@ -41,6 +43,7 @@ import {
   hoursEntries,
   payrollPeriods,
   payrollCompletion,
+  balanceForward,
   payrollNotes,
   monthlyCommissionSummaries,
   locations,
@@ -120,6 +123,11 @@ export interface IStorage {
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
   updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion>;
+  
+  // Balance forward methods
+  getBalanceForward(staffId: string, periodId: string, month: string): Promise<BalanceForward | undefined>;
+  getBalanceForwardsForPeriod(staffId: string, periodId: string): Promise<BalanceForward[]>;
+  upsertBalanceForward(staffId: string, periodId: string, month: string, amount: string): Promise<BalanceForward>;
   
   // Payroll note methods
   getPayrollNotes(staffId: string, periodId: string): Promise<PayrollNote[]>;
@@ -499,6 +507,39 @@ export class DbStorage implements IStorage {
       .onConflictDoUpdate({
         target: [payrollCompletion.staffId, payrollCompletion.periodId],
         set: { isComplete },
+      })
+      .returning();
+    return result[0];
+  }
+
+  // Balance forward methods
+  async getBalanceForward(staffId: string, periodId: string, month: string): Promise<BalanceForward | undefined> {
+    const result = await db.select()
+      .from(balanceForward)
+      .where(and(
+        eq(balanceForward.staffId, staffId),
+        eq(balanceForward.periodId, periodId),
+        eq(balanceForward.month, month)
+      ))
+      .limit(1);
+    return result[0];
+  }
+
+  async getBalanceForwardsForPeriod(staffId: string, periodId: string): Promise<BalanceForward[]> {
+    return await db.select()
+      .from(balanceForward)
+      .where(and(
+        eq(balanceForward.staffId, staffId),
+        eq(balanceForward.periodId, periodId)
+      ));
+  }
+
+  async upsertBalanceForward(staffId: string, periodId: string, month: string, amount: string): Promise<BalanceForward> {
+    const result = await db.insert(balanceForward)
+      .values({ staffId, periodId, month, amount, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: [balanceForward.staffId, balanceForward.periodId, balanceForward.month],
+        set: { amount, updatedAt: new Date() },
       })
       .returning();
     return result[0];
