@@ -32,6 +32,8 @@ interface Refund {
   customer: string;
   salesClerk: string;
   note: string;
+  refundAmount: number;
+  commissionPercent: number;
   amountOwed: number;
   amountPaidBack: number;
 }
@@ -51,6 +53,8 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
   const [customer, setCustomer] = useState("");
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [commissionPercent, setCommissionPercent] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
   const [amountPaidBack, setAmountPaidBack] = useState("");
   
@@ -69,10 +73,24 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
       setCustomer(refund.customer);
       setSalesClerk(refund.salesClerk);
       setNote(refund.note);
+      setRefundAmount(refund.refundAmount.toString());
+      setCommissionPercent(refund.commissionPercent.toString());
       setAmountOwed(refund.amountOwed.toString());
       setAmountPaidBack(refund.amountPaidBack.toString());
     }
   }, [refund]);
+
+  // Auto-calculate amount owed from refund amount * commission %
+  useEffect(() => {
+    const refund = parseFloat(refundAmount) || 0;
+    const commission = parseFloat(commissionPercent) || 0;
+    
+    if (refund !== 0 && commission !== 0) {
+      // Amount owed = refund amount * commission % / 100
+      const owed = (refund * commission) / 100;
+      setAmountOwed(owed.toFixed(2));
+    }
+  }, [refundAmount, commissionPercent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +99,14 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
     
     if (!staffId) {
       setAlertMessage("Unable to determine staff member. Please try again.");
+      setShowAlert(true);
+      return;
+    }
+
+    // Validate refund amount is negative
+    const refund_ = parseFloat(refundAmount) || 0;
+    if (refund_ >= 0) {
+      setAlertMessage("Refund amount must be negative");
       setShowAlert(true);
       return;
     }
@@ -110,15 +136,11 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
               return;
             }
           }
-          // If response not OK, fail open (allow edit)
         } catch (error) {
-          // If we can't check completion status, allow the edit (fail open)
           console.error("Failed to check payroll completion status:", error);
         }
       }
-      // If no period found, allow the edit (fail open - maybe new period not created yet)
     }
-    // If periods still loading, allow the edit (fail open)
     
     const updatedRefund: Refund = {
       ...refund,
@@ -127,6 +149,8 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
       customer,
       salesClerk,
       note,
+      refundAmount: refund_,
+      commissionPercent: parseFloat(commissionPercent) || 0,
       amountOwed: parseFloat(amountOwed) || 0,
       amountPaidBack: parseFloat(amountPaidBack) || 0,
     };
@@ -206,7 +230,37 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-amount-owed">Amount Owed</Label>
+                <Label htmlFor="edit-refund-amount">Refund Amount (negative)</Label>
+                <Input
+                  id="edit-refund-amount"
+                  type="number"
+                  step="0.01"
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                  placeholder="-100.00"
+                  data-testid="input-edit-refund-amount"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-commission-percent">Commission %</Label>
+                <Input
+                  id="edit-commission-percent"
+                  type="number"
+                  step="0.01"
+                  value={commissionPercent}
+                  onChange={(e) => setCommissionPercent(e.target.value)}
+                  placeholder="10.00"
+                  data-testid="input-edit-commission-percent"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-amount-owed">Amount Owed (auto-calculated)</Label>
                 <Input
                   id="edit-amount-owed"
                   type="number"
@@ -215,7 +269,7 @@ export function EditRefundDialog({ refund, open, onOpenChange, onSave, staffId }
                   onChange={(e) => setAmountOwed(e.target.value)}
                   placeholder="0.00"
                   data-testid="input-edit-amount-owed"
-                  required
+                  readOnly
                 />
               </div>
 

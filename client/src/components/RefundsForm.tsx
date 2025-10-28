@@ -89,9 +89,9 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
     const commission = parseFloat(commissionPercent) || 0;
     
     if (refund !== 0 && commission !== 0) {
-      // Amount owed = (refund amount * commission %) / 100
+      // Amount owed = refund amount * commission % / 100
       // Since refund is negative, amount owed will be negative
-      const owed = (Math.abs(refund) * commission) / 100;
+      const owed = (refund * commission) / 100;
       setAmountOwed(owed.toFixed(2));
     } else {
       setAmountOwed("");
