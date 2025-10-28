@@ -14,7 +14,7 @@ import {
 import { RotateCcw, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { Location } from "@shared/schema";
+import type { Location, Staff, Client } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { getTodayInputString } from "@/lib/dateUtils";
@@ -35,14 +35,38 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
     queryKey: ["/api/locations"],
   });
   
+  // Fetch staff list to get the selected staff's name
+  const { data: staffList = [] } = useQuery<Staff[]>({
+    queryKey: ["/api/staff"],
+  });
+
+  // Fetch clients for autocomplete
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+  });
+  
   const [location, setLocation] = useState(defaultLocation || "");
   const [invoice, setInvoice] = useState("");
   const [refundDate, setRefundDate] = useState("");
   const [client, setClient] = useState("");
+  const [clientSuggestions, setClientSuggestions] = useState<Client[]>([]);
+  const [showClientSuggestions, setShowClientSuggestions] = useState(false);
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [commissionPercent, setCommissionPercent] = useState("");
   const [amountOwed, setAmountOwed] = useState("");
   const [amountPaidBack, setAmountPaidBack] = useState("0");
+
+  // Auto-fill sales clerk with selected staff name
+  useEffect(() => {
+    if (staffId && staffList.length > 0) {
+      const selectedStaff = staffList.find(s => s.id === staffId);
+      if (selectedStaff) {
+        setSalesClerk(selectedStaff.name);
+      }
+    }
+  }, [staffId, staffList]);
 
   // Update location when defaultLocation changes
   useEffect(() => {
@@ -58,6 +82,33 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       setRefundDate(format(new Date(), 'yyyy-MM-dd'));
     }
   }, [periodStart, refundDate]);
+
+  // Auto-calculate amount owed from refund amount * commission %
+  useEffect(() => {
+    const refund = parseFloat(refundAmount) || 0;
+    const commission = parseFloat(commissionPercent) || 0;
+    
+    if (refund !== 0 && commission !== 0) {
+      // Amount owed = (refund amount * commission %) / 100
+      // Since refund is negative, amount owed will be negative
+      const owed = (Math.abs(refund) * commission) / 100;
+      setAmountOwed(owed.toFixed(2));
+    } else {
+      setAmountOwed("");
+    }
+  }, [refundAmount, commissionPercent]);
+
+  // Filter client suggestions based on input
+  useEffect(() => {
+    if (client.trim().length > 0 && clients.length > 0) {
+      const filtered = clients.filter(c => 
+        c.name.toLowerCase().includes(client.toLowerCase())
+      ).slice(0, 5); // Limit to 5 suggestions
+      setClientSuggestions(filtered);
+    } else {
+      setClientSuggestions([]);
+    }
+  }, [client, clients]);
 
   const createRefundMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -80,8 +131,17 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
         setRefundDate(format(new Date(), 'yyyy-MM-dd'));
       }
       setClient("");
-      setSalesClerk("");
+      if (staffId && staffList.length > 0) {
+        const selectedStaff = staffList.find(s => s.id === staffId);
+        if (selectedStaff) {
+          setSalesClerk(selectedStaff.name);
+        }
+      } else {
+        setSalesClerk("");
+      }
       setNote("");
+      setRefundAmount("");
+      setCommissionPercent("");
       setAmountOwed("");
       setAmountPaidBack("0");
     },
@@ -106,6 +166,17 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
       return;
     }
 
+    // Validate refund amount is negative
+    const refund = parseFloat(refundAmount) || 0;
+    if (refund >= 0) {
+      toast({
+        title: "Invalid Refund Amount",
+        description: "Refund amount must be negative",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Validate date is within payroll period
     if (periodStart && periodEnd) {
       const periodStartStr = typeof periodStart === 'string' ? periodStart : format(periodStart, 'yyyy-MM-dd');
@@ -123,19 +194,27 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
 
     const owed = parseFloat(amountOwed) || 0;
     const paidBack = parseFloat(amountPaidBack) || 0;
+    const commission = parseFloat(commissionPercent) || 0;
     
     createRefundMutation.mutate({
       staffId,
       location,
       invoice,
-      refundDate, // Keep as "YYYY-MM-DD" string
+      refundDate,
       client,
       salesClerk,
       note: note || null,
+      refundAmount: refund,
+      commissionPercent: commission,
       amountOwed: owed,
       amountPaidBack: paidBack,
-      datePaid: paidBack > 0 ? getTodayInputString() : null, // "YYYY-MM-DD" format
+      datePaid: paidBack > 0 ? getTodayInputString() : null,
     });
+  };
+
+  const handleClientSelect = (clientName: string) => {
+    setClient(clientName);
+    setShowClientSuggestions(false);
   };
 
   return (
@@ -196,17 +275,39 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
                 required
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 relative">
               <Label htmlFor="refund-client">Client</Label>
               <Input
                 id="refund-client"
                 placeholder="Client name"
                 value={client}
-                onChange={(e) => setClient(e.target.value)}
+                onChange={(e) => {
+                  setClient(e.target.value);
+                  setShowClientSuggestions(true);
+                }}
+                onFocus={() => setShowClientSuggestions(true)}
+                onBlur={() => {
+                  // Delay to allow clicking suggestions
+                  setTimeout(() => setShowClientSuggestions(false), 200);
+                }}
                 data-testid="input-refund-client"
                 disabled={disabled}
                 required
               />
+              {showClientSuggestions && clientSuggestions.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-md max-h-40 overflow-y-auto">
+                  {clientSuggestions.map((c) => (
+                    <div
+                      key={c.id}
+                      className="px-3 py-2 hover-elevate cursor-pointer text-sm"
+                      onMouseDown={() => handleClientSelect(c.name)}
+                      data-testid={`suggestion-client-${c.id}`}
+                    >
+                      {c.name}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -239,7 +340,38 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="amount-owed">Amount Owed</Label>
+              <Label htmlFor="refund-amount">Refund Amount (negative)</Label>
+              <Input
+                id="refund-amount"
+                type="number"
+                step="0.01"
+                placeholder="-100.00"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                data-testid="input-refund-amount"
+                disabled={disabled}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="commission-percent">Commission %</Label>
+              <Input
+                id="commission-percent"
+                type="number"
+                step="0.01"
+                placeholder="10.00"
+                value={commissionPercent}
+                onChange={(e) => setCommissionPercent(e.target.value)}
+                data-testid="input-commission-percent"
+                disabled={disabled}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="amount-owed">Amount Owed (auto-calculated)</Label>
               <Input
                 id="amount-owed"
                 type="number"
@@ -249,7 +381,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
                 onChange={(e) => setAmountOwed(e.target.value)}
                 data-testid="input-amount-owed"
                 disabled={disabled}
-                required
+                readOnly
               />
             </div>
             <div className="space-y-2">
