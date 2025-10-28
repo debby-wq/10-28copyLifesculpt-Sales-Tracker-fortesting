@@ -12,6 +12,7 @@ import {
   insertRefundSchema,
   insertHoursEntrySchema,
   insertPayrollPeriodSchema,
+  insertPayrollNoteSchema,
   insertLocationSchema,
   insertClientSchema,
   insertCampaignSchema,
@@ -1333,6 +1334,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
       validated.isComplete
     );
     res.json(completion);
+  }));
+
+  // ===== Payroll Notes Routes =====
+  app.get("/api/payroll-notes/:staffId/:periodId", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Check if user has access to this staff member's data
+    if (!await canAccessStaffData(user, req.params.staffId)) {
+      res.status(403).json({ error: "Cannot access this staff member's notes" });
+      return;
+    }
+
+    const notes = await storage.getPayrollNotes(req.params.staffId, req.params.periodId);
+    res.json(notes);
+  }));
+
+  app.post("/api/payroll-notes", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const validated = validateSchema(insertPayrollNoteSchema, req.body, res);
+    if (!validated) return;
+
+    // Check if user has access to create notes for this staff member
+    if (!await canAccessStaffData(user, validated.staffId)) {
+      res.status(403).json({ error: "Cannot create notes for this staff member" });
+      return;
+    }
+
+    // Set createdBy to current user's username
+    const noteData = {
+      ...validated,
+      createdBy: user.username,
+    };
+
+    const note = await storage.createPayrollNote(noteData);
+    res.json(note);
+  }));
+
+  app.patch("/api/payroll-notes/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Only validate note field (exclude staffId, periodId, createdBy)
+    const validated = validateSchema(z.object({ note: z.string() }), req.body, res);
+    if (!validated) return;
+
+    // Get the existing note by ID to check ownership/access
+    const existingNote = await storage.getPayrollNoteById(req.params.id);
+    
+    if (!existingNote) {
+      res.status(404).json({ error: "Note not found" });
+      return;
+    }
+
+    // Only the creator or users with access to this staff can edit
+    const isCreator = existingNote.createdBy === user.username;
+    
+    if (!user.isAdmin && !isCreator) {
+      // Check if user has access to this staff member
+      if (!await canAccessStaffData(user, existingNote.staffId)) {
+        res.status(403).json({ error: "Cannot edit notes for this staff member" });
+        return;
+      }
+    }
+
+    const note = await storage.updatePayrollNote(req.params.id, validated);
+    res.json(note);
+  }));
+
+  app.delete("/api/payroll-notes/:id", requireAuth, asyncHandler(async (req, res) => {
+    const user = getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    // Only admins can delete notes
+    if (!user.isAdmin) {
+      res.status(403).json({ error: "Admin access required to delete notes" });
+      return;
+    }
+
+    await storage.deletePayrollNote(req.params.id);
+    res.json({ success: true });
   }));
 
   // ===== Location Routes =====

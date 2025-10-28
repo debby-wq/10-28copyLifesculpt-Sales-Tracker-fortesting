@@ -23,6 +23,7 @@ import { EditInsideSaleDialog } from "@/components/EditInsideSaleDialog";
 import { EditAdditionalPayDialog } from "@/components/EditAdditionalPayDialog";
 import { EditHoursDialog } from "@/components/EditHoursDialog";
 import { PayrollCompletionControl } from "@/components/PayrollCompletionControl";
+import { PayrollNotes } from "@/components/PayrollNotes";
 import { BizzfloPasteForm } from "@/components/BizzfloPasteForm";
 import { BizzfloEntriesTable } from "@/components/BizzfloEntriesTable";
 import { InsideSalesTable } from "@/components/InsideSalesTable";
@@ -1365,7 +1366,7 @@ export default function Dashboard() {
             </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
           <QuickStatsCard
             title="Total Sales"
             value={`$${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -1380,17 +1381,10 @@ export default function Dashboard() {
             icon={Clock}
             className="panel-hours-logged"
           />
-          <QuickStatsCard
-            title="Commission"
-            value={`$${totalCommission.toFixed(2)}`}
-            subtitle="Estimated"
-            icon={TrendingUp}
-            className="panel-commission"
-          />
         </div>
 
-        {/* Payroll Summary and Commission Progress */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        {/* Payroll Summary, Commission Progress, and Notes */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
           <PayrollSummary
             regularHours={hoursData.regular}
             ptoHours={hoursData.pto}
@@ -1415,6 +1409,13 @@ export default function Dashboard() {
             months={commissionMonths}
             threshold={actualStaffSettings.threshold}
             className="panel-commission-tracker"
+          />
+          
+          <PayrollNotes
+            staffId={selectedStaffId || ''}
+            periodId={selectedPeriodId || ''}
+            isAdmin={isAdmin}
+            className="panel-payroll-notes"
           />
           
           <PayrollCompletionControl

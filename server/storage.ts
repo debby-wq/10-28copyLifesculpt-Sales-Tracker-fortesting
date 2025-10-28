@@ -19,6 +19,8 @@ import {
   type InsertPayrollPeriod,
   type PayrollCompletion,
   type InsertPayrollCompletion,
+  type PayrollNote,
+  type InsertPayrollNote,
   type MonthlySummary,
   type InsertMonthlySummary,
   type Location,
@@ -39,6 +41,7 @@ import {
   hoursEntries,
   payrollPeriods,
   payrollCompletion,
+  payrollNotes,
   monthlyCommissionSummaries,
   locations,
   clients,
@@ -117,6 +120,13 @@ export interface IStorage {
   // Payroll completion methods
   getPayrollCompletion(staffId: string, periodId: string): Promise<PayrollCompletion | undefined>;
   updatePayrollCompletion(staffId: string, periodId: string, isComplete: boolean): Promise<PayrollCompletion>;
+  
+  // Payroll note methods
+  getPayrollNotes(staffId: string, periodId: string): Promise<PayrollNote[]>;
+  getPayrollNoteById(id: string): Promise<PayrollNote | null>;
+  createPayrollNote(note: InsertPayrollNote): Promise<PayrollNote>;
+  updatePayrollNote(id: string, note: Partial<InsertPayrollNote>): Promise<PayrollNote>;
+  deletePayrollNote(id: string): Promise<void>;
   
   // Monthly summary methods
   getMonthlySummaries(staffId: string, months: string[]): Promise<MonthlySummary[]>;
@@ -492,6 +502,43 @@ export class DbStorage implements IStorage {
       })
       .returning();
     return result[0];
+  }
+
+  // Payroll note methods
+  async getPayrollNotes(staffId: string, periodId: string): Promise<PayrollNote[]> {
+    const result = await db.select()
+      .from(payrollNotes)
+      .where(and(
+        eq(payrollNotes.staffId, staffId),
+        eq(payrollNotes.periodId, periodId)
+      ))
+      .orderBy(desc(payrollNotes.createdAt));
+    return result;
+  }
+
+  async getPayrollNoteById(id: string): Promise<PayrollNote | null> {
+    const result = await db.select()
+      .from(payrollNotes)
+      .where(eq(payrollNotes.id, id))
+      .limit(1);
+    return result[0] || null;
+  }
+
+  async createPayrollNote(note: InsertPayrollNote): Promise<PayrollNote> {
+    const result = await db.insert(payrollNotes).values(note).returning();
+    return result[0];
+  }
+
+  async updatePayrollNote(id: string, note: Partial<InsertPayrollNote>): Promise<PayrollNote> {
+    const result = await db.update(payrollNotes)
+      .set({ ...note, updatedAt: new Date() })
+      .where(eq(payrollNotes.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deletePayrollNote(id: string): Promise<void> {
+    await db.delete(payrollNotes).where(eq(payrollNotes.id, id));
   }
 
   // Monthly summary methods

@@ -141,6 +141,16 @@ export const payrollCompletion = pgTable("payroll_completion", {
   uniqueStaffPeriod: uniqueIndex("payroll_completion_staff_period_unique").on(table.staffId, table.periodId),
 }));
 
+export const payrollNotes = pgTable("payroll_notes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => staff.id),
+  periodId: varchar("period_id").notNull().references(() => payrollPeriods.id),
+  note: text("note").notNull(),
+  createdBy: text("created_by").notNull(), // username who created the note
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 export const monthlyCommissionSummaries = pgTable("monthly_commission_summaries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   staffId: varchar("staff_id").notNull().references(() => staff.id),
@@ -340,6 +350,7 @@ export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit
   }),
 });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
+export const insertPayrollNoteSchema = createInsertSchema(payrollNotes).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSummaries).omit({ id: true, lastUpdated: true }).extend({
   totalSales: z.union([z.string(), z.number()]).transform(val => String(val)),
   baseCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
@@ -400,6 +411,8 @@ export type InsertPayrollPeriod = z.infer<typeof insertPayrollPeriodSchema>;
 export type PayrollPeriod = typeof payrollPeriods.$inferSelect;
 export type InsertPayrollCompletion = z.infer<typeof insertPayrollCompletionSchema>;
 export type PayrollCompletion = typeof payrollCompletion.$inferSelect;
+export type InsertPayrollNote = z.infer<typeof insertPayrollNoteSchema>;
+export type PayrollNote = typeof payrollNotes.$inferSelect;
 export type InsertMonthlySummary = z.infer<typeof insertMonthlySummarySchema>;
 export type MonthlySummary = typeof monthlyCommissionSummaries.$inferSelect;
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
