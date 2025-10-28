@@ -350,7 +350,7 @@ export const insertPayrollPeriodSchema = createInsertSchema(payrollPeriods).omit
   }),
 });
 export const insertPayrollCompletionSchema = createInsertSchema(payrollCompletion).omit({ id: true });
-export const insertPayrollNoteSchema = createInsertSchema(payrollNotes).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPayrollNoteSchema = createInsertSchema(payrollNotes).omit({ id: true, createdBy: true, createdAt: true, updatedAt: true });
 export const insertMonthlySummarySchema = createInsertSchema(monthlyCommissionSummaries).omit({ id: true, lastUpdated: true }).extend({
   totalSales: z.union([z.string(), z.number()]).transform(val => String(val)),
   baseCommission: z.union([z.string(), z.number()]).transform(val => String(val)),
