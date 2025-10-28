@@ -295,7 +295,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
                 required
               />
               {showClientSuggestions && clientSuggestions.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-md max-h-40 overflow-y-auto">
+                <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-md max-h-40 overflow-y-auto">
                   {clientSuggestions.map((c) => (
                     <div
                       key={c.id}
