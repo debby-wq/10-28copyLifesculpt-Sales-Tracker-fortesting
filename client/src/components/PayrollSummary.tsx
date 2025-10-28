@@ -90,6 +90,9 @@ interface PayrollSummaryProps {
   // Staff settings
   settings: StaffSettings;
   
+  // Month starting totals (for accurate running total calculation)
+  monthStartingTotals?: Map<string, number>; // Running totals from start of each month (YYYY-MM -> total)
+  
   className?: string;
 }
 
@@ -108,6 +111,7 @@ export function PayrollSummary({
   refundEntries = [],
   tips,
   settings,
+  monthStartingTotals = new Map(),
   className,
 }: PayrollSummaryProps) {
   // Calculate base pay
@@ -225,7 +229,8 @@ export function PayrollSummary({
   Array.from(monthlyGroups.entries())
     .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
     .forEach(([monthKey, monthEntries]) => {
-      let runningTotal = 0;
+      // Initialize with starting total for this month (sales from before payroll period)
+      let runningTotal = monthStartingTotals.get(monthKey) || 0;
       let monthRegularCommission = 0;
       let monthInsideCommission = 0;
       let monthInsideCount = 0;

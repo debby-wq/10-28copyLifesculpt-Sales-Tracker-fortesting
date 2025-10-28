@@ -1406,6 +1406,7 @@ export default function Dashboard() {
             refundEntries={refunds}
             tips={totalTips}
             settings={actualStaffSettings}
+            monthStartingTotals={monthStartingTotals}
             className="panel-payroll-summary"
           />
           
