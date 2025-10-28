@@ -51,12 +51,6 @@ export function CommissionDisplay({
   // Sort summaries by month
   const sortedSummaries = [...summaries].sort((a, b) => a.month.localeCompare(b.month));
 
-  // Calculate total commission
-  const totalCommission = sortedSummaries.reduce(
-    (sum, summary) => sum + parseFloat(summary.totalCommission || '0'), 
-    0
-  );
-
   if (isLoading) {
     return (
       <Card className={className}>
@@ -114,12 +108,6 @@ export function CommissionDisplay({
               </Button>
             </CollapsibleTrigger>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <p className="text-sm text-muted-foreground">Total Commission</p>
-            <p className="text-2xl font-bold" data-testid="text-total-commission">
-              ${totalCommission.toFixed(2)}
-            </p>
-          </div>
         </CardHeader>
 
         <CollapsibleContent>
@@ -141,12 +129,6 @@ export function CommissionDisplay({
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-semibold">{monthLabel}</h4>
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">Commission: </span>
-                      <span className="font-semibold" data-testid={`text-commission-${summary.month}`}>
-                        ${commission.toFixed(2)}
-                      </span>
-                    </div>
                   </div>
 
                   <div className="space-y-2">
