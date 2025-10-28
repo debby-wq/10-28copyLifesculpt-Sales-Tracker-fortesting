@@ -189,7 +189,7 @@ export function PayrollNotes({ staffId, periodId, isAdmin, className }: PayrollN
             notes.map((note) => (
               <div
                 key={note.id}
-                className="border rounded-md p-3 space-y-2 hover-elevate"
+                className="bg-card border rounded-md p-3 space-y-2 hover-elevate"
                 data-testid={`note-${note.id}`}
               >
                 {editingId === note.id ? (
