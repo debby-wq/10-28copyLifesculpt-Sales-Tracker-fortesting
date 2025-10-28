@@ -102,6 +102,8 @@ export const refunds = pgTable("refunds", {
   client: text("client").notNull(),
   salesClerk: text("sales_clerk").notNull(),
   note: text("note"),
+  refundAmount: numeric("refund_amount", { precision: 12, scale: 2 }).notNull(),
+  commissionPercent: numeric("commission_percent", { precision: 5, scale: 2 }).notNull(),
   amountOwed: numeric("amount_owed", { precision: 12, scale: 2 }).notNull(),
   amountPaidBack: numeric("amount_paid_back", { precision: 12, scale: 2 }).notNull().default('0'),
   datePaid: timestamp("date_paid"),
@@ -289,6 +291,8 @@ export const insertRefundSchema = createInsertSchema(refunds).omit({ id: true })
     }
     return val;
   }),
+  refundAmount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  commissionPercent: z.union([z.string(), z.number()]).transform(val => String(val)),
   amountOwed: z.union([z.string(), z.number()]).transform(val => String(val)),
   amountPaidBack: z.union([z.string(), z.number()]).transform(val => String(val)),
   datePaid: z.union([z.string(), z.date(), z.null(), z.undefined()]).transform(val => {
