@@ -11,13 +11,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RotateCcw, Plus } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { RotateCcw, Plus, Check, ChevronsUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { Location, Staff, Client } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { getTodayInputString } from "@/lib/dateUtils";
+import { cn } from "@/lib/utils";
 
 interface RefundsFormProps {
   disabled?: boolean;
@@ -49,8 +63,7 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
   const [invoice, setInvoice] = useState("");
   const [refundDate, setRefundDate] = useState("");
   const [client, setClient] = useState("");
-  const [clientSuggestions, setClientSuggestions] = useState<Client[]>([]);
-  const [showClientSuggestions, setShowClientSuggestions] = useState(false);
+  const [openClientCombobox, setOpenClientCombobox] = useState(false);
   const [salesClerk, setSalesClerk] = useState("");
   const [note, setNote] = useState("");
   const [refundAmount, setRefundAmount] = useState("");
@@ -98,17 +111,6 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
     }
   }, [refundAmount, commissionPercent]);
 
-  // Filter client suggestions based on input
-  useEffect(() => {
-    if (client.trim().length > 0 && clients.length > 0) {
-      const filtered = clients.filter(c => 
-        c.name.toLowerCase().includes(client.toLowerCase())
-      ).slice(0, 5); // Limit to 5 suggestions
-      setClientSuggestions(filtered);
-    } else {
-      setClientSuggestions([]);
-    }
-  }, [client, clients]);
 
   const createRefundMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -212,10 +214,6 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
     });
   };
 
-  const handleClientSelect = (clientName: string) => {
-    setClient(clientName);
-    setShowClientSuggestions(false);
-  };
 
   return (
     <Card>
@@ -275,39 +273,52 @@ export function RefundsForm({ disabled = false, defaultLocation, staffId, period
                 required
               />
             </div>
-            <div className="space-y-2 relative">
+            <div className="space-y-2">
               <Label htmlFor="refund-client">Client</Label>
-              <Input
-                id="refund-client"
-                placeholder="Client name"
-                value={client}
-                onChange={(e) => {
-                  setClient(e.target.value);
-                  setShowClientSuggestions(true);
-                }}
-                onFocus={() => setShowClientSuggestions(true)}
-                onBlur={() => {
-                  // Delay to allow clicking suggestions
-                  setTimeout(() => setShowClientSuggestions(false), 200);
-                }}
-                data-testid="input-refund-client"
-                disabled={disabled}
-                required
-              />
-              {showClientSuggestions && clientSuggestions.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-md max-h-40 overflow-y-auto">
-                  {clientSuggestions.map((c) => (
-                    <div
-                      key={c.id}
-                      className="px-3 py-2 hover-elevate cursor-pointer text-sm"
-                      onMouseDown={() => handleClientSelect(c.name)}
-                      data-testid={`suggestion-client-${c.id}`}
-                    >
-                      {c.name}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <Popover open={openClientCombobox} onOpenChange={setOpenClientCombobox}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={openClientCombobox}
+                    className="w-full justify-between font-normal"
+                    data-testid="button-select-client"
+                    disabled={disabled}
+                  >
+                    {client || "Select client..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search clients..." />
+                    <CommandList>
+                      <CommandEmpty>No client found.</CommandEmpty>
+                      <CommandGroup>
+                        {clients.map((c) => (
+                          <CommandItem
+                            key={c.id}
+                            value={c.name}
+                            onSelect={(currentValue) => {
+                              setClient(currentValue === client ? "" : currentValue);
+                              setOpenClientCombobox(false);
+                            }}
+                            data-testid={`option-client-${c.id}`}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                client === c.name ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {c.name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
 
