@@ -73,6 +73,8 @@ interface EntriesTableProps {
   insideSaleCommission?: number;
   onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
   monthStartingTotals?: Map<string, number>;
+  hideRunningTotal?: boolean;
+  showCommissionColumn?: boolean;
 }
 
 interface SortableRowProps {
@@ -85,6 +87,8 @@ interface SortableRowProps {
   onToggleInsideSale?: (id: string, isInsideSale: boolean) => void;
   isExpanded: boolean;
   onToggleExpand: () => void;
+  hideRunningTotal?: boolean;
+  showCommissionColumn?: boolean;
 }
 
 function SortableRow({ 
@@ -96,7 +100,9 @@ function SortableRow({
   onEdit, 
   onToggleInsideSale,
   isExpanded,
-  onToggleExpand
+  onToggleExpand,
+  hideRunningTotal,
+  showCommissionColumn
 }: SortableRowProps) {
   const {
     attributes,
@@ -155,9 +161,16 @@ function SortableRow({
         <TableCell className="text-right font-mono font-medium">
           ${Number(entry.netTotal).toFixed(2)}
         </TableCell>
-        <TableCell className="text-right font-mono font-semibold text-primary">
-          ${runningTotal.toFixed(2)}
-        </TableCell>
+        {!hideRunningTotal && (
+          <TableCell className="text-right font-mono font-semibold text-primary">
+            ${runningTotal.toFixed(2)}
+          </TableCell>
+        )}
+        {showCommissionColumn && (
+          <TableCell className="text-right font-mono font-semibold text-chart-2" data-testid={`text-commission-${entry.id}`}>
+            ${entryCommission.toFixed(2)}
+          </TableCell>
+        )}
         <TableCell>
           <div className="flex items-center gap-1">
             {entry.editHistory && entry.editHistory.length > 0 && (
@@ -217,7 +230,7 @@ function SortableRow({
       
       {isExpanded && (
         <TableRow className="bg-muted/50">
-          <TableCell colSpan={8} className="py-4">
+          <TableCell colSpan={hideRunningTotal ? (showCommissionColumn ? 8 : 7) : (showCommissionColumn ? 9 : 8)} className="py-4">
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 px-4">
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Location</p>
@@ -306,7 +319,9 @@ export function EntriesTable({
   onReorder, 
   insideSaleCommission, 
   onToggleInsideSale,
-  monthStartingTotals = new Map()
+  monthStartingTotals = new Map(),
+  hideRunningTotal = false,
+  showCommissionColumn = false
 }: EntriesTableProps) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
@@ -426,7 +441,8 @@ export function EntriesTable({
                   <TableHead>Invoice</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead className="text-right">Net Total</TableHead>
-                  <TableHead className="text-right">Running Total</TableHead>
+                  {!hideRunningTotal && <TableHead className="text-right">Running Total</TableHead>}
+                  {showCommissionColumn && <TableHead className="text-right">Commission</TableHead>}
                   <TableHead className="w-[140px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -437,7 +453,7 @@ export function EntriesTable({
                 <TableBody>
                   {entriesWithCommission.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground h-24">
+                      <TableCell colSpan={hideRunningTotal ? (showCommissionColumn ? 8 : 7) : (showCommissionColumn ? 9 : 8)} className="text-center text-muted-foreground h-24">
                         No entries yet. Start tracking above!
                       </TableCell>
                     </TableRow>
@@ -454,6 +470,8 @@ export function EntriesTable({
                         onToggleInsideSale={onToggleInsideSale}
                         isExpanded={expandedRows.has(entry.id)}
                         onToggleExpand={() => toggleExpand(entry.id)}
+                        hideRunningTotal={hideRunningTotal}
+                        showCommissionColumn={showCommissionColumn}
                       />
                     ))
                   )}

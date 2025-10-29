@@ -1553,6 +1553,8 @@ export default function Dashboard() {
               insideSaleCommission={selectedStaff ? Number(selectedStaff.insideSaleCommission) : 30}
               onToggleInsideSale={handleToggleInsideSale}
               monthStartingTotals={monthStartingTotals}
+              hideRunningTotal={true}
+              showCommissionColumn={true}
             />
           </div>
 

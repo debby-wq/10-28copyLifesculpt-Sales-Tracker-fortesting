@@ -504,14 +504,6 @@ export function PayrollSummary({
                     </span>
                   </div>
                   <div className="text-xs text-muted-foreground space-y-1">
-                    {/* Total Inside Sales */}
-                    {totalInsideSalesAmount > 0 && (
-                      <div className="flex justify-between font-medium pb-1">
-                        <span>Inside Sales Total:</span>
-                        <span>${totalInsideSalesAmount.toLocaleString()}</span>
-                      </div>
-                    )}
-                    
                     {monthlyCommissionBreakdown.map((breakdown, idx) => (
                       breakdown.insideCommission > 0 && (
                         <div key={breakdown.month} className="flex justify-between">
